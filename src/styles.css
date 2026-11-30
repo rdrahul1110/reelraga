@@ -70,78 +70,85 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-backdrop: var(--backdrop);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-line: var(--ink-line);
+  --color-ig-orange: var(--ig-orange);
+  --color-ig-pink: var(--ig-pink);
+  --color-ig-purple: var(--ig-purple);
+  --color-opportunity: var(--opportunity);
+  --color-opportunity-soft: var(--opportunity-soft);
+  --color-rising: var(--rising);
+  --color-rising-soft: var(--rising-soft);
+  --color-crowded: var(--crowded);
+  --color-crowded-soft: var(--crowded-soft);
+  --color-scrim: var(--scrim);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --shadow-ig: var(--shadow-ig);
+}
+
+@theme {
+  --animate-pop: pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+  @keyframes pop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.35); }
+    100% { transform: scale(1); }
+  }
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
+  --radius: 0.75rem;
+  --background: oklch(0.985 0 0); /* #FAFAFA */
+  --foreground: oklch(0.269 0 0); /* #262626 */
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
+  --card-foreground: oklch(0.269 0 0);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
+  --popover-foreground: oklch(0.269 0 0);
+  --primary: oklch(0.655 0.177 248.2); /* IG blue #0095F6 */
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.952 0 0); /* #EFEFEF */
+  --secondary-foreground: oklch(0.269 0 0);
+  --muted: oklch(0.952 0 0);
+  --muted-foreground: oklch(0.556 0 0); /* #737373 */
+  --accent: oklch(0.952 0 0);
+  --accent-foreground: oklch(0.269 0 0);
+  --destructive: oklch(0.577 0.215 27.3);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.891 0 0); /* #DBDBDB */
+  --input: oklch(0.891 0 0);
+  --ring: oklch(0.655 0.177 248.2);
+  --backdrop: oklch(0.967 0.003 264.5); /* #F3F4F6 */
+  --ink: oklch(0.21 0.006 285.9); /* #18181B */
+  --ink-foreground: oklch(0.985 0 0);
+  --ink-muted: oklch(0.711 0.016 286);
+  --ink-line: oklch(0.37 0.012 285.8);
+  --ig-orange: oklch(0.727 0.167 54.1);
+  --ig-pink: oklch(0.598 0.218 359.7);
+  --ig-purple: oklch(0.491 0.19 309.8);
+  --gradient-ig: linear-gradient(45deg, var(--ig-orange) 0%, var(--ig-pink) 50%, var(--ig-purple) 100%);
+  --shadow-ig: 0 10px 30px -12px color-mix(in oklab, var(--ig-pink) 55%, transparent);
+  --opportunity: oklch(0.596 0.127 163.2);
+  --opportunity-soft: oklch(0.979 0.021 166.1);
+  --rising: oklch(0.666 0.157 58.3);
+  --rising-soft: oklch(0.987 0.021 95.3);
+  --crowded: oklch(0.577 0.215 27.3);
+  --crowded-soft: oklch(0.971 0.013 17.4);
+  --scrim: oklch(0 0 0 / 55%);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
-}
-
-.dark {
-  color-scheme: dark;
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.269 0 0);
+  --sidebar-primary: oklch(0.655 0.177 248.2);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.952 0 0);
+  --sidebar-accent-foreground: oklch(0.269 0 0);
+  --sidebar-border: oklch(0.891 0 0);
+  --sidebar-ring: oklch(0.655 0.177 248.2);
 }
 
 @layer base {
@@ -150,7 +157,27 @@
   }
 
   body {
-    background-color: var(--color-background);
+    background-color: var(--color-backdrop);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@utility bg-ig-gradient {
+  background-image: var(--gradient-ig);
+}
+
+@utility text-ig-gradient {
+  background-image: var(--gradient-ig);
+  background-clip: text;
+  color: transparent;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }

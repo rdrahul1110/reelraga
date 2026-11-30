@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- All Reel and plan data lives in the typed mock layer `src/data/mockData.ts` (shapes mirror future `videos` / `niche_plans` tables); no AI calls or server functions, per the product brief.
+- Matching, ranking, stage tiers and plan building are pure functions in `src/lib/discovery.ts`, covered by `src/test/discovery.test.ts` — screens only render their output.
+- User state (niche, benchmark, hook/twist picks, saved items) persists in localStorage via `src/lib/store.ts` (`useSyncExternalStore`, server snapshot = defaults) to avoid hydration mismatches.
+- The app is a 430px phone column rendered in `__root.tsx` with a fixed bottom tab bar; page CTAs use `BottomDock` so they sit above it.
+- Sticky page sub-bars go inside `AppHeader` children, never as a second sticky element with a hard-coded top offset.
+- Feed filter and Saved segment state live in URL search params (`?sort=`, `?tab=`).
