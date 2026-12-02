@@ -1,20 +1,28 @@
+import { Fragment, useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Pencil } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes";
 import { ReelCard } from "@/components/reel/ReelCard";
+import { logDemand, logThinNicheOnce, type DemandContext } from "@/lib/demandLog";
 import {
+  capSongRepeats,
+  clusterFeed,
   DEFAULT_BENCHMARK,
   fmtCount,
   matchNiche,
   nicheSummary,
   rankFeed,
   stageInsight,
+  styleShort,
   userTier,
+  type FeedSegment,
   type FeedSort,
+  type MatchedVideo,
 } from "@/lib/discovery";
-import { useAppState } from "@/lib/store";
+import { LANGUAGES, useUserPrefs } from "@/lib/prefs";
+import { actions, useAppState } from "@/lib/store";
 
 const SORTS: { id: FeedSort; label: string }[] = [
   { id: "stage", label: "Best for My Stage" },
@@ -42,12 +50,72 @@ export const Route = createFileRoute("/feed")({
 
 function Feed() {
   const { sort = "stage" } = Route.useSearch();
-  const { niche, benchmark } = useAppState();
+  const { niche, benchmark, cardFeedback } = useAppState();
+  const { language } = useUserPrefs();
   const b = benchmark ?? DEFAULT_BENCHMARK;
   const tier = userTier(b);
   const { exact, close } = matchNiche(niche);
-  const exactList = rankFeed(exact, sort, b);
-  const closeList = rankFeed(close, sort, b);
+  // Never more than 2 cards of the same song in one render.
+  const visible = capSongRepeats([...rankFeed(exact, sort, b), ...rankFeed(close, sort, b)]);
+  const exactList = visible.filter((m) => m.kind === "exact");
+  const closeList = visible.filter((m) => m.kind === "close");
+  const eagerId = (exactList[0] ?? closeList[0])?.video.id;
+  const isThin = visible.length === 0;
+  const stylesKey = niche.subStyles.join("+");
+  const ctx: DemandContext = {
+    genre: niche.genre,
+    selected_styles: niche.subStyles,
+    time_window: niche.window,
+    follower_tier: tier,
+    setup: b.setup,
+    exact_match_count: exactList.length,
+  };
+
+  // One silent thin-niche row per filter combo.
+  useEffect(() => {
+    if (!isThin) return;
+    logThinNicheOnce(
+      { genre: niche.genre, selected_styles: niche.subStyles, time_window: niche.window, follower_tier: tier, setup: b.setup, exact_match_count: 0 },
+      sort,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isThin, niche.genre, stylesKey, niche.window, tier, b.setup, sort]);
+
+  const renderCard = (m: MatchedVideo) => (
+    <ReelCard
+      key={m.video.id}
+      video={m.video}
+      tier={tier}
+      note={m.note}
+      eager={m.video.id === eagerId}
+      feedback={{
+        value: cardFeedback[m.video.id] ?? null,
+        onPick: (f) => {
+          const next = actions.toggleCardFeedback(m.video.id, f);
+          if (next) logDemand({ ...ctx, event_type: "card_feedback", video_id: m.video.id, feedback: next });
+        },
+      }}
+    />
+  );
+  const renderSegments = (segs: FeedSegment<MatchedVideo>[]) =>
+    segs.map((seg) =>
+      seg.kind === "single" ? (
+        renderCard(seg.item)
+      ) : (
+        <Fragment key={`cluster-${seg.style}`}>
+          <div className="pt-1" data-testid="cluster-header">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+              <span className="text-ig-gradient">▶ Play</span> · {seg.items.length} reels
+            </p>
+            <h3 className="mt-0.5 text-[14px] font-bold leading-snug">{seg.header}</h3>
+          </div>
+          {seg.items.map(renderCard)}
+        </Fragment>
+      ),
+    );
+
+  const languageLabel = language && language !== "mix" ? LANGUAGES.find((l) => l.id === language)?.label : undefined;
+  const thinTags = [languageLabel, ...niche.subStyles.map(styleShort)].filter(Boolean).join(" · ");
   const all = [...exact, ...close];
   const creators = new Set(all.map((m) => m.video.handle)).size;
   const insight = stageInsight(niche.genre, tier);
@@ -118,9 +186,7 @@ function Feed() {
             Exact Matches · {exactList.length}
           </h2>
         )}
-        {exactList.map((m, i) => (
-          <ReelCard key={m.video.id} video={m.video} tier={tier} note={m.note} eager={i === 0} />
-        ))}
+        {renderSegments(clusterFeed(exactList, tier))}
 
         {closeList.length > 0 && (
           <div className="flex items-center gap-3 pt-2">
@@ -131,17 +197,36 @@ function Feed() {
             <span className="h-px flex-1 bg-border" />
           </div>
         )}
-        {closeList.map((m, i) => (
-          <ReelCard key={m.video.id} video={m.video} tier={tier} note={m.note} eager={exactList.length === 0 && i === 0} />
-        ))}
+        {renderSegments(clusterFeed(closeList, tier))}
 
-        {exactList.length + closeList.length === 0 && (
-          <div className="rounded-xl border border-dashed border-border p-6 text-center">
-            <p className="text-[15px] font-semibold">No phone-shot Reels in this lane yet</p>
-            <p className="mt-1 text-[13px] text-muted-foreground">That's an opening — you could be the first.</p>
-            <Link to="/feed" search={{}} className="mt-3 inline-block text-[13px] font-semibold text-primary">
-              Show all setups
-            </Link>
+        {isThin && (
+          <div className="rounded-xl border border-border bg-card p-6 text-center" data-testid="thin-niche">
+            <p className="text-[28px]" aria-hidden>
+              🌱
+            </p>
+            <p className="mt-1 text-[15px] font-semibold leading-snug">
+              We're finding more {thinTags} videos — come back tomorrow
+            </p>
+            <p className="mt-1 text-[13px] text-muted-foreground">Fewer Reels here means less competition for yours.</p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {(niche.window === "latest" || niche.window === "7d") && (
+                <button
+                  type="button"
+                  onClick={() => actions.setWindow("30d")}
+                  className={`${chipBase} py-1.5 text-[13px] ${chipOn}`}
+                >
+                  Try 30 days
+                </button>
+              )}
+              {sort !== "stage" && (
+                <Link to="/feed" search={{}} replace className={`${chipBase} py-1.5 text-[13px] ${chipOff}`}>
+                  Show all setups
+                </Link>
+              )}
+              <Link to="/" className={`${chipBase} py-1.5 text-[13px] ${chipOff}`}>
+                Reset filters
+              </Link>
+            </div>
           </div>
         )}
       </main>

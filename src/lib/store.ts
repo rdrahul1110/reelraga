@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Genre, SubStyle, TimeWindow } from "@/data/mockData";
+import type { CardFeedback } from "./demandLog";
 import type { Benchmark, Niche } from "./discovery";
 
 export interface SavedPlan {
@@ -18,6 +19,8 @@ export interface AppState {
   choices: Record<string, { hookId: string; twistId: string }>;
   savedReelIds: string[];
   savedPlans: SavedPlan[];
+  /** One-tap feed feedback per Reel id. */
+  cardFeedback: Record<string, CardFeedback>;
 }
 
 const KEY = "reelraga:v1";
@@ -29,6 +32,7 @@ export const DEFAULT_STATE: AppState = {
   choices: {},
   savedReelIds: [],
   savedPlans: [],
+  cardFeedback: {},
 };
 
 let state: AppState = DEFAULT_STATE;
@@ -98,6 +102,16 @@ export const actions = {
       }));
     }
     return !exists;
+  },
+  /** Toggles a card's feedback; returns the new value (null when cleared). */
+  toggleCardFeedback: (id: string, f: CardFeedback): CardFeedback | null => {
+    const next = getState().cardFeedback[id] === f ? null : f;
+    setState((s) => {
+      const rest = { ...s.cardFeedback };
+      delete rest[id];
+      return { ...s, cardFeedback: next ? { ...rest, [id]: next } : rest };
+    });
+    return next;
   },
   removePlan: (id: string) => setState((s) => ({ ...s, savedPlans: s.savedPlans.filter((p) => p.id !== id) })),
 };

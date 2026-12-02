@@ -1,5 +1,6 @@
 import {
   GENRES,
+  INSTRUMENTS,
   NICHE_PLANS,
   SUB_STYLES,
   TIME_WINDOWS,
@@ -309,4 +310,81 @@ export function buildPlan(n: Niche, b: Benchmark): BuiltPlan {
 
 export function findVideo(id: string): Video | undefined {
   return VIDEOS.find((v) => v.id === id);
+}
+
+// ── Feed shaping: song diversity cap + pattern clusters ─────
+export const MAX_SAME_SONG = 2;
+export const MIN_CLUSTER = 3;
+
+/** Normalised song key; null for blank or generic "Original audio" so they never collapse together. */
+export function songKey(song: string): string | null {
+  const k = song
+    .toLowerCase()
+    .replace(/\(.*?\)|\[.*?\]/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+  if (!k || k.includes("original audio") || k === "original sound") return null;
+  return k;
+}
+
+/** Keeps at most `max` cards per song title, in order. */
+export function capSongRepeats<T extends { video: Video }>(items: T[], max = MAX_SAME_SONG): T[] {
+  const counts = new Map<string, number>();
+  return items.filter((m) => {
+    const key = songKey(m.video.song);
+    if (key === null) return true;
+    const n = (counts.get(key) ?? 0) + 1;
+    counts.set(key, n);
+    return n <= max;
+  });
+}
+
+export type FeedSegment<T> =
+  | { kind: "cluster"; style: SubStyle; header: string; items: T[] }
+  | { kind: "single"; item: T };
+
+export const primaryStyle = (v: Video): SubStyle | null => v.sub_styles[0] ?? null;
+
+function majority<K>(keys: K[]): K | null {
+  const counts = new Map<K, number>();
+  for (const k of keys) counts.set(k, (counts.get(k) ?? 0) + 1);
+  let best: K | null = null;
+  let bestN = 0;
+  for (const [k, n] of counts) if (n > bestN) [best, bestN] = [k, n];
+  return bestN * 2 > keys.length ? best : null;
+}
+
+export function clusterHeader(videos: Video[], style: SubStyle, tier: FollowerTier): string {
+  const inst = style === "a-cappella" ? null : majority(videos.map((v) => v.instrument));
+  const noun = inst ? (INSTRUMENTS.find((i) => i.id === inst)?.noun ?? "") : "";
+  const phones = videos.filter((v) => v.setup_type === "phone").length;
+  const setup =
+    phones === videos.length ? "Phone-shot" : phones === 0 ? "Mic setup" : phones * 2 > videos.length ? "Mostly phone-shot" : "Mostly mic";
+  return `${[styleShort(style), noun, "covers"].filter(Boolean).join(" ")} · ${setup} · Breaking out for ${tier} accounts`;
+}
+
+/**
+ * Groups cards that share a primary sub-style when at least `min` do; the group
+ * appears where its first card ranked. Smaller groups stay as single cards.
+ */
+export function clusterFeed<T extends { video: Video }>(items: T[], tier: FollowerTier, min = MIN_CLUSTER): FeedSegment<T>[] {
+  const groups = new Map<SubStyle, T[]>();
+  for (const m of items) {
+    const s = primaryStyle(m.video);
+    if (s) groups.set(s, [...(groups.get(s) ?? []), m]);
+  }
+  const out: FeedSegment<T>[] = [];
+  const emitted = new Set<SubStyle>();
+  for (const m of items) {
+    const s = primaryStyle(m.video);
+    const group = s ? groups.get(s) : undefined;
+    if (s && group && group.length >= min) {
+      if (emitted.has(s)) continue;
+      emitted.add(s);
+      out.push({ kind: "cluster", style: s, header: clusterHeader(group.map((g) => g.video), s, tier), items: group });
+    } else {
+      out.push({ kind: "single", item: m });
+    }
+  }
+  return out;
 }

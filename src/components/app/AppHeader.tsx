@@ -9,11 +9,13 @@ interface Props {
   step?: number;
   back?: boolean;
   title?: string;
+  /** Optional control in the top-right corner (e.g. Skip). */
+  action?: ReactNode;
   /** Extra sticky content shown under the title row (context bars, filters). */
   children?: ReactNode;
 }
 
-export function AppHeader({ step, back = false, title, children }: Props) {
+export function AppHeader({ step, back = false, title, action, children }: Props) {
   const router = useRouter();
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur-md">
@@ -34,7 +36,7 @@ export function AppHeader({ step, back = false, title, children }: Props) {
           <LogoMark className="size-6 shrink-0" />
           <span className="truncate text-[17px] font-bold tracking-tight">{title ?? "ReelRaga"}</span>
         </Link>
-        <div />
+        <div className="flex justify-end">{action}</div>
       </div>
       {step !== undefined && (
         <div className="flex items-center gap-1 px-4 pb-2" aria-label={`Step ${step + 1} of ${STEPS.length}`}>

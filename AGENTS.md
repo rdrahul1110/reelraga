@@ -36,3 +36,6 @@ use the editor.
 - The app is a 430px phone column rendered in `__root.tsx` with a fixed bottom tab bar; page CTAs use `BottomDock` so they sit above it.
 - Sticky page sub-bars go inside `AppHeader` children, never as a second sticky element with a hard-coded top offset.
 - Feed filter and Saved segment state live in URL search params (`?sort=`, `?tab=`).
+- Creator prefs (voice, instrument, language, goal, artists, onboarding flags) live in a separate store `src/lib/prefs.ts` under localStorage key `swarpulse_user_prefs`, named by the brief; flow gating uses its pure `nextStep()`.
+- Feed demand signals go through `src/lib/demandLog.ts`: rows queue in localStorage and are sent only when a sender is plugged in via `setDemandSender` — the user chose on-device only for now.
+- Song cap and pattern clusters are pure `capSongRepeats` / `clusterFeed` in `discovery.ts`, applied after ranking; tests in `src/test/creator-prefs.test.ts`.

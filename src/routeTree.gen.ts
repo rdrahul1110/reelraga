@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BenchmarkRouteImport } from './routes/benchmark'
 import { Route as FeedRouteImport } from './routes/feed'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PlanRouteImport } from './routes/plan'
 import { Route as ReadyRouteImport } from './routes/ready'
 import { Route as SavedRouteImport } from './routes/saved'
@@ -29,6 +30,11 @@ const BenchmarkRoute = BenchmarkRouteImport.update({
 const FeedRoute = FeedRouteImport.update({
   id: '/feed',
   path: '/feed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlanRoute = PlanRouteImport.update({
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/benchmark': typeof BenchmarkRoute
   '/feed': typeof FeedRoute
+  '/onboarding': typeof OnboardingRoute
   '/plan': typeof PlanRoute
   '/ready': typeof ReadyRoute
   '/saved': typeof SavedRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/benchmark': typeof BenchmarkRoute
   '/feed': typeof FeedRoute
+  '/onboarding': typeof OnboardingRoute
   '/plan': typeof PlanRoute
   '/ready': typeof ReadyRoute
   '/saved': typeof SavedRoute
@@ -68,22 +76,34 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/benchmark': typeof BenchmarkRoute
   '/feed': typeof FeedRoute
+  '/onboarding': typeof OnboardingRoute
   '/plan': typeof PlanRoute
   '/ready': typeof ReadyRoute
   '/saved': typeof SavedRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/benchmark' | '/feed' | '/plan' | '/ready' | '/saved'
+  fullPaths:
+    '/' | '/benchmark' | '/feed' | '/onboarding' | '/plan' | '/ready' | '/saved'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/benchmark' | '/feed' | '/plan' | '/ready' | '/saved'
-  id: '__root__' | '/' | '/benchmark' | '/feed' | '/plan' | '/ready' | '/saved'
+  to:
+    '/' | '/benchmark' | '/feed' | '/onboarding' | '/plan' | '/ready' | '/saved'
+  id:
+    | '__root__'
+    | '/'
+    | '/benchmark'
+    | '/feed'
+    | '/onboarding'
+    | '/plan'
+    | '/ready'
+    | '/saved'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BenchmarkRoute: typeof BenchmarkRoute
   FeedRoute: typeof FeedRoute
+  OnboardingRoute: typeof OnboardingRoute
   PlanRoute: typeof PlanRoute
   ReadyRoute: typeof ReadyRoute
   SavedRoute: typeof SavedRoute
@@ -110,6 +130,13 @@ declare module '@tanstack/react-router' {
       path: '/feed'
       fullPath: '/feed'
       preLoaderRoute: typeof FeedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plan': {
@@ -140,6 +167,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BenchmarkRoute: BenchmarkRoute,
   FeedRoute: FeedRoute,
+  OnboardingRoute: OnboardingRoute,
   PlanRoute: PlanRoute,
   ReadyRoute: ReadyRoute,
   SavedRoute: SavedRoute,

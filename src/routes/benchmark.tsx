@@ -4,7 +4,7 @@ import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes";
 import { Switch } from "@/components/ui/switch";
-import type { SetupType } from "@/data/mockData";
+import { INSTRUMENTS, type SetupType } from "@/data/mockData";
 import {
   FOLLOWER_TIERS,
   HIGHEST_TIERS,
@@ -14,6 +14,7 @@ import {
   type HighestTier,
   type ViewTier,
 } from "@/lib/discovery";
+import { prefActions, useUserPrefs } from "@/lib/prefs";
 import { actions, getState } from "@/lib/store";
 
 export const Route = createFileRoute("/benchmark")({
@@ -59,6 +60,7 @@ function BenchmarkSetup() {
   const [usual, setUsual] = useState<ViewTier | null>(null);
   const [highest, setHighest] = useState<HighestTier | null>(null);
   const [setup, setSetup] = useState<SetupType | null>(null);
+  const { instrument } = useUserPrefs();
 
   // Prefill when editing an existing benchmark (read after hydration).
   useEffect(() => {
@@ -152,6 +154,24 @@ function BenchmarkSetup() {
                       <span className="text-[14px] font-bold leading-tight">{t}</span>
                       <span className="text-[12px] text-muted-foreground">{sub}</span>
                     </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="pt-1 text-[13px] text-muted-foreground">What instrument do you play to?</p>
+            <div className="no-scrollbar -mx-4 -mt-1 flex gap-1.5 overflow-x-auto px-4" role="radiogroup" aria-label="Instrument you play to">
+              {INSTRUMENTS.map((i) => {
+                const on = instrument === i.id;
+                return (
+                  <button
+                    key={i.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => prefActions.set({ instrument: on ? null : i.id })}
+                    className={`${chipBase} px-3 py-1.5 text-[13px] ${on ? chipOn : chipOff}`}
+                  >
+                    {i.label}
                   </button>
                 );
               })}

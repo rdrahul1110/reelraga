@@ -13,6 +13,8 @@ export type SubStyle =
 export type TimeWindow = "latest" | "7d" | "30d" | "90d";
 export type Saturation = "opportunity" | "rising" | "crowded";
 export type SetupType = "phone" | "mic";
+/** Main instrument / backing heard in a Reel (future `video_tags`). */
+export type Instrument = "guitar" | "harmonium" | "keys" | "karaoke" | "a-cappella" | "other";
 export type ThumbKey =
   | "bedroom-guitar"
   | "home-studio"
@@ -35,6 +37,7 @@ export interface Video {
   posted_days_ago: number;
   genre: Genre;
   sub_styles: SubStyle[];
+  instrument: Instrument;
   setup_type: SetupType;
   saturation_status: Saturation;
   twist_tip: string | null;
@@ -95,6 +98,15 @@ export const SUB_STYLES: { id: SubStyle; label: string; short: string; tag: stri
   { id: "a-cappella", label: "A Cappella", short: "A Cappella", tag: "acappella" },
 ];
 
+export const INSTRUMENTS: { id: Instrument; label: string; noun: string }[] = [
+  { id: "guitar", label: "Guitar", noun: "guitar" },
+  { id: "harmonium", label: "Harmonium", noun: "harmonium" },
+  { id: "keys", label: "Keys", noun: "piano" },
+  { id: "karaoke", label: "Karaoke track", noun: "karaoke-track" },
+  { id: "a-cappella", label: "A cappella", noun: "a cappella" },
+  { id: "other", label: "Other", noun: "" },
+];
+
 export const TIME_WINDOWS: { id: TimeWindow; label: string; short: string; days: number }[] = [
   { id: "latest", label: "Latest", short: "3D", days: 3 },
   { id: "7d", label: "7 Days", short: "7D", days: 7 },
@@ -129,7 +141,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "b1", handle: "meera.sings", song: "Tum Se Hi", creator_followers: 8200, views: 27000,
     creator_usual_views: 1900, duration_sec: 21, posted_days_ago: 4, genre: "bollywood",
-    sub_styles: ["unplugged", "romantic"], setup_type: "phone", saturation_status: "opportunity",
+    sub_styles: ["unplugged", "romantic"], instrument: "guitar", setup_type: "phone", saturation_status: "opportunity",
     twist_tip: null, hook_pattern: "Started mid-chorus with zero intro",
     format_summary: "21s raw bedroom phone take, eye-level", emotional_angle: "Late-night nostalgia caption",
     caption_snippet: "the song I play when the city goes quiet 🌙", thumbnail: "bedroom-guitar", tag: "bollywoodunplugged",
@@ -137,7 +149,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "b2", handle: "arjun.acoustic", song: "Pehla Nasha", creator_followers: 24000, views: 84000,
     creator_usual_views: 6000, duration_sec: 23, posted_days_ago: 6, genre: "bollywood",
-    sub_styles: ["unplugged", "romantic", "retro"], setup_type: "phone", saturation_status: "crowded",
+    sub_styles: ["unplugged", "romantic", "retro"], instrument: "guitar", setup_type: "phone", saturation_status: "crowded",
     twist_tip: "Most use full chorus — top outlier spoke 1 line before singing",
     hook_pattern: "Spoke one line to camera, then hit the first high note",
     format_summary: "23s rooftop take at dusk, phone on a ledge", emotional_angle: "First-crush memory",
@@ -146,7 +158,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "b3", handle: "tanvi.raag", song: "Tum Hi Ho (Yaman touch)", creator_followers: 3100, views: 11400,
     creator_usual_views: 900, duration_sec: 18, posted_days_ago: 2, genre: "bollywood",
-    sub_styles: ["unplugged", "romantic", "classical-twist"], setup_type: "phone", saturation_status: "opportunity",
+    sub_styles: ["unplugged", "romantic", "classical-twist"], instrument: "keys", setup_type: "phone", saturation_status: "opportunity",
     twist_tip: null, hook_pattern: "Opened on a soft aalaap, no lyrics for 2s",
     format_summary: "18s window-light close-up, eyes closed", emotional_angle: "Quiet devotion",
     caption_snippet: "what if Tum Hi Ho was sung in raag Yaman?", thumbnail: "window-light", tag: "bollywoodcover",
@@ -154,7 +166,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "b4", handle: "rohan.mic", song: "Kesariya × Raataan Lambiyan", creator_followers: 62000, views: 96000,
     creator_usual_views: 18000, duration_sec: 28, posted_days_ago: 12, genre: "bollywood",
-    sub_styles: ["romantic", "mashup"], setup_type: "mic", saturation_status: "crowded",
+    sub_styles: ["romantic", "mashup"], instrument: "keys", setup_type: "mic", saturation_status: "crowded",
     twist_tip: "Most stack 4+ songs — the winner switched just once, on a key change",
     hook_pattern: "Started on the mashup switch point, not song one",
     format_summary: "28s studio mic take, headphones on", emotional_angle: "Two love stories, one voice",
@@ -163,7 +175,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "b5", handle: "ishq.diaries", song: "Channa Mereya", creator_followers: 14000, views: 38000,
     creator_usual_views: 3200, duration_sec: 19, posted_days_ago: 9, genre: "bollywood",
-    sub_styles: ["unplugged", "sad"], setup_type: "phone", saturation_status: "rising",
+    sub_styles: ["unplugged", "sad"], instrument: "guitar", setup_type: "phone", saturation_status: "rising",
     twist_tip: null, hook_pattern: "Text on screen first, voice enters on the 'Channa' hit",
     format_summary: "19s car-at-night take, dashboard phone", emotional_angle: "Goodbye you never said",
     caption_snippet: "sang this in the car outside their old house", thumbnail: "car-night", tag: "channamereya",
@@ -171,7 +183,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "b6", handle: "kavya.retro", song: "Lag Ja Gale", creator_followers: 5600, views: 9800,
     creator_usual_views: 1400, duration_sec: 24, posted_days_ago: 22, genre: "bollywood",
-    sub_styles: ["retro", "romantic", "unplugged"], setup_type: "phone", saturation_status: "rising",
+    sub_styles: ["retro", "romantic", "unplugged"], instrument: "harmonium", setup_type: "phone", saturation_status: "rising",
     twist_tip: null, hook_pattern: "Hummed the intro melody before the first line",
     format_summary: "24s golden-hour window take, phone on books", emotional_angle: "Grandmother's favourite song",
     caption_snippet: "nani's song, my voice 🤍", thumbnail: "window-light", tag: "lagjagale",
@@ -179,7 +191,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "b7", handle: "the.sofa.sessions", song: "90s Love Medley", creator_followers: 41000, views: 72000,
     creator_usual_views: 9000, duration_sec: 34, posted_days_ago: 18, genre: "bollywood",
-    sub_styles: ["mashup", "unplugged"], setup_type: "phone", saturation_status: "crowded",
+    sub_styles: ["mashup", "unplugged"], instrument: "guitar", setup_type: "phone", saturation_status: "crowded",
     twist_tip: "Most do solo medleys — the outlier added a friend on cajon for one switch",
     hook_pattern: "Laughed, counted in, and dropped straight into the chorus",
     format_summary: "34s living-room duo, phone on a stack of cushions", emotional_angle: "Friends-jam warmth",
@@ -188,7 +200,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "b8", handle: "noor.acappella", song: "Raabta", creator_followers: 2400, views: 6300,
     creator_usual_views: 700, duration_sec: 15, posted_days_ago: 5, genre: "bollywood",
-    sub_styles: ["a-cappella", "romantic"], setup_type: "phone", saturation_status: "opportunity",
+    sub_styles: ["a-cappella", "romantic"], instrument: "a-cappella", setup_type: "phone", saturation_status: "opportunity",
     twist_tip: null, hook_pattern: "Voice-only, first word lands on frame one",
     format_summary: "15s bedside phone take, no instrument", emotional_angle: "Shy confession",
     caption_snippet: "no music. just this.", thumbnail: "bedroom-guitar", tag: "acappellacover",
@@ -196,7 +208,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "b9", handle: "dev.studio.takes", song: "Agar Tum Saath Ho", creator_followers: 140000, views: 210000,
     creator_usual_views: 45000, duration_sec: 30, posted_days_ago: 27, genre: "bollywood",
-    sub_styles: ["romantic", "sad"], setup_type: "mic", saturation_status: "crowded",
+    sub_styles: ["romantic", "sad"], instrument: "karaoke", setup_type: "mic", saturation_status: "crowded",
     twist_tip: "Most open on the bridge — the top take opened on a whispered first line",
     hook_pattern: "Whispered the first line, then full voice",
     format_summary: "30s studio take with soft piano bed", emotional_angle: "Love that had to end",
@@ -205,7 +217,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "b10", handle: "arnav.unplugged", song: "Raataan Lambiyan", creator_followers: 4800, views: 13000,
     creator_usual_views: 1100, duration_sec: 20, posted_days_ago: 1, genre: "bollywood",
-    sub_styles: ["unplugged", "romantic"], setup_type: "phone", saturation_status: "opportunity",
+    sub_styles: ["unplugged", "romantic"], instrument: "guitar", setup_type: "phone", saturation_status: "opportunity",
     twist_tip: null, hook_pattern: "Started mid-lyric while parked, rain on the glass",
     format_summary: "20s car take, phone on dashboard mount", emotional_angle: "Long-distance missing",
     caption_snippet: "for the 2am drive back home", thumbnail: "car-night", tag: "raataanlambiyan",
@@ -215,7 +227,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "i1", handle: "lofi.lakshya", song: "Baarishein", creator_followers: 11000, views: 31000,
     creator_usual_views: 2600, duration_sec: 22, posted_days_ago: 3, genre: "indian-indie",
-    sub_styles: ["unplugged", "sad"], setup_type: "phone", saturation_status: "opportunity",
+    sub_styles: ["unplugged", "sad"], instrument: "guitar", setup_type: "phone", saturation_status: "opportunity",
     twist_tip: null, hook_pattern: "Opened on the last line of the chorus",
     format_summary: "22s car-at-night take, rain ambience left in", emotional_angle: "Monsoon heartbreak",
     caption_snippet: "rain + this song = done for", thumbnail: "car-night", tag: "indieindia",
@@ -223,7 +235,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "i2", handle: "mehr.indie", song: "Choo Lo", creator_followers: 32000, views: 58000,
     creator_usual_views: 7500, duration_sec: 25, posted_days_ago: 8, genre: "indian-indie",
-    sub_styles: ["unplugged", "romantic"], setup_type: "phone", saturation_status: "rising",
+    sub_styles: ["unplugged", "romantic"], instrument: "guitar", setup_type: "phone", saturation_status: "rising",
     twist_tip: null, hook_pattern: "Single guitar strum, 1s pause, then the hook line",
     format_summary: "25s bedroom take under fairy lights", emotional_angle: "Soft new love",
     caption_snippet: "the local train playlist song 🚃", thumbnail: "bedroom-guitar", tag: "indiecover",
@@ -231,7 +243,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "i3", handle: "kabir.rooftop", song: "Kasoor", creator_followers: 6800, views: 19000,
     creator_usual_views: 1600, duration_sec: 20, posted_days_ago: 5, genre: "indian-indie",
-    sub_styles: ["unplugged", "romantic"], setup_type: "phone", saturation_status: "opportunity",
+    sub_styles: ["unplugged", "romantic"], instrument: "guitar", setup_type: "phone", saturation_status: "opportunity",
     twist_tip: null, hook_pattern: "Started on the falsetto line with city sounds",
     format_summary: "20s rooftop ukulele take at sunset", emotional_angle: "Golden-hour longing",
     caption_snippet: "Mumbai sunsets deserve this song", thumbnail: "rooftop", tag: "kasoor",
@@ -239,7 +251,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "i4", handle: "anushka.loops", song: "Indie Anthems Loop Medley", creator_followers: 48000, views: 61000,
     creator_usual_views: 12000, duration_sec: 32, posted_days_ago: 14, genre: "indian-indie",
-    sub_styles: ["mashup", "a-cappella"], setup_type: "mic", saturation_status: "crowded",
+    sub_styles: ["mashup", "a-cappella"], instrument: "a-cappella", setup_type: "mic", saturation_status: "crowded",
     twist_tip: "Most build loops for 10s — the winner showed the finished loop first, then the build",
     hook_pattern: "Showed the finished layered loop in second one",
     format_summary: "32s loop-pedal studio take", emotional_angle: "Satisfying build-up",
@@ -248,7 +260,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "i5", handle: "neel.basement", song: "Aaoge Jab Tum", creator_followers: 21000, views: 26000,
     creator_usual_views: 5000, duration_sec: 27, posted_days_ago: 60, genre: "indian-indie",
-    sub_styles: ["romantic", "retro"], setup_type: "mic", saturation_status: "opportunity",
+    sub_styles: ["romantic", "retro"], instrument: "keys", setup_type: "mic", saturation_status: "opportunity",
     twist_tip: null, hook_pattern: "Opened on a vintage-filtered first line",
     format_summary: "27s basement mic take, warm lamp", emotional_angle: "Old-school waiting",
     caption_snippet: "an old song for a new heart", thumbnail: "home-studio", tag: "retroindie",
@@ -258,7 +270,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "s1", handle: "ustaad.ayaan", song: "Kun Faya Kun", creator_followers: 27000, views: 64000,
     creator_usual_views: 6000, duration_sec: 29, posted_days_ago: 7, genre: "sufi-ghazal",
-    sub_styles: ["classical-twist", "sad"], setup_type: "phone", saturation_status: "opportunity",
+    sub_styles: ["classical-twist", "sad"], instrument: "harmonium", setup_type: "phone", saturation_status: "opportunity",
     twist_tip: null, hook_pattern: "Two seconds of silent harmonium, then the aalaap",
     format_summary: "29s floor-seated harmonium take, daylight", emotional_angle: "Surrender and peace",
     caption_snippet: "sang this before Fajr. stay till the end.", thumbnail: "harmonium", tag: "sufimusic",
@@ -266,7 +278,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "s2", handle: "ghazal.ghar", song: "Aaj Jaane Ki Zid Na Karo", creator_followers: 4400, views: 13000,
     creator_usual_views: 1200, duration_sec: 24, posted_days_ago: 4, genre: "sufi-ghazal",
-    sub_styles: ["unplugged", "romantic", "classical-twist"], setup_type: "phone", saturation_status: "opportunity",
+    sub_styles: ["unplugged", "romantic", "classical-twist"], instrument: "harmonium", setup_type: "phone", saturation_status: "opportunity",
     twist_tip: null, hook_pattern: "Spoke the sher first, then sang it",
     format_summary: "24s window-light take, harmonium off-frame", emotional_angle: "Please don't leave tonight",
     caption_snippet: "one sher. one evening. stay.", thumbnail: "window-light", tag: "ghazal",
@@ -274,7 +286,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "s3", handle: "sufi.saba", song: "Tere Bin Nahi Lagda", creator_followers: 13000, views: 21000,
     creator_usual_views: 3000, duration_sec: 26, posted_days_ago: 19, genre: "sufi-ghazal",
-    sub_styles: ["sad", "unplugged"], setup_type: "phone", saturation_status: "rising",
+    sub_styles: ["sad", "unplugged"], instrument: "guitar", setup_type: "phone", saturation_status: "rising",
     twist_tip: null, hook_pattern: "Started on the highest note of the antara",
     format_summary: "26s bedroom take, fairy lights, guitar", emotional_angle: "Missing someone gone",
     caption_snippet: "for the ones who stayed in our duas", thumbnail: "bedroom-guitar", tag: "nusratfatehalikhan",
@@ -282,7 +294,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "s4", handle: "qawwali.nights", song: "Qawwali Medley", creator_followers: 88000, views: 99000,
     creator_usual_views: 22000, duration_sec: 35, posted_days_ago: 11, genre: "sufi-ghazal",
-    sub_styles: ["mashup", "classical-twist"], setup_type: "mic", saturation_status: "crowded",
+    sub_styles: ["mashup", "classical-twist"], instrument: "harmonium", setup_type: "mic", saturation_status: "crowded",
     twist_tip: "Most open with full tabla — the winner opened with a solo aalaap",
     hook_pattern: "Clapping rhythm first, voices join on beat 3",
     format_summary: "35s group studio take, 2 mics", emotional_angle: "Mehfil energy",
@@ -291,7 +303,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "s5", handle: "zara.ghazals", song: "Ranjish Hi Sahi", creator_followers: 2900, views: 5100,
     creator_usual_views: 800, duration_sec: 19, posted_days_ago: 28, genre: "sufi-ghazal",
-    sub_styles: ["romantic", "a-cappella", "retro"], setup_type: "phone", saturation_status: "opportunity",
+    sub_styles: ["romantic", "a-cappella", "retro"], instrument: "a-cappella", setup_type: "phone", saturation_status: "opportunity",
     twist_tip: null, hook_pattern: "Voice-only, opened on 'Ranjish' with eyes to lens",
     format_summary: "19s voice-only phone take by a window", emotional_angle: "Come back, even to hurt me",
     caption_snippet: "Mehdi Hassan sahab, forgive me 🙏", thumbnail: "window-light", tag: "ghazalsinger",
@@ -301,7 +313,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "p1", handle: "jassi.akhara", song: "Qismat", creator_followers: 36000, views: 51000,
     creator_usual_views: 8000, duration_sec: 23, posted_days_ago: 6, genre: "punjabi",
-    sub_styles: ["unplugged", "romantic"], setup_type: "phone", saturation_status: "rising",
+    sub_styles: ["unplugged", "romantic"], instrument: "guitar", setup_type: "phone", saturation_status: "rising",
     twist_tip: null, hook_pattern: "Started mid-line walking into frame",
     format_summary: "23s mustard-field take at sunset", emotional_angle: "Pind love story",
     caption_snippet: "sarson de khet te Qismat 🌼", thumbnail: "punjabi-field", tag: "punjabicover",
@@ -309,7 +321,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "p2", handle: "gurleen.vibes", song: "Ishq Bulleya", creator_followers: 7500, views: 12000,
     creator_usual_views: 1900, duration_sec: 21, posted_days_ago: 15, genre: "punjabi",
-    sub_styles: ["sad", "a-cappella"], setup_type: "phone", saturation_status: "opportunity",
+    sub_styles: ["sad", "a-cappella"], instrument: "a-cappella", setup_type: "phone", saturation_status: "opportunity",
     twist_tip: null, hook_pattern: "Voice-only, held the first note for 3 seconds",
     format_summary: "21s window-light voice-only take", emotional_angle: "Bulleh Shah longing",
     caption_snippet: "no beat, just Bulleh Shah", thumbnail: "window-light", tag: "punjabisinger",
@@ -319,7 +331,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "c1", handle: "raagini.room", song: "Albela Sajan", creator_followers: 5200, views: 16000,
     creator_usual_views: 1300, duration_sec: 25, posted_days_ago: 9, genre: "semi-classical",
-    sub_styles: ["classical-twist", "romantic"], setup_type: "phone", saturation_status: "opportunity",
+    sub_styles: ["classical-twist", "romantic"], instrument: "harmonium", setup_type: "phone", saturation_status: "opportunity",
     twist_tip: null, hook_pattern: "Opened on a fast taan, then slowed to the bandish",
     format_summary: "25s window-light riyaz take", emotional_angle: "Morning riyaz calm",
     caption_snippet: "6am riyaz, unedited", thumbnail: "window-light", tag: "riyaz",
@@ -327,7 +339,7 @@ export const VIDEOS: Video[] = [
   v({
     id: "c2", handle: "pt.taal.tales", song: "Piya Basanti", creator_followers: 70000, views: 88000,
     creator_usual_views: 19000, duration_sec: 33, posted_days_ago: 20, genre: "semi-classical",
-    sub_styles: ["classical-twist", "retro"], setup_type: "mic", saturation_status: "rising",
+    sub_styles: ["classical-twist", "retro"], instrument: "harmonium", setup_type: "mic", saturation_status: "rising",
     twist_tip: null, hook_pattern: "Harmonium drone first, then a single sargam phrase",
     format_summary: "33s harmonium + mic take, seated", emotional_angle: "Spring and longing",
     caption_snippet: "an old favourite, in Yaman", thumbnail: "harmonium", tag: "semiclassical",

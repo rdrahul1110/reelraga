@@ -8,6 +8,7 @@ import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { ReelThumb } from "@/components/reel/ReelThumb";
 import { useCopy } from "@/hooks/use-copy";
 import { buildPlan, DEFAULT_BENCHMARK, findVideo, fmtOutlier, genreLabel, styleShort } from "@/lib/discovery";
+import { useUserPrefs } from "@/lib/prefs";
 import { actions, useAppState } from "@/lib/store";
 
 export const Route = createFileRoute("/plan")({
@@ -61,6 +62,7 @@ function PlanScreen() {
   const hookId = choice?.hookId ?? plan.hooks[0]?.id ?? "";
   const twistId = choice?.twistId ?? plan.twists[0]?.id ?? "";
   const { copy, copiedKey } = useCopy();
+  const { artists } = useUserPrefs();
 
   const pick = (next: { hookId?: string; twistId?: string }) =>
     actions.setChoice(niche.genre, { hookId: next.hookId ?? hookId, twistId: next.twistId ?? twistId });
@@ -85,6 +87,37 @@ function PlanScreen() {
               {b.setup === "phone" ? "📱 Phone-Ready" : "🎙️ Mic-Ready"} · <Clock className="size-3" /> ~{plan.shootMinutes} min
             </span>
           </div>
+        </section>
+
+        <section className="px-4" aria-label="Artists you can cover">
+          {artists.length > 0 ? (
+            <>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-[13px] font-bold">Artists you can cover</h2>
+                <Link to="/onboarding" search={{ next: "plan" }} className="text-[12px] font-semibold text-primary">
+                  Edit
+                </Link>
+              </div>
+              <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4">
+                {artists.map((a) => (
+                  <span
+                    key={a}
+                    className="shrink-0 rounded-full border border-border bg-card px-3 py-1 text-[12px] font-semibold"
+                  >
+                    🎤 {a}
+                  </span>
+                ))}
+              </div>
+            </>
+          ) : (
+            <Link
+              to="/onboarding"
+              search={{ next: "plan" }}
+              className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-3 py-1 text-[12px] font-semibold text-muted-foreground active:scale-[0.98]"
+            >
+              + Add artists you cover
+            </Link>
+          )}
         </section>
 
         <section className="space-y-3">

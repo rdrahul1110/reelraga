@@ -4,9 +4,12 @@ import { toast } from "sonner";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes";
-import { GENRES, SUB_STYLES, TIME_WINDOWS } from "@/data/mockData";
+import { GENRES, INSTRUMENTS, SUB_STYLES, TIME_WINDOWS } from "@/data/mockData";
 import { ctaLabel, MAX_STYLES, matchNiche, toggleSubStyle, trendPulse, windowInfo } from "@/lib/discovery";
+import { getPrefs, LANGUAGES, nextStep, prefActions, useUserPrefs, VOICE_GENDERS, VOICE_RANGES } from "@/lib/prefs";
 import { actions, useAppState } from "@/lib/store";
+
+const smallChip = `${chipBase} px-3 py-1.5 text-[13px]`;
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -25,6 +28,7 @@ export const Route = createFileRoute("/")({
 function NichePicker() {
   const navigate = useNavigate();
   const { niche, benchmark, benchmarkSkipped } = useAppState();
+  const prefs = useUserPrefs();
   const { exact, close } = matchNiche(niche);
   const pulse = trendPulse(niche);
   const atMax = niche.subStyles.length >= MAX_STYLES;
@@ -37,8 +41,7 @@ function NichePicker() {
   };
 
   const go = () => {
-    if (!benchmark && !benchmarkSkipped) navigate({ to: "/benchmark" });
-    else navigate({ to: "/feed" });
+    navigate({ to: nextStep(getPrefs(), Boolean(benchmark) || benchmarkSkipped) });
   };
 
   return (
@@ -102,6 +105,90 @@ function NichePicker() {
             })}
           </div>
           {atMax && <p className="text-[12px] text-muted-foreground">That's 3 — tap a selected style to swap.</p>}
+        </section>
+
+        <section className="space-y-4" aria-label="About your voice">
+          <div className="space-y-2">
+            <h2 className="text-[15px] font-bold">My voice is</h2>
+            <div className="flex items-center gap-2">
+              <div className="flex gap-1.5" role="radiogroup" aria-label="Voice range">
+                {VOICE_RANGES.map((r) => {
+                  const on = prefs.voiceRange === r.id;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => prefActions.set({ voiceRange: on ? null : r.id })}
+                      className={`${smallChip} ${on ? chipOn : chipOff}`}
+                    >
+                      {r.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="ml-auto grid shrink-0 grid-cols-2 gap-0.5 rounded-lg bg-secondary p-0.5" role="radiogroup" aria-label="Voice type">
+                {VOICE_GENDERS.map((g) => {
+                  const on = prefs.voiceGender === g.id;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => prefActions.set({ voiceGender: on ? null : g.id })}
+                      className={`rounded-md px-2.5 py-1.5 text-[13px] font-semibold transition-all active:scale-[0.97] ${on ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+                    >
+                      {g.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-[15px] font-bold">Instrument / backing</h2>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Instrument or backing">
+              {INSTRUMENTS.map((i) => {
+                const on = prefs.instrument === i.id;
+                return (
+                  <button
+                    key={i.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => prefActions.set({ instrument: on ? null : i.id })}
+                    className={`${smallChip} ${on ? chipOn : chipOff}`}
+                  >
+                    {i.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-[15px] font-bold">Language comfort</h2>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Language comfort">
+              {LANGUAGES.map((l) => {
+                const on = prefs.language === l.id;
+                return (
+                  <button
+                    key={l.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => prefActions.set({ language: on ? null : l.id })}
+                    className={`${smallChip} ${on ? chipOn : chipOff}`}
+                  >
+                    {l.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </section>
 
         <section className="space-y-3">

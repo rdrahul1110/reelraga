@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, ExternalLink, Heart } from "lucide-react";
 import type { Video } from "@/data/mockData";
+import { FEEDBACK_OPTIONS, type CardFeedback } from "@/lib/demandLog";
 import { fmtCount, fmtOutlier, isSimilarStage, type FollowerTier } from "@/lib/discovery";
 import { actions, useAppState } from "@/lib/store";
 import { CreatorAvatar } from "./CreatorAvatar";
@@ -12,9 +13,11 @@ interface Props {
   tier: FollowerTier;
   note?: string;
   eager?: boolean;
+  /** Shows the one-tap feedback row (feed only). */
+  feedback?: { value: CardFeedback | null; onPick: (f: CardFeedback) => void };
 }
 
-export function ReelCard({ video, tier, note, eager = false }: Props) {
+export function ReelCard({ video, tier, note, eager = false, feedback }: Props) {
   const [open, setOpen] = useState(false);
   const [bump, setBump] = useState(0);
   const { savedReelIds } = useAppState();
@@ -114,6 +117,28 @@ export function ReelCard({ video, tier, note, eager = false }: Props) {
           />
         </button>
       </div>
+
+      {feedback && (
+        <div className="grid grid-cols-4 divide-x divide-border border-t border-border" role="group" aria-label="Quick feedback">
+          {FEEDBACK_OPTIONS.map((o) => {
+            const on = feedback.value === o.id;
+            return (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => feedback.onPick(o.id)}
+                className={`flex min-w-0 flex-col items-center justify-start gap-0.5 px-1 py-2 text-center text-[11px] font-semibold leading-tight transition-colors active:scale-95 ${on ? "bg-primary/10 text-primary" : "text-muted-foreground"}`}
+              >
+                <span aria-hidden className={`text-[16px] leading-none ${on ? "animate-pop" : ""}`}>
+                  {o.emoji}
+                </span>
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </article>
   );
 }
