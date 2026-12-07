@@ -236,3 +236,58 @@ export function logFeedback(videoId: string, feedback: Feedback, profile: Profil
     p_profile: profilePayload(profile, session),
   });
 }
+
+// ---- Homepage -------------------------------------------------------------
+
+export interface HomeStats {
+  reels_tracked: number;
+  breakouts: number;
+  creators: number;
+  small_creator_breakouts: number;
+  best_reach_x: number | null;
+  lanes_ready: number;
+  data_as_of: string | null;
+}
+
+export interface WallReel {
+  video_id: string;
+  handle: string;
+  thumbnail_url: string | null;
+  reach_x: number | null;
+  views: number | null;
+  followers: number | null;
+  song: string | null;
+}
+
+export interface NearSize {
+  followers: number;
+  breakout_views: number;
+  items: WallReel[];
+}
+
+export const homeStatsQuery = queryOptions({
+  queryKey: ["home-stats"],
+  queryFn: () => rpc<HomeStats>("get_home_stats"),
+  staleTime: 5 * 60_000,
+});
+
+export const wallQuery = queryOptions({
+  queryKey: ["breakout-wall"],
+  queryFn: () => rpc<WallReel[]>("get_breakout_wall", { p_limit: 24 }),
+  staleTime: 5 * 60_000,
+});
+
+export const nearSizeQuery = (followers: number) =>
+  queryOptions({
+    queryKey: ["near-size", followers],
+    queryFn: () => rpc<NearSize>("get_breakouts_near_size", { p_followers: followers, p_limit: 3 }),
+    staleTime: 5 * 60_000,
+    placeholderData: (prev) => prev,
+  });
+
+export function voteForLane(genre: string) {
+  return rpc<{ genre: string; voted: boolean; votes: number }>("vote_for_lane", {
+    p_genre: genre,
+    p_session_id: getSessionId(),
+  });
+}

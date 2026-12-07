@@ -16,7 +16,7 @@ export function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
     >
       <div className="flex h-14">
-        <Link to={hasProfile ? "/feed" : "/"} className={item(active === "discover")}>
+        <Link to={hasProfile ? "/feed" : "/start"} className={item(active === "discover")}>
           {active === "discover" && bar}
           <Compass className="size-6" strokeWidth={active === "discover" ? 2.4 : 1.8} />
           Discover
