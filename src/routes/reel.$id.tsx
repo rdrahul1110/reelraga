@@ -8,6 +8,7 @@ import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
 import { ReactionRow } from "@/components/reel/ReactionRow";
+import { MissedTraits, ReelVerdict, type KindInfo } from "@/components/reel/ReelVerdict";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCountUp } from "@/hooks/use-count-up";
 import { reelQuery, type Beat, type ReelDetail } from "@/lib/api";
@@ -149,6 +150,7 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
   const beats = d.beats?.beats ?? [];
   const tryThis = d.try_this ?? [];
   const made = d.how_it_was_made;
+  const k = d as ReelDetail & KindInfo;
   const ref = { video_id: id, handle: d.handle, thumbnail_url: d.thumbnail_url, reach_x: d.reach_x, link: d.link, mine: d.mine, counts: d.counts };
 
   const tiles: { Icon: LucideIcon; label: string; value: string; tone: string }[] = [
@@ -194,6 +196,8 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
 
       <ReachMeter d={d} />
 
+      <ReelVerdict d={k} />
+
       {d.for_you && (d.for_you.this_would_be || d.for_you.like_you_tags.length > 0) && (
         <section className="rounded-xl border border-primary/30 bg-primary-soft p-4">
           <h2 className="text-[13px] font-bold uppercase tracking-wide text-primary-strong">For you</h2>
@@ -219,7 +223,7 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
 
       {reasons.length > 0 && (
         <section className="space-y-2.5">
-          <h2 className={H2}>Why it worked</h2>
+          <h2 className={H2}>{k.kind && k.kind !== "breakout" ? "What it got right" : "Why it worked"}</h2>
           {reasons.map((r, i) => {
             const t = TINTS[i % TINTS.length] ?? TINTS[0];
             return (
@@ -259,6 +263,8 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
           })}
         </section>
       )}
+
+      <MissedTraits d={k} />
 
       {beats.length > 0 && (
         <section className="rounded-xl border border-border bg-card p-4">
