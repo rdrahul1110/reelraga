@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Heart, Lightbulb, X } from "lucide-react";
+import { Heart, Lightbulb, Music2, X } from "lucide-react";
 import type { Feedback, FeedItem } from "@/lib/api";
 import { fmtCount, fmtReach, isBreakout } from "@/lib/format";
 import { Cover } from "./Cover";
@@ -94,6 +94,12 @@ function Slide({ item, eager, onReact }: { item: FeedItem; eager: boolean; onRea
           </p>
         )}
         <p className="truncate text-[15px] font-bold">@{item.handle}</p>
+        {item.song && (
+          <p className="flex items-center gap-1 text-[13px] font-medium" data-testid="slide-song">
+            <Music2 className="size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{item.song}</span>
+          </p>
+        )}
         <p className="text-[12px] font-medium tabular-nums opacity-90">
           {item.views != null && <>{fmtCount(item.views)} views</>}
           {item.followers != null && <> · {fmtCount(item.followers)} followers</>}

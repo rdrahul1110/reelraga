@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Check, ExternalLink } from "lucide-react";
+import { Check, ExternalLink, Music2 } from "lucide-react";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { Feedback, FeedItem } from "@/lib/api";
@@ -33,6 +33,12 @@ export function QuickSheet({ item, onClose, onReact }: Props) {
               </div>
               <div className="min-w-0 flex-1">
                 <SheetTitle className="truncate text-[15px] font-bold">@{item.handle}</SheetTitle>
+                {item.song && (
+                  <p className="flex items-center gap-1 text-[13px] font-medium" data-testid="sheet-song">
+                    <Music2 className="size-3.5 shrink-0" aria-hidden />
+                    <span className="truncate">{item.song}</span>
+                  </p>
+                )}
                 <p className="text-[12px] tabular-nums text-muted-foreground">
                   {item.views != null && <>{fmtCount(item.views)} views</>}
                   {item.followers != null && <> · {fmtCount(item.followers)} followers</>}

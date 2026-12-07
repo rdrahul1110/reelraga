@@ -53,6 +53,7 @@ export interface FeedItem {
   is_breakout: boolean;
   too_new_to_judge: boolean;
   still_climbing: boolean;
+  song?: string | null;
   one_line: string | null;
   top_reasons: string[];
   like_you_score: number | null;
