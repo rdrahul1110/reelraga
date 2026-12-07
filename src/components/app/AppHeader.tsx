@@ -3,7 +3,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { LogoMark } from "./Logo";
 
-const STEPS = ["Niche", "Stage", "Reels", "Plan", "Shoot"] as const;
+const STEPS = ["Lane", "You", "Reels", "Plan"] as const;
 
 interface Props {
   step?: number;

@@ -1,0 +1,237 @@
+import { queryOptions } from "@tanstack/react-query";
+import { getSessionId, profilePayload, type Profile } from "./local";
+import { supabase } from "./supabase";
+
+export type Feedback = "love" | "not_my_style" | "cant_sing" | "made_one" | "saved";
+export interface Counts {
+  love: number;
+  made_one: number;
+  cant_sing: number;
+  saved: number;
+}
+
+export interface WelcomeHero {
+  video_id: string;
+  handle: string;
+  followers: number;
+  views: number;
+  reach_x: number;
+  song: string | null;
+  link: string;
+  thumbnail_url: string | null;
+  first_3s_text: string | null;
+}
+
+export interface LaneStyle {
+  sub_style: string;
+  reels: number;
+  breakouts: number;
+  creators: number;
+  ready: boolean;
+}
+export interface LaneGenre {
+  genre: string;
+  reels: number;
+  breakouts: number;
+  creators: number;
+  ready: boolean;
+  styles: LaneStyle[];
+}
+export interface LaneOptions {
+  genres: LaneGenre[];
+}
+
+export interface FeedItem {
+  video_id: string;
+  handle: string;
+  link: string;
+  thumbnail_url: string | null;
+  posted_at: string | null;
+  views: number | null;
+  followers: number | null;
+  reach_x: number | null;
+  is_breakout: boolean;
+  too_new_to_judge: boolean;
+  still_climbing: boolean;
+  one_line: string | null;
+  top_reasons: string[];
+  like_you_score: number | null;
+  like_you_tags: string[];
+  counts: Counts;
+  mine: Feedback[];
+}
+export interface FeedResponse {
+  header: {
+    niche: { label: string };
+    time_window_days: number;
+    reels_matching: number;
+    breakouts_shown: number;
+    creators_shown: number;
+    data_as_of: string | null;
+    loosened: string[];
+    filters_applied: string[];
+    honesty: string | null;
+  };
+  hidden_not_my_style: number;
+  items: FeedItem[];
+}
+
+export interface Reason {
+  sentence: string;
+  lift: number | null;
+  reels_with_trait: number | null;
+  creators_with_trait: number | null;
+  confidence: "strong" | "early" | null;
+  differs_from_creator: boolean;
+  for_you: string | null;
+}
+export interface Beat {
+  beat: "hook" | "peak" | "ending";
+  label: string;
+  what: string | null;
+  try?: string | null;
+  vs_niche?: string | null;
+  from_sec?: number | null;
+  to_sec?: number | null;
+  sec?: number | null;
+  position_pct?: number | null;
+}
+export interface ReelDetail {
+  found: boolean;
+  video_id?: string;
+  handle: string;
+  link: string;
+  thumbnail_url: string | null;
+  song: string | null;
+  original_artist: string | null;
+  views: number | null;
+  followers: number | null;
+  reach_x: number | null;
+  duration_sec: number | null;
+  posted_at: string | null;
+  for_you: { this_would_be: string | null; like_you_tags: string[] } | null;
+  one_line: string | null;
+  reasons: Reason[] | null;
+  try_this: string[] | null;
+  beats: { status: string; beats: Beat[] } | null;
+  observations: { voice: string | null; sound_under_voice: string | null } | null;
+  how_it_was_made: {
+    voice: string | null;
+    backing: string | null;
+    setting: string | null;
+    lighting: string | null;
+    instrument: string | null;
+    text_style: string | null;
+    first_3s_text: string | null;
+  } | null;
+  trust: { niche_reels: number; niche_breakout_rate: number } | null;
+  counts: Counts;
+  mine: Feedback[];
+}
+
+export interface PlanReference {
+  handle: string;
+  link: string;
+  reach_x: number | null;
+  first_3s_text: string | null;
+  like_you: number | null;
+  thumbnail_url: string | null;
+}
+export interface PlanHook {
+  key: string;
+  title: string;
+  how: string;
+  proof: string;
+  references: PlanReference[];
+}
+export interface PlanTwist {
+  title: string;
+  action: string;
+  proof: string;
+  confidence: "strong" | "early" | null;
+}
+export interface BlueprintItem {
+  field?: string | null;
+  label: string;
+  action: string;
+  proof: string;
+}
+export interface ShootPlan {
+  available: boolean;
+  niche: { label: string } | null;
+  your_target: { breakout_views: number | null; text: string | null } | null;
+  hooks: PlanHook[] | null;
+  twists: PlanTwist[] | null;
+  blueprint: {
+    items: BlueprintItem[] | null;
+    hashtags: string[] | null;
+    caption_examples: { text: string; handle: string }[] | null;
+    posting_window: {
+      window: string | null;
+      confidence: string | null;
+      breakouts_in_window: number | null;
+      breakouts_with_time: number | null;
+    } | null;
+  } | null;
+  proofs: { key: string; text: string }[] | null;
+  trust: { text: string | null } | null;
+  thin_data: boolean | null;
+  personalisation_notes: string[] | null;
+}
+
+export interface FeedbackResult {
+  on: boolean;
+  mine: Feedback[];
+  counts: Counts;
+}
+
+async function rpc<T>(name: string, args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(name, args);
+  if (error) throw new Error(error.message);
+  if (data == null) throw new Error("No data came back");
+  return data as T;
+}
+
+export const heroQuery = queryOptions({
+  queryKey: ["hero"],
+  queryFn: () => rpc<WelcomeHero>("get_welcome_hero"),
+  staleTime: 5 * 60_000,
+});
+
+export const lanesQuery = queryOptions({
+  queryKey: ["lanes"],
+  queryFn: () => rpc<LaneOptions>("get_lane_options"),
+  staleTime: 5 * 60_000,
+});
+
+export const feedQuery = (profile: Profile | null) =>
+  queryOptions({
+    queryKey: ["feed", profile],
+    queryFn: () =>
+      rpc<FeedResponse>("get_discovery_feed", { p_profile: profilePayload(profile, getSessionId(), 30) }),
+    enabled: Boolean(profile?.genre),
+  });
+
+export const reelQuery = (id: string, profile: Profile | null) =>
+  queryOptions({
+    queryKey: ["reel", id, profile],
+    queryFn: () =>
+      rpc<ReelDetail>("get_reel_detail", { p_video_id: id, p_profile: profilePayload(profile, getSessionId()) }),
+  });
+
+export const planQuery = (profile: Profile | null) =>
+  queryOptions({
+    queryKey: ["plan", profile],
+    queryFn: () => rpc<ShootPlan>("get_shoot_plan", { p_profile: profilePayload(profile, getSessionId()) }),
+    enabled: Boolean(profile?.genre),
+  });
+
+export function logFeedback(videoId: string, feedback: Feedback, profile: Profile | null) {
+  const session = getSessionId();
+  return rpc<FeedbackResult>("log_reel_feedback", {
+    p_video_id: videoId,
+    p_feedback: feedback,
+    p_session_id: session,
+    p_profile: profilePayload(profile, session),
+  });
+}

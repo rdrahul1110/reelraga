@@ -30,12 +30,13 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- All Reel and plan data lives in the typed mock layer `src/data/mockData.ts` (shapes mirror future `videos` / `niche_plans` tables); no AI calls or server functions, per the product brief.
-- Matching, ranking, stage tiers and plan building are pure functions in `src/lib/discovery.ts`, covered by `src/test/discovery.test.ts` — screens only render their output.
-- User state (niche, benchmark, hook/twist picks, saved items) persists in localStorage via `src/lib/store.ts` (`useSyncExternalStore`, server snapshot = defaults) to avoid hydration mismatches.
+- All Reel, lane and plan data comes live from the user's own Supabase project through RPCs in `src/lib/api.ts` (client in `src/lib/supabase.ts`); never enable Lovable Cloud, create tables or add mock data — the user owns that database.
+- Data is fetched in the browser with TanStack Query `useQuery` (not route loaders): every RPC takes the localStorage profile, which the server cannot read.
+- Device state lives in the small localStorage stores of `src/lib/local.ts` (`useSyncExternalStore`, server snapshot = fallback); gate profile-dependent redirects on `useHydrated()` to avoid hydration mismatches.
+- Reactions go through `useReact` in `src/lib/feedback.ts`: optimistic patch of every cached feed/reel query, then reconcile with the counts the RPC returns; never refetch the feed after "not my style", or Undo cannot restore the tile.
+- Number/label formatting, breakout rules and plan-basics filtering are pure functions in `src/lib/format.ts` and `src/lib/checkin.ts`, covered by `src/test/live.test.ts` — screens never format numbers inline.
+- Every number on screen comes from an RPC or the user; never hard-code counts or stats in copy.
 - The app is a 430px phone column rendered in `__root.tsx` with a fixed bottom tab bar; page CTAs use `BottomDock` so they sit above it.
 - Sticky page sub-bars go inside `AppHeader` children, never as a second sticky element with a hard-coded top offset.
-- Feed filter and Saved segment state live in URL search params (`?sort=`, `?tab=`).
-- Creator prefs (voice, instrument, language, goal, artists, onboarding flags) live in a separate store `src/lib/prefs.ts` under localStorage key `swarpulse_user_prefs`, named by the brief; flow gating uses its pure `nextStep()`.
-- Feed demand signals go through `src/lib/demandLog.ts`: rows queue in localStorage and are sent only when a sender is plugged in via `setDemandSender` — the user chose on-device only for now.
-- Song cap and pattern clusters are pure `capSongRepeats` / `clusterFeed` in `discovery.ts`, applied after ranking; tests in `src/test/creator-prefs.test.ts`.
+- Full-screen Reels mode is a plain fixed overlay, not a Radix modal: a modal blocks taps on toasts, and the Undo toast must stay tappable.
+- Small coloured text and white-on-colour pills use the `*-strong` tokens in `styles.css` (4.5:1 contrast); the plain brand tokens are for fills and large type.

@@ -1,239 +1,174 @@
-import { Fragment, useEffect } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Pencil } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { createFileRoute, Link, Navigate, useHydrated } from "@tanstack/react-router";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Pencil, Play } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
+import { ErrorState, TileGridSkeleton } from "@/components/app/States";
 import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes";
-import { ReelCard } from "@/components/reel/ReelCard";
-import { logDemand, logThinNicheOnce, type DemandContext } from "@/lib/demandLog";
-import {
-  capSongRepeats,
-  clusterFeed,
-  DEFAULT_BENCHMARK,
-  fmtCount,
-  matchNiche,
-  nicheSummary,
-  rankFeed,
-  stageInsight,
-  styleShort,
-  userTier,
-  type FeedSegment,
-  type FeedSort,
-  type MatchedVideo,
-} from "@/lib/discovery";
-import { LANGUAGES, useUserPrefs } from "@/lib/prefs";
-import { actions, useAppState } from "@/lib/store";
+import { QuickSheet } from "@/components/reel/QuickSheet";
+import { ReelsMode } from "@/components/reel/ReelsMode";
+import { ReelTile } from "@/components/reel/ReelTile";
+import { Skeleton } from "@/components/ui/skeleton";
+import { feedQuery, type Feedback, type FeedItem } from "@/lib/api";
+import { useReact } from "@/lib/feedback";
+import { fmtCount, humanise } from "@/lib/format";
+import { cleanProfile, profileStore, useProfile, type TimeWindow } from "@/lib/local";
 
-const SORTS: { id: FeedSort; label: string }[] = [
-  { id: "stage", label: "Best for My Stage" },
-  { id: "breakout", label: "Highest Breakout" },
-  { id: "phone", label: "Phone-Shot Only" },
-];
+const WINDOWS: TimeWindow[] = [7, 30, 90];
 
 export const Route = createFileRoute("/feed")({
-  validateSearch: (s: Record<string, unknown>): { sort?: FeedSort } => {
-    const v = s["sort"];
-    return v === "breakout" || v === "phone" || v === "stage" ? { sort: v } : {};
-  },
+  validateSearch: (s: Record<string, unknown>): { play?: true } => (s["play"] ? { play: true } : {}),
   head: () => ({
     meta: [
-      { title: "Your niche feed — ReelRaga" },
-      { name: "description", content: "Breakout singing Reels in your exact niche, ranked for your creator stage." },
-      { property: "og:title", content: "Your niche feed — ReelRaga" },
-      { property: "og:description", content: "Breakout singing Reels in your exact niche, ranked for your stage." },
+      { title: "Your Reels — ReelRaga" },
+      { name: "description", content: "Singing Reels in your lane that broke out, from creators like you." },
+      { property: "og:title", content: "Your Reels — ReelRaga" },
+      { property: "og:description", content: "Singing Reels in your lane that broke out, from creators like you." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Feed,
 });
 
+const plural = (n: number, one: string, many: string) => `${fmtCount(n)} ${n === 1 ? one : many}`;
+
 function Feed() {
-  const { sort = "stage" } = Route.useSearch();
-  const { niche, benchmark, cardFeedback } = useAppState();
-  const { language } = useUserPrefs();
-  const b = benchmark ?? DEFAULT_BENCHMARK;
-  const tier = userTier(b);
-  const { exact, close } = matchNiche(niche);
-  // Never more than 2 cards of the same song in one render.
-  const visible = capSongRepeats([...rankFeed(exact, sort, b), ...rankFeed(close, sort, b)]);
-  const exactList = visible.filter((m) => m.kind === "exact");
-  const closeList = visible.filter((m) => m.kind === "close");
-  const eagerId = (exactList[0] ?? closeList[0])?.video.id;
-  const isThin = visible.length === 0;
-  const stylesKey = niche.subStyles.join("+");
-  const ctx: DemandContext = {
-    genre: niche.genre,
-    selected_styles: niche.subStyles,
-    time_window: niche.window,
-    follower_tier: tier,
-    setup: b.setup,
-    exact_match_count: exactList.length,
-  };
+  const hydrated = useHydrated();
+  const profile = useProfile();
+  const { play } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const feed = useQuery({ ...feedQuery(profile), placeholderData: keepPreviousData });
+  const react = useReact();
+  const [openId, setOpenId] = useState<string | null>(null);
 
-  // One silent thin-niche row per filter combo.
-  useEffect(() => {
-    if (!isThin) return;
-    logThinNicheOnce(
-      { genre: niche.genre, selected_styles: niche.subStyles, time_window: niche.window, follower_tier: tier, setup: b.setup, exact_match_count: 0 },
-      sort,
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isThin, niche.genre, stylesKey, niche.window, tier, b.setup, sort]);
+  const all = useMemo(() => feed.data?.items ?? [], [feed.data]);
+  const visible = useMemo(() => all.filter((i) => !i.mine.includes("not_my_style")), [all]);
+  const playlist = useMemo(() => [...visible.filter((i) => i.is_breakout), ...visible.filter((i) => !i.is_breakout)], [visible]);
+  const openItem = openId ? (visible.find((i) => i.video_id === openId) ?? null) : null;
 
-  const renderCard = (m: MatchedVideo) => (
-    <ReelCard
-      key={m.video.id}
-      video={m.video}
-      tier={tier}
-      note={m.note}
-      eager={m.video.id === eagerId}
-      feedback={{
-        value: cardFeedback[m.video.id] ?? null,
-        onPick: (f) => {
-          const next = actions.toggleCardFeedback(m.video.id, f);
-          if (next) logDemand({ ...ctx, event_type: "card_feedback", video_id: m.video.id, feedback: next });
-        },
-      }}
-    />
+  const onReact = useCallback(
+    (item: FeedItem, kind: Feedback) => {
+      if (kind === "not_my_style" && !item.mine.includes("not_my_style")) setOpenId(null);
+      void react(item, kind);
+    },
+    [react],
   );
-  const renderSegments = (segs: FeedSegment<MatchedVideo>[]) =>
-    segs.map((seg) =>
-      seg.kind === "single" ? (
-        renderCard(seg.item)
-      ) : (
-        <Fragment key={`cluster-${seg.style}`}>
-          <div className="pt-1" data-testid="cluster-header">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-              <span className="text-ig-gradient">▶ Play</span> · {seg.items.length} reels
-            </p>
-            <h3 className="mt-0.5 text-[14px] font-bold leading-snug">{seg.header}</h3>
-          </div>
-          {seg.items.map(renderCard)}
-        </Fragment>
-      ),
-    );
+  const closePlay = useCallback(() => void navigate({ to: ".", search: {}, replace: true }), [navigate]);
 
-  const languageLabel = language && language !== "mix" ? LANGUAGES.find((l) => l.id === language)?.label : undefined;
-  const thinTags = [languageLabel, ...niche.subStyles.map(styleShort)].filter(Boolean).join(" · ");
-  const all = [...exact, ...close];
-  const creators = new Set(all.map((m) => m.video.handle)).size;
-  const insight = stageInsight(niche.genre, tier);
-  const n = niche.subStyles.length;
-  const closeLabel =
-    n >= 2 && close.every((m) => m.matchedTags === n - 1) ? `Close Matches (${n - 1} of ${n} tags)` : "Close Matches";
-  const setupIcon = b.setup === "phone" ? "📱 Phone" : "🎙️ Mic";
+  if (hydrated && !profile?.genre) return <Navigate to="/lane" replace />;
+
+  const win = profile?.time_window ?? 30;
+  const setWindow = (w: TimeWindow) => profileStore.set(cleanProfile({ ...(profile ?? {}), time_window: w }));
+  const header = feed.data?.header;
+  const hiddenCount = feed.data?.hidden_not_my_style ?? 0;
+  const genreName = humanise(profile?.genre);
+  const empty = feed.data !== undefined && all.length === 0;
 
   return (
     <>
       <AppHeader step={2} back>
-      <div className="space-y-2 border-t border-border px-4 py-2.5">
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to="/"
-            className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12px] font-semibold active:scale-[0.98]"
-          >
-            <span className="truncate">{nicheSummary(niche)}</span>
-            <Pencil className="size-3 shrink-0 text-muted-foreground" aria-label="Edit niche" />
-          </Link>
-          <Link
-            to="/benchmark"
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12px] font-semibold active:scale-[0.98]"
-          >
-            {benchmark ? `${setupIcon} · ${tier.replace("<", "< ")}` : "📱 Set your stage"}
-            <span className="text-primary">Edit</span>
-          </Link>
-        </div>
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" aria-label="Feed filters">
-          {SORTS.map((s) => (
-            <Link
-              key={s.id}
-              to="/feed"
-              search={s.id === "stage" ? {} : { sort: s.id }}
-              replace
-              aria-current={sort === s.id ? "true" : undefined}
-              className={`${chipBase} py-1.5 text-[13px] ${sort === s.id ? chipOn : chipOff}`}
-            >
-              {s.label}
+        <div className="space-y-2 border-t border-border px-4 py-2">
+          <div className="flex gap-2">
+            <Link to="/lane" aria-label="Edit lane" className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[13px] font-semibold active:scale-[0.98]">
+              <span className="truncate">{header?.niche.label ?? genreName}</span>
+              <Pencil className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
             </Link>
-          ))}
+            <Link to="/about" className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-border bg-card px-3 text-[13px] font-semibold text-primary-strong active:scale-[0.98]">
+              Edit me
+            </Link>
+          </div>
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Time window">
+            {WINDOWS.map((w) => (
+              <button key={w} type="button" aria-pressed={win === w} onClick={() => setWindow(w)} className={`${chipBase} min-h-11 py-1.5 text-[13px] ${win === w ? chipOn : chipOff}`}>
+                Last {w} days
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
       </AppHeader>
 
-      <main className="space-y-3 px-4 pb-40 pt-4">
-        <section className="rounded-xl border border-border bg-card p-4">
-          <p className="text-[12px] font-semibold tabular-nums text-muted-foreground">
-            Based on {all.length} tracked reels from {creators} creators
-          </p>
-          <p className="mt-1.5 text-[14px] font-medium leading-snug">
-            Creators around <span className="font-bold">{tier.replace("<", "< ")}</span> usually average ~
-            <span className="font-bold tabular-nums">{fmtCount(insight.avgUsual)}</span> views here — these winning formats hit{" "}
-            <span className="font-bold tabular-nums">
-              {fmtCount(insight.low)}–{fmtCount(insight.high)}
-            </span>
-            .
-          </p>
-          {!benchmark && (
-            <Link to="/benchmark" className="mt-2 inline-block text-[13px] font-semibold text-primary">
-              Set your stage for sharper picks →
-            </Link>
-          )}
-        </section>
-
-        {exactList.length > 0 && (
-          <h2 className="pt-1 text-[13px] font-bold uppercase tracking-wide text-muted-foreground">
-            Exact Matches · {exactList.length}
-          </h2>
+      <main className={`space-y-3 px-3 pb-40 pt-3 transition-opacity ${feed.isPlaceholderData ? "opacity-60" : ""}`}>
+        {feed.isError && !feed.data && <ErrorState what="your Reels" onRetry={() => void feed.refetch()} />}
+        {!feed.data && !feed.isError && (
+          <>
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <TileGridSkeleton />
+          </>
         )}
-        {renderSegments(clusterFeed(exactList, tier))}
 
-        {closeList.length > 0 && (
-          <div className="flex items-center gap-3 pt-2">
-            <span className="h-px flex-1 bg-border" />
-            <h2 className="text-[12px] font-semibold text-muted-foreground">
-              {closeLabel}
-            </h2>
-            <span className="h-px flex-1 bg-border" />
+        {header && (
+          <section className="rounded-xl border border-border bg-card px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground" data-testid="feed-header">
+            <p className="text-[14px] font-bold tabular-nums text-foreground">
+              {plural(header.reels_matching, "Reel matches", "Reels match")} you · {fmtCount(header.breakouts_shown)} broke out · from{" "}
+              {plural(header.creators_shown, "creator", "creators")}
+            </p>
+            {header.honesty && <p>{header.honesty}</p>}
+            {header.loosened.length > 0 && <p>We widened: {header.loosened.join("; ")}.</p>}
+            {header.filters_applied.length > 0 && <p>Hidden for you: {header.filters_applied.map((f) => f.replace(/^hides\s+/i, "")).join(" · ")}</p>}
+            {hiddenCount > 0 && <p className="tabular-nums">{fmtCount(hiddenCount)} hidden because you said not your style</p>}
+            {header.data_as_of && (
+              <p>
+                Updated{" "}
+                {new Date(header.data_as_of).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+              </p>
+            )}
+          </section>
+        )}
+
+        {playlist.length > 0 && (
+          <Link
+            to="/feed"
+            search={{ play: true }}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-ink text-[15px] font-semibold text-ink-foreground transition-transform active:scale-[0.98]"
+          >
+            <Play className="size-4 fill-current" aria-hidden /> Play breakouts
+          </Link>
+        )}
+
+        {all.length > 0 && (
+          <div className="grid grid-cols-2 items-start gap-x-2 gap-y-3">
+            {all.map((item, i) => (
+              <ReelTile key={item.video_id} item={item} eager={i < 4} onOpen={() => setOpenId(item.video_id)} onLove={() => onReact(item, "love")} />
+            ))}
           </div>
         )}
-        {renderSegments(clusterFeed(closeList, tier))}
 
-        {isThin && (
-          <div className="rounded-xl border border-border bg-card p-6 text-center" data-testid="thin-niche">
-            <p className="text-[28px]" aria-hidden>
-              🌱
+        {empty && (
+          <div className="rounded-xl border border-border bg-card p-6 text-center" data-testid="feed-empty">
+            <p className="text-[15px] font-semibold leading-snug">
+              We're still collecting Reels for this lane — try 90 days or All {genreName}
             </p>
-            <p className="mt-1 text-[15px] font-semibold leading-snug">
-              We're finding more {thinTags} videos — come back tomorrow
-            </p>
-            <p className="mt-1 text-[13px] text-muted-foreground">Fewer Reels here means less competition for yours.</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {(niche.window === "latest" || niche.window === "7d") && (
-                <button
-                  type="button"
-                  onClick={() => actions.setWindow("30d")}
-                  className={`${chipBase} py-1.5 text-[13px] ${chipOn}`}
-                >
-                  Try 30 days
+              {win !== 90 && (
+                <button type="button" onClick={() => setWindow(90)} className={`${chipBase} min-h-11 ${chipOn}`}>
+                  Try 90 days
                 </button>
               )}
-              {sort !== "stage" && (
-                <Link to="/feed" search={{}} replace className={`${chipBase} py-1.5 text-[13px] ${chipOff}`}>
-                  Show all setups
-                </Link>
+              {profile?.sub_style && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const { sub_style: _drop, ...rest } = profile;
+                    profileStore.set(cleanProfile(rest));
+                  }}
+                  className={`${chipBase} min-h-11 ${chipOff}`}
+                >
+                  All {genreName}
+                </button>
               )}
-              <Link to="/" className={`${chipBase} py-1.5 text-[13px] ${chipOff}`}>
-                Reset filters
-              </Link>
             </div>
           </div>
         )}
       </main>
 
+      <QuickSheet item={openItem} onClose={() => setOpenId(null)} onReact={onReact} />
+      {play && feed.data && <ReelsMode items={playlist} onClose={closePlay} onReact={onReact} />}
+
       <BottomDock>
         <Link to="/plan" className={igButton}>
-          ✨ Build My Video Plan →
+          ✨ Build my shoot plan
         </Link>
       </BottomDock>
     </>

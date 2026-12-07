@@ -10,21 +10,22 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as BenchmarkRouteImport } from './routes/benchmark'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as FeedRouteImport } from './routes/feed'
-import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as LaneRouteImport } from './routes/lane'
 import { Route as PlanRouteImport } from './routes/plan'
 import { Route as ReadyRouteImport } from './routes/ready'
-import { Route as SavedRouteImport } from './routes/saved'
+import { Route as CheckinIdRouteImport } from './routes/checkin.$id'
+import { Route as ReelIdRouteImport } from './routes/reel.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BenchmarkRoute = BenchmarkRouteImport.update({
-  id: '/benchmark',
-  path: '/benchmark',
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FeedRoute = FeedRouteImport.update({
@@ -32,9 +33,9 @@ const FeedRoute = FeedRouteImport.update({
   path: '/feed',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OnboardingRoute = OnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
+const LaneRoute = LaneRouteImport.update({
+  id: '/lane',
+  path: '/lane',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlanRoute = PlanRouteImport.update({
@@ -47,66 +48,90 @@ const ReadyRoute = ReadyRouteImport.update({
   path: '/ready',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SavedRoute = SavedRouteImport.update({
-  id: '/saved',
-  path: '/saved',
+const CheckinIdRoute = CheckinIdRouteImport.update({
+  id: '/checkin/$id',
+  path: '/checkin/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReelIdRoute = ReelIdRouteImport.update({
+  id: '/reel/$id',
+  path: '/reel/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/benchmark': typeof BenchmarkRoute
+  '/about': typeof AboutRoute
   '/feed': typeof FeedRoute
-  '/onboarding': typeof OnboardingRoute
+  '/lane': typeof LaneRoute
   '/plan': typeof PlanRoute
   '/ready': typeof ReadyRoute
-  '/saved': typeof SavedRoute
+  '/checkin/$id': typeof CheckinIdRoute
+  '/reel/$id': typeof ReelIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/benchmark': typeof BenchmarkRoute
+  '/about': typeof AboutRoute
   '/feed': typeof FeedRoute
-  '/onboarding': typeof OnboardingRoute
+  '/lane': typeof LaneRoute
   '/plan': typeof PlanRoute
   '/ready': typeof ReadyRoute
-  '/saved': typeof SavedRoute
+  '/checkin/$id': typeof CheckinIdRoute
+  '/reel/$id': typeof ReelIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/benchmark': typeof BenchmarkRoute
+  '/about': typeof AboutRoute
   '/feed': typeof FeedRoute
-  '/onboarding': typeof OnboardingRoute
+  '/lane': typeof LaneRoute
   '/plan': typeof PlanRoute
   '/ready': typeof ReadyRoute
-  '/saved': typeof SavedRoute
+  '/checkin/$id': typeof CheckinIdRoute
+  '/reel/$id': typeof ReelIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/benchmark' | '/feed' | '/onboarding' | '/plan' | '/ready' | '/saved'
+    | '/'
+    | '/about'
+    | '/feed'
+    | '/lane'
+    | '/plan'
+    | '/ready'
+    | '/checkin/$id'
+    | '/reel/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/benchmark' | '/feed' | '/onboarding' | '/plan' | '/ready' | '/saved'
+    | '/'
+    | '/about'
+    | '/feed'
+    | '/lane'
+    | '/plan'
+    | '/ready'
+    | '/checkin/$id'
+    | '/reel/$id'
   id:
     | '__root__'
     | '/'
-    | '/benchmark'
+    | '/about'
     | '/feed'
-    | '/onboarding'
+    | '/lane'
     | '/plan'
     | '/ready'
-    | '/saved'
+    | '/checkin/$id'
+    | '/reel/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  BenchmarkRoute: typeof BenchmarkRoute
+  AboutRoute: typeof AboutRoute
   FeedRoute: typeof FeedRoute
-  OnboardingRoute: typeof OnboardingRoute
+  LaneRoute: typeof LaneRoute
   PlanRoute: typeof PlanRoute
   ReadyRoute: typeof ReadyRoute
-  SavedRoute: typeof SavedRoute
+  CheckinIdRoute: typeof CheckinIdRoute
+  ReelIdRoute: typeof ReelIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -118,11 +143,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/benchmark': {
-      id: '/benchmark'
-      path: '/benchmark'
-      fullPath: '/benchmark'
-      preLoaderRoute: typeof BenchmarkRouteImport
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/feed': {
@@ -132,11 +157,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FeedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/onboarding': {
-      id: '/onboarding'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof OnboardingRouteImport
+    '/lane': {
+      id: '/lane'
+      path: '/lane'
+      fullPath: '/lane'
+      preLoaderRoute: typeof LaneRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plan': {
@@ -153,11 +178,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReadyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/saved': {
-      id: '/saved'
-      path: '/saved'
-      fullPath: '/saved'
-      preLoaderRoute: typeof SavedRouteImport
+    '/checkin/$id': {
+      id: '/checkin/$id'
+      path: '/checkin/$id'
+      fullPath: '/checkin/$id'
+      preLoaderRoute: typeof CheckinIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reel/$id': {
+      id: '/reel/$id'
+      path: '/reel/$id'
+      fullPath: '/reel/$id'
+      preLoaderRoute: typeof ReelIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -165,12 +197,13 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  BenchmarkRoute: BenchmarkRoute,
+  AboutRoute: AboutRoute,
   FeedRoute: FeedRoute,
-  OnboardingRoute: OnboardingRoute,
+  LaneRoute: LaneRoute,
   PlanRoute: PlanRoute,
   ReadyRoute: ReadyRoute,
-  SavedRoute: SavedRoute,
+  CheckinIdRoute: CheckinIdRoute,
+  ReelIdRoute: ReelIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

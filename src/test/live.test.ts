@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { breakoutTarget, checkinVerdict } from "@/lib/checkin";
+import { applyToggle } from "@/lib/feedback";
+import { fmtCount, fmtReach, isBreakout, strongBasics, topBasics } from "@/lib/format";
+import { cleanProfile, profilePayload } from "@/lib/local";
+
+describe("number formatting", () => {
+  it("formats views and followers like 443K, 1.97M, 3,379", () => {
+    expect(fmtCount(443187)).toBe("443K");
+    expect(fmtCount(1_970_000)).toBe("1.97M");
+    expect(fmtCount(3379)).toBe("3,379");
+  });
+  it("formats reach like 131× and one decimal under 10", () => {
+    expect(fmtReach(131.2)).toBe("131×");
+    expect(fmtReach(5.5)).toBe("5.5×");
+  });
+  it("calls a Reel a breakout at 5× reach or more", () => {
+    expect(isBreakout(5)).toBe(true);
+    expect(isBreakout(4.9)).toBe(false);
+    expect(isBreakout(null)).toBe(false);
+  });
+});
+
+describe("profile sent to the data source", () => {
+  it("omits what the user skipped and defaults the window to 30 days", () => {
+    const p = cleanProfile({ genre: "bollywood", sub_style: undefined, followers: undefined, can_film_at: [] });
+    expect(p).toEqual({ genre: "bollywood" });
+    expect(profilePayload(p, "sid", 30)).toEqual({ genre: "bollywood", time_window: 30, session_id: "sid", limit: 30 });
+  });
+});
+
+describe("reactions", () => {
+  const counts = { love: 2, made_one: 0, cant_sing: 0, saved: 0 };
+  it("toggles love on and off with the count", () => {
+    const on = applyToggle([], counts, "love");
+    expect(on).toMatchObject({ on: true, mine: ["love"], counts: { love: 3 } });
+    const off = applyToggle(on.mine, on.counts, "love");
+    expect(off).toMatchObject({ on: false, mine: [], counts: { love: 2 } });
+  });
+});
+
+describe("plan basics", () => {
+  const items = [
+    { label: "Length", proof: "1 of 10 breakouts" },
+    { label: "Sound", proof: "7 of 10 breakouts" },
+    { label: "Part", proof: "9 of 10 breakouts" },
+    { label: "Light", proof: "5 of 10 breakouts" },
+    { label: "Ending", proof: "2 of 10 breakouts" },
+    { label: "Ten", proof: "10 of 18 breakouts" },
+  ];
+  it('skips rows whose proof starts with "1 of"', () => {
+    expect(strongBasics(items).map((i) => i.label)).toEqual(["Sound", "Part", "Light", "Ending", "Ten"]);
+  });
+  it("picks the 3 best-proven basics for the shoot card", () => {
+    expect(topBasics(items).map((i) => i.label)).toEqual(["Ten", "Part", "Sound"]);
+  });
+});
+
+describe("check-in", () => {
+  it("targets 5× followers, falling back to 5× usual views", () => {
+    expect(breakoutTarget({ followers: 3000, usual_views: 2000 })).toBe(15000);
+    expect(breakoutTarget({ usual_views: 2000 })).toBe(10000);
+    expect(breakoutTarget({})).toBeNull();
+  });
+  it("gives the right verdict", () => {
+    const p = { followers: 3000, usual_views: 2000 };
+    expect(checkinVerdict(15000, p)).toEqual({ kind: "breakout" });
+    expect(checkinVerdict(6000, p)).toEqual({ kind: "multiple", times: 3 });
+    expect(checkinVerdict(900, p)).toEqual({ kind: "not_yet" });
+  });
+});

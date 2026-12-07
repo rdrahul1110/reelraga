@@ -1,130 +1,172 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ClipboardCopy } from "lucide-react";
-import { toast } from "sonner";
+import { Check, Clock, Target } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
-import { useCopy } from "@/hooks/use-copy";
-import { buildPlan, DEFAULT_BENCHMARK } from "@/lib/discovery";
-import { actions, useAppState } from "@/lib/store";
+import { Cover } from "@/components/reel/Cover";
+import { fmtCount, fmtReach, isBreakout } from "@/lib/format";
+import { attemptsStore, checkinsStore, checksStore, planPickStore, savedStore, toggleCheck, useLocal } from "@/lib/local";
 
 export const Route = createFileRoute("/ready")({
   head: () => ({
     meta: [
-      { title: "Ready to shoot — ReelRaga" },
-      { name: "description", content: "Your pocket shoot card: hook, twist, target length and caption, ready to record." },
-      { property: "og:title", content: "Ready to shoot — ReelRaga" },
-      { property: "og:description", content: "You don't need a studio for this one." },
+      { title: "Saved & shoot card — ReelRaga" },
+      { name: "description", content: "Your shoot checklist, the Reels you saved and the ones you've tried." },
+      { property: "og:title", content: "Saved & shoot card — ReelRaga" },
+      { property: "og:description", content: "Your shoot checklist, the Reels you saved and the ones you've tried." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: ReadyScreen,
+  component: Ready,
 });
 
-function ReadyScreen() {
-  const { niche, benchmark, choices } = useAppState();
-  const b = benchmark ?? DEFAULT_BENCHMARK;
-  const plan = buildPlan(niche, b);
-  const choice = choices[niche.genre];
-  const hook = plan.hooks.find((h) => h.id === choice?.hookId) ?? plan.hooks[0];
-  const twist = plan.twists.find((t) => t.id === choice?.twistId) ?? plan.twists[0];
-  const { copy, copiedKey } = useCopy();
-  const copied = copiedKey === "all";
+const H2 = "text-[13px] font-bold uppercase tracking-wide text-muted-foreground";
 
-  const openInstagram = () => {
-    const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
-    window.open(mobile ? "instagram://camera" : "https://www.instagram.com/", "_blank");
-    if (!mobile) {
-      toast("Record on your phone", {
-        description: "On mobile this opens the Instagram camera — tap ＋ → Reel and use your hook.",
-      });
-    }
-  };
+function Ready() {
+  const pick = useLocal(planPickStore);
+  const saved = useLocal(savedStore);
+  const attempts = useLocal(attemptsStore);
+  const checkins = useLocal(checkinsStore);
+  const ticked = useLocal(checksStore)["ready"] ?? [];
+
+  const rows = pick
+    ? [
+        { id: "hook", tag: "Opening", title: pick.hook.title, text: pick.hook.how },
+        ...(pick.twist ? [{ id: "twist", tag: "Twist", title: pick.twist.title, text: pick.twist.action }] : []),
+        ...pick.basics.map((b, i) => ({ id: `basic-${i}`, tag: b.label, title: b.action, text: b.proof })),
+      ]
+    : [];
+  const done = rows.filter((r) => ticked.includes(r.id)).length;
 
   return (
     <>
-      <AppHeader step={4} back />
-      <main className="space-y-5 px-4 pb-10 pt-5">
-        <section className="rounded-2xl bg-ig-gradient p-[1.5px] shadow-ig">
-          <div className="rounded-[calc(var(--radius)+6.5px)] bg-ink p-5 text-ink-foreground">
-            <p className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">You're ready</p>
-            <h1 className="mt-1 text-[24px] font-extrabold leading-tight tracking-tight">
-              You don't need a studio for this one.
-            </h1>
-            <ul className="mt-4 space-y-3.5">
-              {plan.proofs.map((p) => (
-                <li key={p.title} className="grid grid-cols-[24px_minmax(0,1fr)] gap-3">
-                  <span className="grid size-6 place-items-center rounded-full bg-ig-gradient">
-                    <Check className="size-3.5" strokeWidth={3} />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[14px] font-bold">{p.title}</p>
-                    <p className="text-[13px] leading-snug text-ink-muted">{p.detail}</p>
-                  </div>
+      <AppHeader back title="Saved" />
+      <main className="space-y-6 px-4 pb-10 pt-4">
+        <section className="rounded-2xl bg-ink p-4 text-ink-foreground" aria-label="Shoot card">
+          <div className="flex items-baseline justify-between gap-2">
+            <h1 className="text-[19px] font-extrabold tracking-tight">Your shoot card</h1>
+            {pick && (
+              <p className="text-[12px] font-semibold tabular-nums text-ink-muted">
+                {done} of {rows.length} done
+              </p>
+            )}
+          </div>
+          {pick ? (
+            <>
+              {pick.niche_label && <p className="text-[12px] text-ink-muted">{pick.niche_label}</p>}
+              <ul className="mt-3 space-y-1">
+                {rows.map((r) => {
+                  const on = ticked.includes(r.id);
+                  return (
+                    <li key={r.id}>
+                      <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg py-2">
+                        <input type="checkbox" className="peer sr-only" checked={on} onChange={() => toggleCheck("ready", r.id)} />
+                        <span
+                          className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-ring ${on ? "border-opportunity bg-opportunity text-ink" : "border-ink-line"}`}
+                          aria-hidden
+                        >
+                          {on && <Check key="on" className="size-4 animate-pop" strokeWidth={3} />}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[11px] font-bold uppercase tracking-wide text-ink-muted">{r.tag}</span>
+                          <span className={`block text-[14px] font-semibold leading-snug ${on ? "text-ink-muted line-through" : ""}`}>{r.title}</span>
+                          <span className="block text-[12px] leading-snug text-ink-muted">{r.text}</span>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+              {(pick.target || pick.posting_window) && (
+                <div className="mt-3 grid grid-cols-2 gap-2 border-t border-ink-line pt-3">
+                  {pick.target && (
+                    <div>
+                      <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-ink-muted">
+                        <Target className="size-3.5" aria-hidden /> Target
+                      </p>
+                      <p className="text-[19px] font-extrabold tabular-nums">{fmtCount(pick.target.breakout_views)} views</p>
+                    </div>
+                  )}
+                  {pick.posting_window && (
+                    <div>
+                      <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-ink-muted">
+                        <Clock className="size-3.5" aria-hidden /> Post at
+                      </p>
+                      <p className="text-[19px] font-extrabold tabular-nums">{pick.posting_window}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+              <Link to="/plan" className="mt-3 inline-flex min-h-11 items-center text-[13px] font-semibold underline underline-offset-4">
+                Change my plan
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="mt-2 text-[14px] leading-snug text-ink-muted">Pick an opening and a twist, and your checklist appears here.</p>
+              <Link to="/plan" className={`${igButton} mt-4`}>
+                ✨ Build my shoot plan
+              </Link>
+            </>
+          )}
+        </section>
+
+        <section>
+          <h2 className={H2}>Saved Reels{saved.length > 0 && ` · ${saved.length}`}</h2>
+          {saved.length === 0 ? (
+            <p className="mt-2 rounded-xl border border-border bg-card p-5 text-center text-[13px] text-muted-foreground">
+              Reels you love or save show up here.
+            </p>
+          ) : (
+            <ul className="mt-2 grid grid-cols-3 gap-2">
+              {saved.map((r) => (
+                <li key={r.video_id}>
+                  <Link to="/reel/$id" params={{ id: r.video_id }} aria-label={`Reel by @${r.handle}`} className="relative block aspect-[9/16] overflow-hidden rounded-xl bg-secondary active:scale-[0.98]">
+                    <Cover src={r.thumbnail_url} alt={`Cover of a Reel by @${r.handle}`} />
+                    <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 to-transparent px-2 pb-1.5 pt-8 text-primary-foreground">
+                      <span className="block truncate text-[11px] font-bold">@{r.handle}</span>
+                    </span>
+                    {r.reach_x != null && (
+                      <span className={`absolute left-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-primary-foreground ${isBreakout(r.reach_x) ? "bg-opportunity-strong" : "bg-scrim"}`}>
+                        {fmtReach(r.reach_x)}
+                      </span>
+                    )}
+                  </Link>
                 </li>
               ))}
             </ul>
-          </div>
+          )}
         </section>
 
-        <section className="overflow-hidden rounded-xl border border-border bg-card">
-          <div className="border-b border-border px-4 py-3">
-            <h2 className="text-[15px] font-bold">Your Pocket Shoot Card</h2>
-          </div>
-          <dl className="divide-y divide-border">
-            <div className="px-4 py-3">
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">0–3s Hook</dt>
-              <dd className="mt-0.5 text-[15px] font-bold">{hook ? `Hook ${hook.letter}: ${hook.name}` : "—"}</dd>
-              {hook && <dd className="text-[13px] text-muted-foreground">{hook.how}</dd>}
-            </div>
-            <div className="px-4 py-3">
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Twist</dt>
-              <dd className="mt-0.5 text-[15px] font-bold">{twist?.title ?? "—"}</dd>
-            </div>
-            <div className="px-4 py-3">
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Target Length</dt>
-              <dd className="mt-1">
-                <span className="rounded-full bg-secondary px-3 py-1 text-[13px] font-bold tabular-nums">{plan.lengthRange}</span>
-              </dd>
-            </div>
-            <div className="px-4 py-3">
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Caption & Hashtags</dt>
-              <dd className="mt-0.5 text-[14px]">{plan.caption}</dd>
-              <dd className="mt-1 text-[13px] text-primary">{plan.hashtags.join(" ")}</dd>
-            </div>
-          </dl>
-          <div className="p-3">
-            <button
-              type="button"
-              onClick={() => copy("all", `${plan.caption}\n\n${plan.hashtags.join(" ")}`)}
-              className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg text-[14px] font-semibold transition-all active:scale-[0.98] ${copied ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground"}`}
-            >
-              {copied ? <Check className="size-4" /> : <ClipboardCopy className="size-4" />}
-              {copied ? "Copied!" : "📋 Copy Caption & Hashtags"}
-            </button>
-          </div>
-        </section>
-
-        <section className="space-y-2">
-          <button type="button" onClick={openInstagram} className={igButton}>
-            🎬 Open Instagram & Record
-          </button>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              className={secondaryButton}
-              onClick={() => {
-                if (!hook || !twist) return;
-                const added = actions.savePlan(niche, hook.id, twist.id);
-                toast.success(added ? "Saved to My Ideas" : "Already in My Ideas");
-              }}
-            >
-              Save to My Ideas
-            </button>
-            <Link to="/plan" className={secondaryButton}>
-              ← Tweak Plan
-            </Link>
-          </div>
+        <section>
+          <h2 className={H2}>Your attempts{attempts.length > 0 && ` · ${attempts.length}`}</h2>
+          {attempts.length === 0 ? (
+            <p className="mt-2 rounded-xl border border-border bg-card p-5 text-center text-[13px] text-muted-foreground">
+              Tap “I made one” on a Reel and we'll help you check how yours did.
+            </p>
+          ) : (
+            <ul className="mt-2 space-y-2">
+              {attempts.map((a) => {
+                const result = checkins[a.video_id];
+                return (
+                  <li key={a.video_id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border bg-card p-2.5" data-testid="attempt-row">
+                    <span className="aspect-[9/16] w-11 overflow-hidden rounded-lg bg-secondary">
+                      <Cover src={a.thumbnail_url} alt="" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[13px] font-bold">Like @{a.handle}</span>
+                      <span className="block text-[12px] tabular-nums text-muted-foreground">
+                        {result ? `${fmtCount(result.views)} views logged` : `Made ${new Date(a.date).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`}
+                      </span>
+                    </span>
+                    <Link to="/checkin/$id" params={{ id: a.video_id }} className={`${secondaryButton} h-11 px-3 text-[13px]`}>
+                      {result ? "Update" : "How did it do?"}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       </main>
     </>
