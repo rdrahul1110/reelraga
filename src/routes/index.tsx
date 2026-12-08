@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -18,7 +19,7 @@ import { LogoMark } from "@/components/app/Logo";
 import { JoinForm } from "@/components/waitlist/JoinForm";
 import { Quiz, Reveal, Showcase, StatsBand, StudiedStrip } from "@/components/waitlist/Engage";
 import { StoryPhone } from "@/components/waitlist/StoryPhone";
-import { getCount } from "@/lib/waitlist";
+import { checkPreviewAccess, getCount } from "@/lib/waitlist";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -59,7 +60,15 @@ function JoinButton({ label = "Join the waitlist" }: { label?: string }) {
   );
 }
 
+/** True on devices unlocked with the tester link: they get an "Open the app" button. */
+function usePreview(): boolean {
+  const [ok, setOk] = useState(false);
+  useEffect(() => setOk(checkPreviewAccess()), []);
+  return ok;
+}
+
 function Nav() {
+  const preview = usePreview();
   return (
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-md">
       <div className={`${wrap} flex h-16 items-center justify-between gap-4`}>
@@ -79,11 +88,40 @@ function Nav() {
             </a>
           ))}
         </nav>
-        <a href="#join" className="inline-flex h-10 items-center rounded-full bg-foreground px-5 text-[14px] font-bold text-background transition-transform hover:scale-[1.03]">
-          Join waitlist
-        </a>
+        {preview ? (
+          <Link to="/start" className="inline-flex h-10 items-center rounded-full bg-ig-gradient px-5 text-[14px] font-bold text-primary-foreground shadow-ig transition-transform hover:scale-[1.03]">
+            Open the app
+          </Link>
+        ) : (
+          <a href="#join" className="inline-flex h-10 items-center rounded-full bg-foreground px-5 text-[14px] font-bold text-background transition-transform hover:scale-[1.03]">
+            Join waitlist
+          </a>
+        )}
       </div>
+      {preview && (
+        <div className="border-t border-border bg-primary-soft">
+          <div className={`${wrap} flex h-10 items-center justify-between gap-3 text-[13px] font-semibold text-primary-strong`}>
+            <span>Tester preview: this device can use the full app.</span>
+            <Link to="/start" className="underline">
+              Open the app →
+            </Link>
+          </div>
+        </div>
+      )}
     </header>
+  );
+}
+
+function HeroPreviewButton() {
+  const preview = usePreview();
+  if (!preview) return null;
+  return (
+    <Link
+      to="/start"
+      className="mt-4 inline-flex h-12 items-center justify-center rounded-xl border-2 border-primary px-6 text-[15px] font-bold text-primary-strong transition-colors hover:bg-primary-soft"
+    >
+      Open the app (tester preview) →
+    </Link>
   );
 }
 
@@ -112,6 +150,7 @@ function Hero() {
           <div id="join" className="mt-8 scroll-mt-24">
             <JoinForm />
           </div>
+          <HeroPreviewButton />
           {count.data?.count ? (
             <p className="mt-4 flex items-center gap-2 text-[14px] font-semibold tabular-nums">
               <Users className="size-4 text-pink-strong" aria-hidden /> {count.data.count.toLocaleString("en-IN")} creators are already waiting

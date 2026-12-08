@@ -86,6 +86,12 @@ export function inviteLink(code: string): string {
 export const PREVIEW_KEY = "riyaz-88bfb604";
 const PREVIEW_FLAG = "riyaz_preview_ok";
 
+/** True when this page was opened with the preview key in its address (the link you share with testers). */
+export function cameWithPreviewKey(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("preview") === PREVIEW_KEY;
+}
+
 export function checkPreviewAccess(): boolean {
   if (typeof window === "undefined") return false;
   try {

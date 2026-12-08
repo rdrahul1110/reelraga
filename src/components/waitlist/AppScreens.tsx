@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Bookmark, Check, Compass, Heart, ListChecks, Music2, Sparkles, Sun, TrendingUp, Type, Zap } from "lucide-react";
+import { Bookmark, Check, Compass, Heart, ListChecks, MessageCircle, Music2, Send, Sparkles, Sun, TrendingUp, Type, Zap } from "lucide-react";
 import { Cover } from "@/components/reel/Cover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { heroQuery, planQuery, reelQuery, wallQuery, type WallReel } from "@/lib/api";
@@ -51,33 +51,51 @@ function plainViews(r: WallReel) {
   return `${fmtCount(r.views)} views`;
 }
 
-/** Screen 1: "your Reel" before Riyaz.ai. */
-export function YouScreen() {
+/** Screen 1: a real Reel, full screen like Instagram. `pick` chooses which one (changes every loop). */
+export function ReelPlayerScreen({ pick = 0 }: { pick?: number }) {
+  const wall = useQuery(wallQuery);
+  const items = wall.data ?? [];
+  const r = items.length ? items[pick % items.length] : undefined;
   return (
-    <div className="flex h-full flex-col bg-ink text-ink-foreground">
-      <div className="relative flex-1">
-        <div className="absolute inset-0 bg-linear-to-br from-[oklch(0.45_0.05_280)] to-[oklch(0.25_0.03_280)]" />
-        <div className="absolute inset-0 grid place-items-center">
-          <span className="grid size-16 place-items-center rounded-full bg-white/15 backdrop-blur">
-            <Music2 className="size-8" aria-hidden />
-          </span>
-        </div>
-        <div className="absolute inset-x-3 bottom-4 space-y-1">
-          <p className="text-[13px] font-bold">@you</p>
-          <p className="text-[12px] opacity-80">My new cover, hope you like it 🙏</p>
-          <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold">
-            Only a handful of views…
-          </p>
-        </div>
-      </div>
+    <div className="relative h-full bg-ink text-primary-foreground">
+      {r ? (
+        <>
+          <div className="absolute inset-0 animate-[kenburns_9s_ease-in-out_infinite_alternate]">
+            <Cover src={r.thumbnail_url} alt={`Reel by @${r.handle}`} eager />
+          </div>
+          <div className="absolute inset-x-0 top-0 h-20 bg-linear-to-b from-black/50 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-black/85 to-transparent" />
+          <p className="absolute left-3 top-3 text-[14px] font-extrabold drop-shadow">Reels</p>
+          <div className="absolute bottom-24 right-2.5 flex flex-col items-center gap-3.5 text-[9px] font-bold" aria-hidden>
+            <Heart className="size-6 drop-shadow" />
+            <MessageCircle className="size-6 drop-shadow" />
+            <Send className="size-6 drop-shadow" />
+            <Bookmark className="size-6 drop-shadow" />
+          </div>
+          <div className="absolute inset-x-3 bottom-4 space-y-1 pr-10">
+            <p className="flex items-center gap-1.5 text-[13px] font-bold">
+              <span className="size-6 rounded-full border border-white/70 bg-white/20" /> @{r.handle}
+            </p>
+            {r.song && (
+              <p className="flex items-center gap-1 truncate text-[11px] opacity-90">
+                <Music2 className="size-3" aria-hidden /> {r.song}
+              </p>
+            )}
+            <p className="text-[10px] font-semibold tabular-nums opacity-90">{fmtCount(r.views)} views</p>
+          </div>
+        </>
+      ) : (
+        <Skeleton className="size-full rounded-none bg-ink-line" />
+      )}
     </div>
   );
 }
 
 /** Screen 2: the feed of real Reels that took off. */
-export function FeedScreen({ count = 4 }: { count?: number }) {
+export function FeedScreen({ count = 4, pick = 0 }: { count?: number; pick?: number }) {
   const wall = useQuery(wallQuery);
-  const items = (wall.data ?? []).slice(0, count);
+  const all = wall.data ?? [];
+  const items = all.length ? Array.from({ length: Math.min(count, all.length) }, (_, i) => all[(pick * count + i) % all.length]!) : [];
   return (
     <div className="flex h-full flex-col bg-background">
       <AppBar title="Took off this week" Icon={Compass} />
@@ -109,9 +127,11 @@ export function FeedScreen({ count = 4 }: { count?: number }) {
 }
 
 /** Screen 3: one real Reel taken apart. */
-export function ReelScreen() {
+export function ReelScreen({ pick }: { pick?: number }) {
   const hero = useQuery(heroQuery);
-  const id = hero.data?.video_id;
+  const wall = useQuery(wallQuery);
+  const list = wall.data ?? [];
+  const id = pick != null && list.length ? list[pick % list.length]?.video_id : hero.data?.video_id;
   const detail = useQuery({ ...reelQuery(id ?? "", null), enabled: Boolean(id) });
   const d = detail.data?.found ? detail.data : null;
   const hook = d?.beats?.beats.find((b) => b.beat === "hook");
@@ -165,7 +185,8 @@ export function ReelScreen() {
 }
 
 /** Screen 4: a real plan, built from Reels that took off. */
-export function PlanScreen() {
+// `pick` is accepted so every story screen takes the same props; the plan does not change per loop.
+export function PlanScreen(_props: { pick?: number } = {}) {
   const plan = useQuery(planQuery(DEMO_PROFILE));
   const p = plan.data?.available ? plan.data : null;
   const hooks = (p?.hooks ?? []).slice(0, 2);

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { FeedScreen, Phone, PlanScreen, ReelScreen, YouScreen } from "./AppScreens";
+import { FeedScreen, Phone, PlanScreen, ReelPlayerScreen, ReelScreen } from "./AppScreens";
 
 const SCENES = [
-  { caption: "You post a Reel…", sub: "and only a handful of people see it.", Screen: YouScreen },
-  { caption: "Creators just like you are taking off.", sub: "Real Reels, found and tracked every day.", Screen: FeedScreen },
-  { caption: "We show you what they did.", sub: "The first second, the words on screen, the light.", Screen: ReelScreen },
+  { caption: "Every day, creators post Reels.", sub: "This is a real one we studied.", Screen: ReelPlayerScreen },
+  { caption: "Some of them take off.", sub: "We find them for you, from creators your size.", Screen: FeedScreen },
+  { caption: "We show you why it worked.", sub: "The first second, the words on screen, the light.", Screen: ReelScreen },
   { caption: "You get a simple plan.", sub: "Shoot your next Reel today, on your phone.", Screen: PlanScreen },
 ] as const;
 
@@ -13,11 +13,21 @@ const SCENE_MS = 4500;
 /** The four-scene story that explains the product, using real app screens with live data. */
 export function StoryPhone() {
   const [n, setN] = useState(0);
+  // Which real Reel to feature; moves on every time the story loops.
+  const [loop, setLoop] = useState(0);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (paused) return;
-    const t = setTimeout(() => setN((x) => (x + 1) % SCENES.length), SCENE_MS);
+    const t = setTimeout(() => {
+      setN((x) => {
+        if (x + 1 >= SCENES.length) {
+          setLoop((l) => l + 1);
+          return 0;
+        }
+        return x + 1;
+      });
+    }, SCENE_MS);
     return () => clearTimeout(t);
   }, [n, paused]);
 
@@ -38,8 +48,8 @@ export function StoryPhone() {
               </span>
             ))}
           </div>
-          <div key={n} className="h-full animate-rise" aria-hidden>
-            <Screen />
+          <div key={`${loop}-${n}`} className="h-full animate-rise" aria-hidden>
+            <Screen pick={loop} />
           </div>
         </Phone>
       </div>

@@ -15,7 +15,7 @@ import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { BottomNav } from "@/components/app/BottomNav";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { checkPreviewAccess } from "@/lib/waitlist";
+import { cameWithPreviewKey, checkPreviewAccess } from "@/lib/waitlist";
 
 function NotFoundComponent() {
   return (
@@ -142,9 +142,12 @@ function PreviewGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [allowed, setAllowed] = useState<boolean | null>(null);
   useEffect(() => {
+    const viaLink = cameWithPreviewKey();
     const ok = checkPreviewAccess();
     setAllowed(ok);
-    if (!ok) void router.navigate({ to: "/", replace: true });
+    // The tester link unlocks this device, then starts on the homepage like a real visitor;
+    // "Open the app" there leads into the app.
+    if (!ok || viaLink) void router.navigate({ to: "/", replace: true });
   }, [router]);
   if (!allowed) return null;
   return <>{children}</>;
