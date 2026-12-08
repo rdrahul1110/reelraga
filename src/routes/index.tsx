@@ -1,16 +1,12 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  BarChart3,
   Camera,
   ChevronDown,
-  Compass,
   Crown,
   Gift,
   HelpCircle,
-  Lightbulb,
-  ListChecks,
   Lock,
   MessageCircle,
   Rocket,
@@ -20,6 +16,7 @@ import {
 } from "lucide-react";
 import { LogoMark } from "@/components/app/Logo";
 import { JoinForm } from "@/components/waitlist/JoinForm";
+import { Quiz, Reveal, Showcase, StatsBand, StudiedStrip } from "@/components/waitlist/Engage";
 import { StoryPhone } from "@/components/waitlist/StoryPhone";
 import { getCount } from "@/lib/waitlist";
 
@@ -143,7 +140,7 @@ function Pains() {
         <h2 className="mt-2 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[44px]">
           Posting and <Accent>hoping</Accent> isn't a plan.
         </h2>
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
+        <Reveal className="mt-10 grid gap-4 md:grid-cols-3">
           {PAINS.map(({ Icon, title, body }) => (
             <article key={title} className="rounded-2xl border border-border bg-card p-6 transition-transform hover:-translate-y-1">
               <span className="grid size-11 place-items-center rounded-xl bg-pink-soft text-pink-strong">
@@ -153,88 +150,45 @@ function Pains() {
               <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{body}</p>
             </article>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   );
 }
 
-const FEATURES = [
-  {
-    key: "find",
-    Icon: Compass,
-    tab: "Find",
-    title: "Find Reels like yours that took off",
-    body: "We track Reels every day and pick out the ones that did far better than usual, from creators your size, in your style.",
-    points: ["Creators with the same kind of following as you", "Same setup: phone, home, no studio", "Fresh every day"],
-  },
-  {
-    key: "understand",
-    Icon: Lightbulb,
-    tab: "Understand",
-    title: "See exactly why they worked",
-    body: "For every Reel we break down what happened, in plain words, so you can learn from it in a minute.",
-    points: ["What they did in the first second", "The words they put on screen", "Where and how they filmed it"],
-  },
-  {
-    key: "plan",
-    Icon: ListChecks,
-    tab: "Plan",
-    title: "Get a simple plan for your next Reel",
-    body: "A short checklist built from what worked for creators like you. Open it, shoot, post.",
-    points: ["How to open your Reel", "One twist that stands out", "Hashtags and the best time to post"],
-  },
-  {
-    key: "track",
-    Icon: BarChart3,
-    tab: "Track",
-    title: "See if it worked, and get better each time",
-    body: "Check how your Reel did against your own normal, and what to change next time.",
-    points: ["Your progress over time", "What to keep, what to drop", "Gentle reminders to stay consistent"],
-  },
-] as const;
-
 function Features() {
-  const [active, setActive] = useState(0);
-  const f = FEATURES[active] ?? FEATURES[0];
   return (
     <section id="features" className="scroll-mt-16 bg-card py-20">
       <div className={wrap}>
-        <Eyebrow>What you'll get</Eyebrow>
-        <h2 className="mt-2 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[44px]">
-          One app. Four <Accent>superpowers</Accent>.
-        </h2>
-        <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Features">
-          {FEATURES.map((x, i) => (
-            <button
-              key={x.key}
-              type="button"
-              role="tab"
-              aria-selected={active === i}
-              onClick={() => setActive(i)}
-              className={`inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-colors ${active === i ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground hover:bg-border"}`}
-            >
-              <x.Icon className="size-4" aria-hidden /> {x.tab}
-            </button>
-          ))}
-        </div>
-        <div key={f.key} role="tabpanel" className="mt-8 grid animate-rise gap-8 rounded-3xl border border-border bg-background p-6 sm:p-10 lg:grid-cols-2 lg:items-center">
-          <div>
-            <span className="grid size-14 place-items-center rounded-2xl bg-ig-gradient text-primary-foreground">
-              <f.Icon className="size-7" aria-hidden />
-            </span>
-            <h3 className="mt-5 text-[26px] font-extrabold leading-tight">{f.title}</h3>
-            <p className="mt-3 text-[16px] leading-relaxed text-muted-foreground">{f.body}</p>
-          </div>
-          <ul className="space-y-3">
-            {f.points.map((p, i) => (
-              <li key={p} className="flex animate-rise items-center gap-3 rounded-2xl border border-border bg-card p-4 text-[15px] font-semibold" style={{ animationDelay: `${i * 120}ms` }}>
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-opportunity-soft text-[14px] font-extrabold text-opportunity-strong">{i + 1}</span>
-                {p}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Reveal>
+          <Eyebrow>What you'll get</Eyebrow>
+          <h2 className="mt-2 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[44px]">
+            See it in <Accent>action</Accent>.
+          </h2>
+          <p className="mt-3 max-w-2xl text-[16px] text-muted-foreground">These are real screens with real Reels we studied. Tap a tab, or just watch.</p>
+        </Reveal>
+        <Reveal className="mt-8" delay={100}>
+          <Showcase />
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function QuizSection() {
+  return (
+    <section id="quiz" className="scroll-mt-16 py-20">
+      <div className={wrap}>
+        <Reveal className="text-center">
+          <Eyebrow>Quick game</Eyebrow>
+          <h2 className="mt-2 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[44px]">
+            Which one did <Accent>better</Accent>?
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-[16px] text-muted-foreground">Guess, then see what really happened across the Reels we studied.</p>
+        </Reveal>
+        <Reveal className="mt-10" delay={100}>
+          <Quiz />
+        </Reveal>
       </div>
     </section>
   );
@@ -263,6 +217,9 @@ function How() {
             </li>
           ))}
         </ol>
+        <div className="mt-14">
+          <StatsBand />
+        </div>
       </div>
     </section>
   );
@@ -470,7 +427,9 @@ function Waitlist() {
       <Nav />
       <main>
         <Hero />
+        <StudiedStrip />
         <Pains />
+        <QuizSection />
         <Features />
         <How />
         <ForYou />
