@@ -9,12 +9,13 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { BottomNav } from "@/components/app/BottomNav";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { checkPreviewAccess } from "@/lib/waitlist";
 
 function NotFoundComponent() {
   return (
@@ -133,6 +134,22 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * While we're on the waitlist, every app page sends visitors back to the waitlist page.
+ * Open any page once with ?preview=<PREVIEW_KEY> to use the full app on that device.
+ */
+function PreviewGate({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const [allowed, setAllowed] = useState<boolean | null>(null);
+  useEffect(() => {
+    const ok = checkPreviewAccess();
+    setAllowed(ok);
+    if (!ok) void router.navigate({ to: "/", replace: true });
+  }, [router]);
+  if (!allowed) return null;
+  return <>{children}</>;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   // The marketing homepage is full width with no app chrome; every other page is the 430px phone column.
@@ -149,11 +166,13 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <PreviewGate>
       <div className="mx-auto min-h-screen w-full max-w-[430px] bg-background pb-[calc(56px+env(safe-area-inset-bottom))] sm:border-x sm:border-border">
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
       </div>
       <BottomNav />
+      </PreviewGate>
       <Toaster position="top-center" duration={2200} />
     </QueryClientProvider>
   );
