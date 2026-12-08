@@ -53,6 +53,8 @@ export interface FeedItem {
   is_breakout: boolean;
   too_new_to_judge: boolean;
   still_climbing: boolean;
+  /** "artist" = professional artist account: shown with a label, left out of stats. */
+  creator_kind?: "artist" | "creator";
   song?: string | null;
   one_line: string | null;
   top_reasons: string[];

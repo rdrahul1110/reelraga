@@ -67,7 +67,7 @@ export function ReelTile({ item, eager = false, onOpen, onLove }: Props) {
           <span className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-linear-to-t from-black/85 to-transparent" />
           <span className="pointer-events-none absolute inset-x-0 top-0 h-1/5 bg-linear-to-b from-black/45 to-transparent" />
           <span className="absolute left-2 top-2 right-12">
-            <ReachBadge reach={item.reach_x} tooNew={item.too_new_to_judge} climbing={item.still_climbing} />
+            <ReachBadge reach={item.reach_x} tooNew={item.too_new_to_judge} climbing={item.still_climbing} artist={item.creator_kind === "artist"} />
           </span>
           <span className="absolute inset-x-2.5 bottom-2 text-primary-foreground">
             <span className="block truncate text-[13px] font-bold">@{item.handle}</span>
