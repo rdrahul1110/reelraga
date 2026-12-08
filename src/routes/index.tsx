@@ -89,7 +89,7 @@ function Nav() {
           ))}
         </nav>
         {preview ? (
-          <Link to="/start" className="inline-flex h-10 items-center rounded-full bg-ig-gradient px-5 text-[14px] font-bold text-primary-foreground shadow-ig transition-transform hover:scale-[1.03]">
+          <Link to="/home" className="inline-flex h-10 items-center rounded-full bg-ig-gradient px-5 text-[14px] font-bold text-primary-foreground shadow-ig transition-transform hover:scale-[1.03]">
             Open the app
           </Link>
         ) : (

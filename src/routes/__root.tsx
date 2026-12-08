@@ -138,7 +138,7 @@ function RootShell({ children }: { children: ReactNode }) {
  * While we're on the waitlist, every app page sends visitors back to the waitlist page.
  * Open any page once with ?preview=<PREVIEW_KEY> to use the full app on that device.
  */
-function PreviewGate({ children }: { children: ReactNode }) {
+function PreviewGate({ children, home = false }: { children: ReactNode; home?: boolean }) {
   const router = useRouter();
   const [allowed, setAllowed] = useState<boolean | null>(null);
   useEffect(() => {
@@ -147,8 +147,10 @@ function PreviewGate({ children }: { children: ReactNode }) {
     setAllowed(ok);
     // The tester link unlocks this device, then starts on the homepage like a real visitor;
     // "Open the app" there leads into the app.
-    if (!ok || viaLink) void router.navigate({ to: "/", replace: true });
-  }, [router]);
+    if (!ok) void router.navigate({ to: "/", replace: true });
+    // Testers land on the full product homepage first; its "Open the app" leads into the app.
+    else if (viaLink && !home) void router.navigate({ to: "/home", replace: true });
+  }, [router, home]);
   if (!allowed) return null;
   return <>{children}</>;
 }
@@ -156,12 +158,19 @@ function PreviewGate({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   // The marketing homepage is full width with no app chrome; every other page is the 430px phone column.
-  const isHome = useRouterState({ select: (s) => s.location.pathname === "/" });
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const isHome = path === "/" || path === "/home";
 
   if (isHome) {
     return (
       <QueryClientProvider client={queryClient}>
-        <Outlet />
+        {path === "/home" ? (
+          <PreviewGate home>
+            <Outlet />
+          </PreviewGate>
+        ) : (
+          <Outlet />
+        )}
         <Toaster position="top-center" duration={2200} />
       </QueryClientProvider>
     );
