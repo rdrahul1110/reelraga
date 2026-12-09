@@ -1,7 +1,16 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Check, Copy, Gift, Loader2, PartyPopper, Share2 } from "lucide-react";
+import { Check, ChevronDown, Copy, Gift, Loader2, PartyPopper, Share2 } from "lucide-react";
 import { toast } from "sonner";
-import { getStatus, inviteLink, joinWaitlist, saveAnswers, savedCode, type Answers, type WaitlistStatus } from "@/lib/waitlist";
+import {
+  CREATOR_CATEGORIES,
+  getStatus,
+  inviteLink,
+  joinWaitlist,
+  saveAnswers,
+  savedCode,
+  type Answers,
+  type WaitlistStatus,
+} from "@/lib/waitlist";
 
 type Contact = "email" | "whatsapp";
 
@@ -14,9 +23,12 @@ export function JoinForm({ compact = false }: { compact?: boolean }) {
   const [contact, setContact] = useState<Contact>("whatsapp");
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
+  const [category, setCategory] = useState("");
+  const [instagram, setInstagram] = useState("");
   const [consent, setConsent] = useState(true);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<WaitlistStatus | null>(null);
+  const [known, setKnown] = useState<Answers>({});
 
   // Someone who already joined on this device sees their place, not the form again.
   useEffect(() => {
@@ -28,11 +40,17 @@ export function JoinForm({ compact = false }: { compact?: boolean }) {
     e.preventDefault();
     setBusy(true);
     try {
+      const handle = instagram.trim();
+      const about: Pick<Answers, "creator_type" | "instagram"> = {
+        ...(category ? { creator_type: category } : {}),
+        ...(handle ? { instagram: handle } : {}),
+      };
       const r = await joinWaitlist(
         contact === "email"
-          ? { name, email: value, consent_email: consent }
-          : { name, whatsapp: value, consent_whatsapp: consent },
+          ? { name, email: value, consent_email: consent, ...about }
+          : { name, whatsapp: value, consent_whatsapp: consent, ...about },
       );
+      setKnown(about);
       setStatus(r);
       toast(r.already ? "You're already on the list!" : "You're in! 🎉");
     } catch (err) {
@@ -42,7 +60,7 @@ export function JoinForm({ compact = false }: { compact?: boolean }) {
     }
   };
 
-  if (status) return <ThankYou status={status} />;
+  if (status) return <ThankYou status={status} known={known} />;
 
   return (
     <form onSubmit={submit} className={`w-full ${compact ? "max-w-md" : "max-w-lg"} space-y-3`} aria-label="Join the waitlist">
@@ -83,6 +101,44 @@ export function JoinForm({ compact = false }: { compact?: boolean }) {
           className={inputCls}
         />
       </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="relative">
+          <label className="sr-only" htmlFor={`${id}-category`}>
+            What do you create?
+          </label>
+          <select
+            id={`${id}-category`}
+            required
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className={`${inputCls} cursor-pointer appearance-none pr-10 ${category ? "" : "text-muted-foreground"}`}
+          >
+            <option value="" disabled>
+              What do you create?
+            </option>
+            {CREATOR_CATEGORIES.map((c) => (
+              <option key={c} value={c} className="text-foreground">
+                {c}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+        </div>
+        <label className="sr-only" htmlFor={`${id}-instagram`}>
+          Instagram handle (optional)
+        </label>
+        <input
+          id={`${id}-instagram`}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="@instagram (optional)"
+          value={instagram}
+          onChange={(e) => setInstagram(e.target.value)}
+          maxLength={60}
+          className={inputCls}
+        />
+      </div>
       <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug text-muted-foreground">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 accent-[var(--primary)]" />
         {contact === "whatsapp"
@@ -97,13 +153,13 @@ export function JoinForm({ compact = false }: { compact?: boolean }) {
         {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
         Join the waitlist
       </button>
-      <p className="text-center text-[12px] text-muted-foreground">Free early access · No Instagram password needed</p>
+      <p className="text-center text-[12px] text-muted-foreground">Free account audit for early members · No password needed</p>
     </form>
   );
 }
 
 const QUESTIONS: { key: keyof Answers; q: string; options: string[] }[] = [
-  { key: "creator_type", q: "What do you create?", options: ["Singing / music", "Dance", "Comedy", "Food", "Fashion / beauty", "Fitness", "Education", "Something else"] },
+  { key: "creator_type", q: "What do you create?", options: [...CREATOR_CATEGORIES] },
   { key: "followers_range", q: "How many followers do you have?", options: ["Under 1K", "1K–10K", "10K–50K", "50K–200K", "200K+"] },
   {
     key: "struggle",
@@ -112,11 +168,13 @@ const QUESTIONS: { key: keyof Answers; q: string; options: string[] }[] = [
   },
 ];
 
-function ThankYou({ status }: { status: WaitlistStatus }) {
+function ThankYou({ status, known = {} }: { status: WaitlistStatus; known?: Answers }) {
   const link = inviteLink(status.referral_code);
+  // Skip anything they already told us in the form (e.g. what they create).
+  const [questions] = useState(() => QUESTIONS.filter((x) => !known[x.key]));
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Answers>({});
-  const done = step >= QUESTIONS.length;
+  const [answers, setAnswers] = useState<Answers>(known);
+  const done = step >= questions.length;
 
   const pick = (key: keyof Answers, v: string) => {
     const next = { ...answers, [key]: v };
@@ -146,7 +204,7 @@ function ThankYou({ status }: { status: WaitlistStatus }) {
     }
   };
 
-  const q = QUESTIONS[step];
+  const q = questions[step];
   return (
     <div className="w-full max-w-lg animate-rise rounded-3xl border border-border bg-card p-6 text-left shadow-xl">
       <div className="flex items-center gap-3">
@@ -184,7 +242,7 @@ function ThankYou({ status }: { status: WaitlistStatus }) {
         ) : q ? (
           <div key={q.key} className="animate-rise">
             <p className="text-[12px] font-semibold text-muted-foreground">
-              Quick question {step + 1} of {QUESTIONS.length} (optional)
+              Quick question {step + 1} of {questions.length} (optional)
             </p>
             <p className="mt-1 text-[16px] font-bold">{q.q}</p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -199,7 +257,7 @@ function ThankYou({ status }: { status: WaitlistStatus }) {
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => setStep(QUESTIONS.length)} className="mt-3 text-[12px] font-semibold text-muted-foreground underline">
+            <button type="button" onClick={() => setStep(questions.length)} className="mt-3 text-[12px] font-semibold text-muted-foreground underline">
               Skip
             </button>
           </div>

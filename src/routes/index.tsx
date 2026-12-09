@@ -19,19 +19,20 @@ import { LogoMark } from "@/components/app/Logo";
 import { JoinForm } from "@/components/waitlist/JoinForm";
 import { Quiz, Reveal, Showcase, StatsBand, StudiedStrip } from "@/components/waitlist/Engage";
 import { StoryPhone } from "@/components/waitlist/StoryPhone";
+import { AccountDemo } from "@/components/waitlist/AccountDemo";
 import { checkPreviewAccess, getCount } from "@/lib/waitlist";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Riyaz.ai — Know what to post, how to shoot it, and why it works" },
+      { title: "Riyaz.ai — See what's working on your Instagram, and what to post next" },
       {
         name: "description",
         content:
-          "Riyaz.ai shows you Reels by creators like you that took off, explains why they worked, and gives you a simple plan for your next one. Join the waitlist.",
+          "Riyaz.ai studies your Reels next to Reels by creators your size that took off, tells you what's working, what isn't, and what to post next. Join the waitlist for a free account audit.",
       },
       { property: "og:title", content: "Riyaz.ai — Coming soon" },
-      { property: "og:description", content: "See what made Reels like yours take off, and get a simple plan for your next one. Join the waitlist." },
+      { property: "og:description", content: "A free audit of your Instagram Reels: what's working, what isn't, and what to post next. Join the waitlist." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -78,8 +79,9 @@ function Nav() {
         </a>
         <nav aria-label="Page sections" className="hidden items-center gap-7 md:flex">
           {[
+            ["#audit", "Your free audit"],
             ["#how", "How it works"],
-            ["#features", "What you'll get"],
+            ["#features", "See the app"],
             ["#perks", "Early perks"],
             ["#faq", "FAQ"],
           ].map(([h, l]) => (
@@ -138,15 +140,18 @@ function Hero() {
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-ig-pink opacity-75" />
               <span className="relative inline-flex size-2 rounded-full bg-ig-pink" />
             </span>
-            Coming soon · Early access opening in batches
+            Coming soon · Free account audit for early members
           </p>
           <h1 className="mt-5 text-[42px] font-extrabold leading-[1.04] tracking-tight sm:text-[60px]">
-            Your next Reel deserves to be <Accent>seen</Accent>.
+            See what's <Accent>working</Accent> on your Instagram.
           </h1>
           <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-muted-foreground sm:text-[19px]">
-            Riyaz.ai shows you Reels by creators like you that took off, explains why they worked, and gives you a simple plan for your next
-            one. All on your phone.
+            Riyaz.ai studies your Reels next to Reels by creators your size that took off. Then it tells you what's working, what isn't, and
+            exactly what to post next.
           </p>
+          <a href="#audit" className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-pink-strong underline-offset-4 hover:underline">
+            See what your audit will look like ↓
+          </a>
           <div id="join" className="mt-8 scroll-mt-24">
             <JoinForm />
           </div>
@@ -214,6 +219,28 @@ function Features() {
   );
 }
 
+function AuditSection() {
+  return (
+    <section id="audit" className="scroll-mt-16 bg-card py-20">
+      <div className={wrap}>
+        <Reveal className="max-w-3xl">
+          <Eyebrow>Your free account audit</Eyebrow>
+          <h2 className="mt-2 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[44px]">
+            Your Reels, finally <Accent>explained</Accent>.
+          </h2>
+          <p className="mt-3 text-[16px] text-muted-foreground sm:text-[17px]">
+            Two ways in. Type your handle for a quick read on your public Reels, or connect Instagram to see where viewers swipe away, how long
+            they watch, and what they share. Tap to switch, or just watch.
+          </p>
+        </Reveal>
+        <Reveal className="mt-12" delay={100}>
+          <AccountDemo />
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 function QuizSection() {
   return (
     <section id="quiz" className="scroll-mt-16 py-20">
@@ -234,9 +261,9 @@ function QuizSection() {
 }
 
 const STEPS = [
-  { title: "Tell us what you create", body: "Your style, your size, how you shoot. Takes a minute. No Instagram password needed." },
-  { title: "See Reels that worked", body: "A feed of Reels by creators like you that did far better than usual, and why." },
-  { title: "Shoot with a plan", body: "A short checklist for your next Reel. Then see how it did and keep improving." },
+  { title: "Drop your handle", body: "Or connect Instagram for deeper stats. No password shared with us, nothing to install." },
+  { title: "Get your account audit", body: "Your best and weakest Reels, what your hits have in common, and how you compare with creators your size." },
+  { title: "Shoot with a plan, then check in", body: "A simple plan for your next Reel. 72 hours after you post, we tell you how it did and why." },
 ];
 
 function How() {
@@ -339,7 +366,7 @@ function Testers() {
 }
 
 const PERKS = [
-  { Icon: Rocket, title: "Early access", body: "Get in before everyone else, in small batches." },
+  { Icon: Rocket, title: "Your audit first", body: "Early members get their account audit before anyone else, in small batches." },
   { Icon: Crown, title: "Founding member price", body: "A special price, locked for as long as you stay." },
   { Icon: Gift, title: "Invite 3, skip the line", body: "Share your link. When 3 friends join, you move to the front." },
 ];
@@ -389,7 +416,10 @@ function Founder() {
 const FAQS = [
   { q: "When does Riyaz.ai launch?", a: "We're opening early access in small batches soon. Join the waitlist and we'll message you when it's your turn." },
   { q: "Is it free?", a: "Early access is free. Later there will be a paid plan with extra features, and people who join early get a founding member price." },
-  { q: "Do I need to give my Instagram password?", a: "No. We never ask for your password. Later you'll be able to connect your account through Instagram's official login if you want deeper insights." },
+  { q: "Do I need to give my Instagram password?", a: "No. With just your handle we look at your public Reels. If you want deeper stats, you can connect through Instagram's own official login screen, so your password never reaches us." },
+  { q: "What's the difference between using my handle and connecting Instagram?", a: "Your handle gives a quick read on your public Reels: views, what your best ones share and how you compare with creators your size. Connecting Instagram adds the numbers only you can see, like where viewers swipe away in the first 3 seconds, how long they watch, and shares and saves." },
+  { q: "Can you post or message from my account?", a: "No. Connecting is read-only: we can see your Reel stats, nothing else. You can disconnect any time and we'll delete your data." },
+  { q: "Can other people see my audit?", a: "No. Your audit is only for you." },
   { q: "Who is it for?", a: "Creators who post Reels, starting with singers and musicians. Other kinds of creators are coming next." },
   { q: "Will you spam me on WhatsApp?", a: "No. We'll message you when it's your turn, and with important updates only. You can ask us to stop any time." },
   { q: "Can it guarantee my Reel goes viral?", a: "No tool can promise that. We show you what has worked for creators like you, so every Reel you post is a better bet." },
@@ -427,7 +457,7 @@ function FinalCta() {
         <h2 className="text-[36px] font-extrabold leading-tight tracking-tight sm:text-[54px]">
           Stop guessing. Start <Accent>growing</Accent>.
         </h2>
-        <p className="mt-4 max-w-lg text-[17px] text-muted-foreground">Join the waitlist and be first in line when we open.</p>
+        <p className="mt-4 max-w-lg text-[17px] text-muted-foreground">Join the waitlist and get your free account audit first when we open.</p>
         <div className="mt-8 w-full max-w-lg">
           <JoinForm compact />
         </div>
@@ -454,7 +484,7 @@ function StickyJoin() {
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
       <a href="#join" className="flex h-12 w-full items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground shadow-ig">
-        Join the waitlist
+        Join the waitlist · free audit
       </a>
     </div>
   );
@@ -468,6 +498,7 @@ function Waitlist() {
         <Hero />
         <StudiedStrip />
         <Pains />
+        <AuditSection />
         <QuizSection />
         <Features />
         <How />

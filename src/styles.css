@@ -246,6 +246,21 @@
   to { transform: scaleX(1); }
 }
 
+/* Account audit demo on the waitlist page: bars rising, a chart line drawing itself, a typing caret. */
+@keyframes grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {

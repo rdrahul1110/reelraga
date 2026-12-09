@@ -16,7 +16,29 @@ export interface JoinInput {
   whatsapp?: string;
   consent_email?: boolean;
   consent_whatsapp?: boolean;
+  /** What they create (fitness, music, food...), picked from a list at sign-up. */
+  creator_type?: string;
+  /** Optional Instagram handle, so their account audit can be ready on day one. */
+  instagram?: string;
 }
+
+/** Creator categories offered at sign-up. Music first: it's where we start. */
+export const CREATOR_CATEGORIES = [
+  "Music / singing",
+  "Dance",
+  "Fitness",
+  "Food",
+  "Fashion / beauty",
+  "Comedy",
+  "Travel",
+  "Lifestyle / vlogs",
+  "Education",
+  "Tech",
+  "Gaming",
+  "Art / DIY",
+  "Parenting / family",
+  "Something else",
+] as const;
 
 export interface Answers {
   creator_type?: string;
