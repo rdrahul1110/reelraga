@@ -76,3 +76,25 @@ export async function disconnect(): Promise<void> {
 }
 
 export const myConnectionQuery = queryOptions({ queryKey: ["ig-connection"], queryFn: getMyConnection, staleTime: 30_000 });
+
+export interface IgReport {
+  created_at: string;
+  verdict: string;
+  fixes: { title: string; why: string; effort: string }[];
+  next_shoot: { idea: string; opening: string; why: string } | null;
+  key_stats: {
+    reels_analysed?: number;
+    usual?: { views?: number; skip?: number; watch_s?: number };
+    hook_split?: { views_good_hook?: number; views_weak_hook?: number };
+  } | null;
+}
+
+async function getMyReport(): Promise<IgReport | null> {
+  const { data } = await authClient.auth.getSession();
+  if (!data.session) return null;
+  const { data: r, error } = await authClient.rpc("get_my_ig_report");
+  if (error) throw new Error(error.message);
+  return (r as IgReport | null) ?? null;
+}
+
+export const myReportQuery = queryOptions({ queryKey: ["ig-report"], queryFn: getMyReport, staleTime: 60_000 });

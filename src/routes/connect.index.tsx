@@ -7,7 +7,7 @@ import { AppHeader } from "@/components/app/AppHeader";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtCount } from "@/lib/format";
-import { disconnect, myConnectionQuery, startConnect } from "@/lib/igAuth";
+import { disconnect, myConnectionQuery, myReportQuery, startConnect, type IgReport } from "@/lib/igAuth";
 
 export const Route = createFileRoute("/connect/")({
   head: () => ({ meta: [{ title: "Connect Instagram — Riyaz.ai" }] }),
@@ -69,7 +69,6 @@ function ConnectPage() {
             <p className="mt-1 text-[14px] text-muted-foreground tabular-nums">
               {fmtCount(c.followers)} followers · {fmtCount(c.media_count)} posts
             </p>
-            <p className="mt-4 text-[14px] text-muted-foreground">We'll read your Reel stats and build your report. This part is coming next in the beta.</p>
             <div className="mt-5 grid gap-2">
               <Link to="/home" className={igButton}>
                 Back to Riyaz
@@ -79,7 +78,9 @@ function ConnectPage() {
               </button>
             </div>
           </section>
-        ) : (
+        ) : null}
+        {c?.connected ? <ReportCard /> : null}
+        {conn.isPending || c?.connected ? null : (
           <>
             <section className="text-center">
               <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-ig-gradient text-primary-foreground shadow-ig">
@@ -124,5 +125,61 @@ function ConnectPage() {
         )}
       </main>
     </>
+  );
+}
+
+const fmtN = (n: number | null | undefined) => (n == null ? "—" : Math.round(n).toLocaleString("en-IN"));
+
+/** The creator's latest report: built nightly from Instagram's own stats (numbers from SQL, words from Gemini). */
+function ReportCard() {
+  const rep = useQuery(myReportQuery);
+  if (rep.isPending) return <Skeleton className="h-64 rounded-2xl" />;
+  const r: IgReport | null | undefined = rep.data;
+  if (!r) return <p className="text-center text-[14px] text-muted-foreground">Your first report is being prepared. Check back in a little while.</p>;
+  const u = r.key_stats?.usual;
+  const split = r.key_stats?.hook_split;
+  return (
+    <section className="space-y-3">
+      <div className="rounded-2xl bg-ig-gradient p-4 text-primary-foreground">
+        <p className="text-[11px] font-bold uppercase tracking-wider opacity-90">Your report · {r.key_stats?.reels_analysed ?? 0} Reels</p>
+        <p className="mt-1 text-[17px] font-extrabold leading-snug">{r.verdict}</p>
+      </div>
+      <div className="grid grid-cols-3 gap-2 text-center">
+        {[
+          ["Usual views", fmtN(u?.views)],
+          ["Skip in 3s", u?.skip == null ? "—" : `${Math.round(u.skip)}%`],
+          ["Avg watch", u?.watch_s == null ? "—" : `${u.watch_s}s`],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-xl border border-border bg-card p-2.5">
+            <p className="text-[18px] font-extrabold tabular-nums">{value}</p>
+            <p className="text-[11px] font-semibold text-muted-foreground">{label}</p>
+          </div>
+        ))}
+      </div>
+      {split?.views_good_hook != null && split.views_weak_hook != null ? (
+        <p className="rounded-xl bg-secondary p-3 text-[13px]">
+          Reels where fewer people swiped away early averaged <b className="tabular-nums">{fmtN(split.views_good_hook)}</b> views, vs{" "}
+          <b className="tabular-nums">{fmtN(split.views_weak_hook)}</b> for the rest.
+        </p>
+      ) : null}
+      <p className="pt-1 text-[15px] font-extrabold">Your 3 fixes</p>
+      {r.fixes.map((f) => (
+        <div key={f.title} className="rounded-2xl border border-border bg-card p-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[14px] font-extrabold leading-snug">{f.title}</p>
+            <span className="shrink-0 rounded-full bg-opportunity-soft px-2 py-0.5 text-[11px] font-bold text-opportunity-strong">{f.effort}</span>
+          </div>
+          <p className="mt-1 text-[13px] text-muted-foreground">{f.why}</p>
+        </div>
+      ))}
+      {r.next_shoot ? (
+        <div className="rounded-2xl bg-ink p-4 text-ink-foreground">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Shoot this next</p>
+          <p className="mt-1 text-[14px] font-bold">{r.next_shoot.idea}</p>
+          <p className="mt-1 text-[13px] text-ink-muted">Opening: {r.next_shoot.opening}</p>
+        </div>
+      ) : null}
+      <p className="text-center text-[11px] text-muted-foreground">Updated {new Date(r.created_at).toLocaleString("en-IN")} · from your Instagram stats</p>
+    </section>
   );
 }
