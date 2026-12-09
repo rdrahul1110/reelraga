@@ -395,24 +395,6 @@ function Perks() {
   );
 }
 
-function Founder() {
-  return (
-    <section className="py-20">
-      <div className={`${wrap} max-w-3xl`}>
-        <div className="rounded-3xl border border-border bg-card p-8 sm:p-10">
-          <Eyebrow>Why we're building this</Eyebrow>
-          <p className="mt-4 font-display text-[26px] italic leading-snug sm:text-[30px]">
-            "Talented creators post every day and get ignored, while others blow up and nobody can explain why. We think the difference can be
-            learned. Riyaz means practice, and we want to make every creator's practice count."
-          </p>
-          <p className="mt-6 text-[15px] font-bold">Rahul Das</p>
-          <p className="text-[14px] text-muted-foreground">Founder, Riyaz.ai</p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 const FAQS = [
   { q: "When does Riyaz.ai launch?", a: "We're opening early access in small batches soon. Join the waitlist and we'll message you when it's your turn." },
   { q: "Is it free?", a: "Early access is free. Later there will be a paid plan with extra features, and people who join early get a founding member price." },
@@ -505,7 +487,6 @@ function Waitlist() {
         <ForYou />
         <Testers />
         <Perks />
-        <Founder />
         <Faq />
         <FinalCta />
       </main>
