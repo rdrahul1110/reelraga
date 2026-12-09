@@ -149,7 +149,8 @@ function PreviewGate({ children, home = false }: { children: ReactNode; home?: b
     // "Open the app" there leads into the app.
     if (!ok) void router.navigate({ to: "/", replace: true });
     // Testers land on the full product homepage first; its "Open the app" leads into the app.
-    else if (viaLink && !home) void router.navigate({ to: "/home", replace: true });
+    // Exception: the Instagram connect pages keep the tester where they are.
+    else if (viaLink && !home && !window.location.pathname.startsWith("/connect")) void router.navigate({ to: "/home", replace: true });
   }, [router, home]);
   if (!allowed) return null;
   return <>{children}</>;
