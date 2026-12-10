@@ -34,6 +34,13 @@ function Twins() {
         </section>
         {q.isPending ? (
           <Skeleton className="h-96 rounded-2xl" />
+        ) : q.isError ? (
+          <div className="space-y-3 rounded-2xl bg-secondary p-4 text-[14px]">
+            <p>We couldn't load your twin Reels just now.</p>
+            <button type="button" onClick={() => void q.refetch()} className={secondaryButton}>
+              Try again
+            </button>
+          </div>
         ) : !t?.ready || twins.length === 0 ? (
           <p className="rounded-2xl bg-secondary p-4 text-[14px]">No close twins yet. As we add more creators like you, matches will appear here.</p>
         ) : (
