@@ -190,8 +190,8 @@ function AuditSection() {
             Your Reels, finally <Accent>explained</Accent>.
           </h2>
           <p className="mt-3 text-[16px] text-muted-foreground sm:text-[17px]">
-            Two ways in. Type your handle for a quick read on your public Reels, or connect Instagram to see where viewers swipe away, how long
-            they watch, and what they share. Tap to switch, or just watch.
+            Connect your Instagram once. Riyaz reads every Reel with the numbers only you can see, compares them with creators your size who took
+            off, and tells you exactly what to change. Tap a feature, or just watch.
           </p>
         </Reveal>
         <Reveal className="mt-12" delay={100}>
@@ -222,8 +222,8 @@ function QuizSection() {
 }
 
 const STEPS = [
-  { title: "Drop your handle", body: "Or connect Instagram for deeper stats. No password shared with us, nothing to install." },
-  { title: "Get your account audit", body: "Your best and weakest Reels, what your hits have in common, and how you compare with creators your size." },
+  { title: "Connect Instagram", body: "Through Instagram's official login. Read-only: we never see your password and can't post." },
+  { title: "Get your account audit", body: "Why your best Reel worked, where viewers swipe away, and what creators like you do that you don't." },
   { title: "Shoot with a plan, then check in", body: "A simple plan for your next Reel. 72 hours after you post, we tell you how it did and why." },
 ];
 
@@ -359,8 +359,9 @@ function Perks() {
 const FAQS = [
   { q: "When does Riyaz.ai launch?", a: "We're opening early access in small batches soon. Join the waitlist and we'll message you when it's your turn." },
   { q: "Is it free?", a: "Early access is free. Later there will be a paid plan with extra features, and people who join early get a founding member price." },
-  { q: "Do I need to give my Instagram password?", a: "No. With just your handle we look at your public Reels. If you want deeper stats, you can connect through Instagram's own official login screen, so your password never reaches us." },
-  { q: "What's the difference between using my handle and connecting Instagram?", a: "Your handle gives a quick read on your public Reels: views, what your best ones share and how you compare with creators your size. Connecting Instagram adds the numbers only you can see, like where viewers swipe away in the first 3 seconds, how long they watch, and shares and saves." },
+  { q: "Do I need to give my Instagram password?", a: "No. You connect through Instagram's own official login screen, so your password never reaches us." },
+  { q: "Why do I need to connect Instagram?", a: "Connecting lets us see the numbers only you can see: where viewers swipe away in the first 3 seconds, how long they watch, and what they share and save. That's what makes the advice specific to you." },
+  { q: "What do I need to connect?", a: "A Creator or Business Instagram account linked to a Facebook Page. It takes about 2 minutes, and we'll walk you through it." },
   { q: "Can you post or message from my account?", a: "No. Connecting is read-only: we can see your Reel stats, nothing else. You can disconnect any time and we'll delete your data." },
   { q: "Can other people see my audit?", a: "No. Your audit is only for you." },
   { q: "Who is it for?", a: "Creators who post Reels, starting with singers and musicians. Other kinds of creators are coming next." },

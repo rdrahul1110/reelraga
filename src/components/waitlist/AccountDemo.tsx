@@ -1,56 +1,57 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ArrowRight,
   ArrowUpRight,
-  AtSign,
-  BarChart3,
+  Ban,
   Bookmark,
   Check,
   Clock3,
-  Lightbulb,
+  Dna,
+  GitCompareArrows,
   Loader2,
   Lock,
   LockOpen,
   Send,
   ShieldCheck,
   Sparkles,
+  Target,
   TrendingUp,
+  Users,
   Zap,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { wallQuery, type WallReel } from "@/lib/api";
-import { fmtCount, fmtReach } from "@/lib/format";
 import { LiveCover, Phone } from "./AppScreens";
 
 /**
- * "Your account audit" demo for the waitlist page: an animated phone that plays the two ways a
- * creator will use Riyaz — just their handle, or connecting Instagram for the numbers only they can
- * see. Reels, views and "x their usual" come live from the database; everything else is shown as
- * shapes and words, never made-up numbers.
+ * "Your account audit" demo for the waitlist page: an animated phone that walks through what a
+ * creator gets after connecting Instagram. Reel covers come live from the database; everything
+ * else is shown as shapes and words, never made-up numbers.
  */
-
-type Mode = "handle" | "login";
 
 const SCENE_MS = 4200;
 
-const SCENES: { mode: Mode; caption: string; Screen: (p: { reels: WallReel[] }) => ReactNode }[] = [
-  { mode: "handle", caption: "Type your handle. That's it.", Screen: HandleScreen },
-  { mode: "handle", caption: "See which of your Reels worked, and why.", Screen: ReportScreen },
-  { mode: "handle", caption: "Get 3 fixes and your next Reel idea.", Screen: FixesScreen },
-  { mode: "login", caption: "Or connect Instagram, the official way.", Screen: ConnectScreen },
-  { mode: "login", caption: "See exactly where viewers swipe away.", Screen: HookScreen },
-  { mode: "login", caption: "Watch your Reels get better, week by week.", Screen: TrendsScreen },
+const SCENES: { caption: string; Screen: (p: { reels: WallReel[] }) => ReactNode }[] = [
+  { caption: "Connect Instagram, the official way.", Screen: ConnectScreen },
+  { caption: "See why your best Reel worked.", Screen: BestReelScreen },
+  { caption: "See exactly where viewers swipe away.", Screen: HookScreen },
+  { caption: "Get a step-by-step plan for your next Reel.", Screen: PlanScreen },
+  { caption: "See what creators like you do that you don't.", Screen: PlaybookScreen },
+  { caption: "Your Reel vs its twin that blew up.", Screen: TwinScreen },
+  { caption: "Share your Reel DNA.", Screen: DnaScreen },
+  { caption: "72 hours later: did it work?", Screen: TrendsScreen },
 ];
 
-const FEATURES: { label: string; Icon: typeof Check; login: boolean }[] = [
-  { label: "Your best and weakest Reels, side by side", Icon: BarChart3, login: false },
-  { label: "What your best Reels have in common", Icon: Sparkles, login: false },
-  { label: "You vs creators your size who took off", Icon: TrendingUp, login: false },
-  { label: "3 fixes + exactly what to shoot next", Icon: Lightbulb, login: false },
-  { label: "Where viewers swipe away in the first 3 seconds", Icon: Zap, login: true },
-  { label: "How long people actually watch each Reel", Icon: Clock3, login: true },
-  { label: "Shares, saves and reach for every Reel", Icon: Send, login: true },
-  { label: "A 72-hour check-up on every new Reel", Icon: ShieldCheck, login: true },
+const FEATURES: { label: string; body: string; Icon: typeof Check }[] = [
+  { label: "Why your best Reel worked", body: "The song, the opening, the light: what you did, in plain words", Icon: Sparkles },
+  { label: "Where viewers swipe away", body: "Skip rate in the first 3 seconds, and what's causing it", Icon: Zap },
+  { label: "Your next-Reel plan", body: "5 clear steps from your own winners, with a target to beat", Icon: Target },
+  { label: "Creators like you vs you", body: "What breakout Reels do that yours don't, and what to stop doing", Icon: Users },
+  { label: "Twin Reels", body: "Your quieter Reel next to a near-identical one that blew up, and what was different", Icon: GitCompareArrows },
+  { label: "Your Reel DNA card", body: "Your winning formula as a Story you can share", Icon: Dna },
+  { label: "Watch time, shares and saves", body: "The numbers only you can see, for every Reel", Icon: Clock3 },
+  { label: "72-hour check-up", body: "After you post, see if the fix worked", Icon: ShieldCheck },
 ];
 
 export function AccountDemo() {
@@ -66,45 +67,28 @@ export function AccountDemo() {
   }, [n, paused]);
 
   const scene = SCENES[n] ?? SCENES[0]!;
-  const mode = scene.mode;
   const Screen = scene.Screen;
-  const jump = (m: Mode) => setN(SCENES.findIndex((s) => s.mode === m));
 
   return (
     <div className="grid items-center gap-10 lg:grid-cols-[auto_1fr] lg:gap-16" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div className="flex flex-col items-center gap-5">
-        <div className="inline-flex rounded-full border border-border bg-card p-1 shadow-sm" role="group" aria-label="Two ways to use Riyaz">
-          {(
-            [
-              ["handle", "Just my handle", AtSign],
-              ["login", "Connect Instagram", LockOpen],
-            ] as const
-          ).map(([m, label, Icon]) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => jump(m)}
-              className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-all ${
-                mode === m ? "bg-ig-gradient text-primary-foreground shadow-ig" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Icon className="size-4" aria-hidden /> {label}
-            </button>
-          ))}
-        </div>
-
         <div className="relative">
-          <div className={`pointer-events-none absolute -inset-6 rounded-[60px] bg-ig-gradient blur-2xl transition-opacity duration-700 ${mode === "login" ? "opacity-30" : "opacity-15"}`} aria-hidden />
+          <div className="pointer-events-none absolute -inset-6 rounded-[60px] bg-ig-gradient opacity-25 blur-2xl" aria-hidden />
           <Phone className="relative">
             <div className="flex gap-1 bg-card px-3 pt-1" aria-hidden>
-              {SCENES.map((s, i) => (
-                <span key={i} className={`h-1 flex-1 overflow-hidden rounded-full ${s.mode === "login" ? "bg-pink-soft" : "bg-secondary"}`}>
+              {SCENES.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setN(i)}
+                  className="h-1 flex-1 overflow-hidden rounded-full bg-pink-soft"
+                >
                   <span
                     key={`${n}-${i}`}
                     className={`block h-full origin-left rounded-full bg-ig-gradient ${i < n ? "w-full" : i === n ? "w-full animate-[grow_4.2s_linear_both]" : "w-0"}`}
                   />
-                </span>
+                </button>
               ))}
             </div>
             <div key={n} className="h-full animate-rise" aria-hidden>
@@ -119,39 +103,32 @@ export function AccountDemo() {
       </div>
 
       <div>
-        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{mode === "handle" ? "With just your handle" : "With Instagram connected"}</p>
-        <h3 key={`h${mode}`} className="mt-2 animate-rise text-[26px] font-extrabold leading-tight tracking-tight sm:text-[32px]">
-          {mode === "handle" ? "A clear read on your Reels in about 3 minutes." : "Everything, plus the numbers only you can see."}
-        </h3>
-        <p key={`p${mode}`} className="mt-3 max-w-xl animate-rise text-[16px] leading-relaxed text-muted-foreground">
-          {mode === "handle"
-            ? "No password, nothing to install. We study your public Reels next to Reels by creators your size that took off."
-            : "Log in through Instagram's official screen. We can only read your stats. We can't post, message or see your password, and you can disconnect any time."}
+        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Connect once</p>
+        <h3 className="mt-2 text-[26px] font-extrabold leading-tight tracking-tight sm:text-[32px]">Everything you need to make your next Reel better.</h3>
+        <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-muted-foreground">
+          Log in through Instagram's official screen. We can only read your stats. We can't post, message or see your password, and you can disconnect any time.
         </p>
 
         <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
-          {FEATURES.map(({ label, Icon, login }) => {
-            const on = !login || mode === "login";
-            return (
-              <li
-                key={label}
-                className={`flex items-start gap-3 rounded-2xl border p-3.5 transition-all duration-500 ${
-                  on ? "border-border bg-card" : "border-dashed border-border bg-transparent opacity-60"
-                } ${login && on ? "ring-2 ring-ig-pink/40" : ""}`}
+          {FEATURES.map(({ label, body, Icon }, i) => (
+            <li key={label}>
+              <button
+                type="button"
+                onClick={() => setN(Math.min(i + 1, SCENES.length - 1))}
+                className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition-all duration-300 ${
+                  n === i + 1 ? "border-ig-pink bg-card ring-2 ring-ig-pink/40" : "border-border bg-card hover:-translate-y-0.5"
+                }`}
               >
-                <span
-                  key={`${label}-${on}`}
-                  className={`grid size-9 shrink-0 place-items-center rounded-xl ${on ? (login ? "animate-pop bg-ig-gradient text-primary-foreground" : "bg-primary-soft text-primary-strong") : "bg-secondary text-muted-foreground"}`}
-                >
-                  {on ? <Icon className="size-4.5" aria-hidden /> : <Lock className="size-4" aria-hidden />}
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-ig-gradient text-primary-foreground">
+                  <Icon className="size-4.5" aria-hidden />
                 </span>
-                <span className="pt-1.5 text-[14px] font-semibold leading-snug">
-                  {label}
-                  {login && !on ? <span className="mt-0.5 block text-[12px] font-medium text-muted-foreground">Unlocks when you connect Instagram</span> : null}
+                <span>
+                  <span className="block text-[14px] font-bold leading-snug">{label}</span>
+                  <span className="mt-0.5 block text-[12px] leading-snug text-muted-foreground">{body}</span>
                 </span>
-              </li>
-            );
-          })}
+              </button>
+            </li>
+          ))}
         </ul>
 
         <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
@@ -181,17 +158,6 @@ function Bar({ title, right }: { title: string; right?: ReactNode }) {
 
 const ExamplePill = () => <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold text-muted-foreground">Example</span>;
 
-/** Types out a handle one letter at a time. */
-function useTyped(text: string, stepMs = 85) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (n >= text.length) return;
-    const t = setTimeout(() => setN((x) => x + 1), stepMs);
-    return () => clearTimeout(t);
-  }, [n, text, stepMs]);
-  return { shown: text.slice(0, n), done: n >= text.length };
-}
-
 function Thumbs({ reels, count, from = 0, six = false }: { reels: WallReel[]; count: number; from?: number; six?: boolean }) {
   const grid = six ? "grid grid-cols-6 gap-2" : "grid grid-cols-3 gap-1.5";
   if (!reels.length) return <div className={grid}>{Array.from({ length: count }).map((_, i) => <Skeleton key={i} className="aspect-[9/16] rounded-lg" />)}</div>;
@@ -202,117 +168,6 @@ function Thumbs({ reels, count, from = 0, six = false }: { reels: WallReel[]; co
           <LiveCover r={r} className="aspect-[9/16] rounded-lg" />
         </div>
       ))}
-    </div>
-  );
-}
-
-function HandleScreen({ reels }: { reels: WallReel[] }) {
-  const { shown, done } = useTyped("@yoursinging.page");
-  return (
-    <div className="flex h-full flex-col bg-background">
-      <Bar title="Your account audit" />
-      <div className="space-y-3 p-4">
-        <p className="text-[18px] font-extrabold leading-tight">What's your Instagram handle?</p>
-        <div className="flex h-11 items-center rounded-xl border-2 border-primary bg-card px-3 text-[14px] font-semibold">
-          {shown}
-          <span className="ml-0.5 inline-block h-5 w-0.5 animate-[blink_1s_steps(1)_infinite] bg-primary" />
-        </div>
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-          <Lock className="size-3" /> No password. We only look at public Reels.
-        </p>
-        {done ? (
-          <div className="animate-rise space-y-2.5 pt-1">
-            <div className="flex items-center gap-2 rounded-xl bg-opportunity-soft px-3 py-2 text-[12px] font-bold text-opportunity-strong">
-              <Check className="size-4" /> Found you. Reading your Reels…
-            </div>
-            <Thumbs reels={reels} count={6} />
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-const SCORES = [
-  { label: "Posting rhythm", w: "w-[62%]", note: "Room to grow" },
-  { label: "Reels that beat your usual", w: "w-[48%]", note: "Room to grow" },
-  { label: "Style match with winners", w: "w-[82%]", note: "Strong" },
-  { label: "Recent trend", w: "w-[71%]", note: "Going up" },
-];
-
-function ReportScreen({ reels }: { reels: WallReel[] }) {
-  const best = reels.slice(0, 3);
-  return (
-    <div className="flex h-full flex-col bg-background">
-      <Bar title="Your report" right={<ExamplePill />} />
-      <div className="space-y-3 overflow-hidden p-3">
-        <div className="rounded-2xl bg-ig-gradient p-3 text-primary-foreground">
-          <p className="text-[10px] font-bold uppercase tracking-wider opacity-90">The short version</p>
-          <p className="mt-1 text-[14px] font-extrabold leading-snug">Your acoustic covers are your strength. Your intros are losing people.</p>
-        </div>
-        <div className="space-y-2 rounded-2xl border border-border bg-card p-3">
-          {SCORES.map((s, i) => (
-            <div key={s.label}>
-              <div className="flex justify-between text-[10px] font-bold">
-                <span>{s.label}</span>
-                <span className="text-muted-foreground">{s.note}</span>
-              </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary">
-                <div className={`h-full ${s.w} origin-left animate-[grow_0.9s_ease-out_both] rounded-full bg-ig-gradient`} style={{ animationDelay: `${200 + i * 150}ms` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="text-[11px] font-extrabold">Your best Reels</p>
-        <div className="grid grid-cols-3 gap-1.5">
-          {best.length
-            ? best.map((r, i) => (
-                <div key={r.video_id} className="animate-rise" style={{ animationDelay: `${600 + i * 120}ms` }}>
-                  <LiveCover r={r} className="aspect-[9/16] rounded-lg">
-                    <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 to-transparent px-1 pb-1 pt-5 text-primary-foreground">
-                      <span className="block text-[10px] font-extrabold tabular-nums">{fmtReach(r.reach_x)}</span>
-                      <span className="block text-[8px] font-medium tabular-nums">{fmtCount(r.views)} views</span>
-                    </span>
-                  </LiveCover>
-                </div>
-              ))
-            : Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="aspect-[9/16] rounded-lg" />)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const FIXES = [
-  { t: "Start singing in the first second", why: "Your best Reels skip the intro.", tag: "Easy" },
-  { t: "Film where it's quiet and close", why: "Bedroom-style covers win at your size.", tag: "Easy" },
-  { t: "Post on a steady rhythm", why: "Long gaps slow you down.", tag: "Medium" },
-];
-
-function FixesScreen({ reels }: { reels: WallReel[] }) {
-  return (
-    <div className="flex h-full flex-col bg-background">
-      <Bar title="Your 3 fixes" right={<ExamplePill />} />
-      <div className="space-y-2 p-3">
-        {FIXES.map((f, i) => (
-          <div key={f.t} className="animate-rise rounded-2xl border border-border bg-card p-3" style={{ animationDelay: `${i * 260}ms` }}>
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-[13px] font-extrabold leading-snug">{f.t}</p>
-              <span className="shrink-0 rounded-full bg-opportunity-soft px-2 py-0.5 text-[9px] font-bold text-opportunity-strong">{f.tag}</span>
-            </div>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{f.why}</p>
-          </div>
-        ))}
-        <div className="animate-rise rounded-2xl bg-ink p-3 text-ink-foreground" style={{ animationDelay: "900ms" }}>
-          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-            <Lightbulb className="size-3" /> Shoot this next
-          </p>
-          <div className="mt-2 flex gap-2.5">
-            <div className="w-14 shrink-0">{reels[3] ? <LiveCover r={reels[3]} className="aspect-[9/16] rounded-lg" /> : <Skeleton className="aspect-[9/16] rounded-lg" />}</div>
-            <p className="text-[12px] font-semibold leading-snug">A slow acoustic cover, just you and your phone, chorus in the first second.</p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -449,6 +304,153 @@ function TrendsScreen() {
             <Sparkles className="size-3" /> 72-hour check-up
           </p>
           <p className="mt-1 text-[12px] font-semibold leading-snug">Your new Reel kept people watching longer than any of your last 10.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BestReelScreen({ reels }: { reels: WallReel[] }) {
+  const r = reels[0];
+  return (
+    <div className="flex h-full flex-col bg-background">
+      <Bar title="Your best Reel" right={<ExamplePill />} />
+      <div className="space-y-3 p-3">
+        <div className="mx-auto w-28">{r ? <LiveCover r={r} className="aspect-[9/16] rounded-xl" /> : <Skeleton className="aspect-[9/16] rounded-xl" />}</div>
+        <div className="animate-rise rounded-2xl bg-ig-gradient p-3 text-primary-foreground" style={{ animationDelay: "300ms" }}>
+          <p className="text-[10px] font-bold uppercase tracking-wider opacity-90">Why it worked</p>
+          <p className="mt-1 text-[13px] font-extrabold leading-snug">A famous classic, on the chorus, opened with a playful line, shot in daylight.</p>
+        </div>
+        <div className="animate-rise rounded-2xl border border-border bg-card p-3" style={{ animationDelay: "700ms" }}>
+          <p className="text-[10px] font-bold text-muted-foreground">It's a pattern, not luck</p>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            {["Famous classic", "The chorus", "Text line first"].map((t) => (
+              <span key={t} className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-bold text-primary-strong">
+                {t}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PlanScreen() {
+  const steps = ["Open with a playful line", "Play the chorus, not the solo", "Shoot in daylight", "Add synced lyrics", "Pick a famous classic"];
+  return (
+    <div className="flex h-full flex-col bg-background">
+      <Bar title="Your next Reel" right={<ExamplePill />} />
+      <div className="space-y-2 p-3">
+        {steps.map((t, i) => (
+          <div key={t} className="flex animate-rise items-center gap-2.5 rounded-2xl border border-border bg-card p-2.5" style={{ animationDelay: `${i * 220}ms` }}>
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ig-gradient text-[11px] font-extrabold text-primary-foreground">{i + 1}</span>
+            <span className="text-[12px] font-bold leading-snug">{t}</span>
+          </div>
+        ))}
+        <div className="animate-rise rounded-2xl bg-ink p-2.5 text-ink-foreground" style={{ animationDelay: "1300ms" }}>
+          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+            <Target className="size-3" /> Target
+          </p>
+          <p className="mt-0.5 text-[12px] font-semibold">Fewer people swiping away than your usual. We check after 72 hours.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const PB_ROWS = [
+  { label: "Synced lyrics", peers: "w-[83%]", you: "w-[30%]" },
+  { label: "A text line first", peers: "w-[60%]", you: "w-[8%]" },
+];
+
+function PlaybookScreen() {
+  return (
+    <div className="flex h-full flex-col bg-background">
+      <Bar title="Creators like you vs you" right={<ExamplePill />} />
+      <div className="space-y-2.5 p-3">
+        <p className="flex items-center gap-1.5 text-[12px] font-extrabold">
+          <Sparkles className="size-3.5 text-pink-strong" /> Do more of this
+        </p>
+        {PB_ROWS.map((r, i) => (
+          <div key={r.label} className="animate-rise space-y-1.5 rounded-2xl border border-border bg-card p-2.5" style={{ animationDelay: `${i * 300}ms` }}>
+            <p className="text-[12px] font-extrabold">{r.label}</p>
+            {[
+              ["Breakouts", r.peers, true],
+              ["You", r.you, false],
+            ].map(([l, w, strong]) => (
+              <div key={String(l)} className="grid grid-cols-[52px_1fr] items-center gap-2 text-[9px] font-bold">
+                <span className={strong ? "" : "text-muted-foreground"}>{l}</span>
+                <span className="h-2 overflow-hidden rounded-full bg-secondary">
+                  <span className={`block h-full ${w} origin-left animate-[grow_0.9s_ease-out_both] rounded-full ${strong ? "bg-ig-gradient" : "bg-muted-foreground/50"}`} />
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+        <p className="flex animate-rise items-center gap-1.5 text-[12px] font-extrabold" style={{ animationDelay: "700ms" }}>
+          <Ban className="size-3.5 text-pink-strong" /> Stop doing this
+        </p>
+        <div className="animate-rise rounded-2xl bg-secondary p-2.5 text-[11px] font-semibold" style={{ animationDelay: "850ms" }}>
+          A song-title card on screen. Breakouts skip it.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TwinScreen({ reels }: { reels: WallReel[] }) {
+  const a = reels[5];
+  const b = reels[1];
+  return (
+    <div className="flex h-full flex-col bg-background">
+      <Bar title="Twin Reels" right={<ExamplePill />} />
+      <div className="space-y-2.5 p-3">
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <p className="mb-1 text-[9px] font-bold uppercase text-muted-foreground">Yours</p>
+            {a ? <LiveCover r={a} className="aspect-[9/16] rounded-xl" /> : <Skeleton className="aspect-[9/16] rounded-xl" />}
+          </div>
+          <div>
+            <p className="mb-1 text-[9px] font-bold uppercase text-pink-strong">Theirs · broke out</p>
+            {b ? <LiveCover r={b} className="aspect-[9/16] rounded-xl ring-2 ring-ig-pink" /> : <Skeleton className="aspect-[9/16] rounded-xl" />}
+          </div>
+        </div>
+        <p className="text-[11px] font-extrabold">What was different</p>
+        {[
+          ["Song title", "Synced lyrics"],
+          ["Straight on the guitar", "A text line first"],
+        ].map(([m, t], i) => (
+          <div key={m} className="flex animate-rise items-center gap-1.5 rounded-xl bg-secondary p-2 text-[11px]" style={{ animationDelay: `${300 + i * 250}ms` }}>
+            <span className="text-muted-foreground line-through">{m}</span>
+            <ArrowRight className="size-3 text-muted-foreground" />
+            <b>{t}</b>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function DnaScreen() {
+  const traits = ["Famous classics, on the chorus", "Opens with a playful line", "Shot in daylight"];
+  return (
+    <div className="flex h-full flex-col bg-background">
+      <Bar title="Your Reel DNA" right={<ExamplePill />} />
+      <div className="flex flex-1 items-center justify-center p-4">
+        <div className="w-[78%] animate-pop rounded-2xl bg-ig-gradient p-4 text-primary-foreground shadow-ig" style={{ aspectRatio: "9 / 16" }}>
+          <p className="text-[9px] font-bold opacity-90">@yourpage</p>
+          <p className="text-[18px] font-extrabold leading-tight">My Reel DNA</p>
+          <div className="mt-3 space-y-1.5">
+            {traits.map((t, i) => (
+              <p key={t} className="flex animate-rise items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1.5 text-[10px] font-bold" style={{ animationDelay: `${300 + i * 250}ms` }}>
+                <Check className="size-3 shrink-0" /> {t}
+              </p>
+            ))}
+          </div>
+          <p className="mt-4 flex items-center gap-1 text-[9px] font-bold opacity-90">
+            <Send className="size-3" /> Share to your Story
+          </p>
         </div>
       </div>
     </div>
