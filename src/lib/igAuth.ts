@@ -241,3 +241,37 @@ export async function getMyTrendGap(): Promise<IgTrendGap | null> {
 }
 
 export const myTrendGapQuery = queryOptions({ queryKey: ["ig-trend-gap"], queryFn: getMyTrendGap, staleTime: 5 * 60_000 });
+
+/* ---------- Twin Reel: theirs broke out, yours didn't ---------- */
+
+export interface IgTwinDiff {
+  field: string;
+  label: string;
+  mine: string;
+  theirs: string;
+  why: string;
+  fix: string;
+}
+
+export interface IgTwin {
+  mine: { ig_media_id: string; caption: string | null; thumb: string | null; permalink: string | null; views: number; skip: number | null; x_usual: number };
+  theirs: { handle: string; followers: number | null; permalink: string | null; thumb: string | null; views: number; x_usual: number | null; notes: string | null };
+  same: string[];
+  diffs: IgTwinDiff[];
+}
+
+export interface IgTwins {
+  ready: boolean;
+  usual_views?: number;
+  twins?: IgTwin[];
+}
+
+async function getMyTwins(): Promise<IgTwins | null> {
+  const { data } = await authClient.auth.getSession();
+  if (!data.session) return null;
+  const { data: r, error } = await authClient.rpc("get_my_twins");
+  if (error) throw new Error(error.message);
+  return (r as IgTwins | null) ?? null;
+}
+
+export const myTwinsQuery = queryOptions({ queryKey: ["ig-twins"], queryFn: getMyTwins, staleTime: 5 * 60_000 });

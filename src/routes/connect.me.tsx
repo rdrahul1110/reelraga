@@ -384,9 +384,14 @@ function Done({ d }: { d: IgFirstWin }) {
         <p className="mt-1 text-[14px] text-muted-foreground">New insights unlock over the next few days.</p>
       </div>
       <ReelDnaCard d={d} />
-      <Link to="/connect/playbook" className={igButton}>
-        See what creators like you do differently
-      </Link>
+      <div className="grid gap-2">
+        <Link to="/connect/playbook" className={igButton}>
+          See what creators like you do differently
+        </Link>
+        <Link to="/connect/twins" className={secondaryButton}>
+          Your Reels vs their twin breakouts
+        </Link>
+      </div>
       <ul className="space-y-2">
         {LOCKED.map(([when, what]) => (
           <li key={what} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5">
