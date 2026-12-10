@@ -188,3 +188,18 @@ export function missionSteps(items: IgMissionItem[] | undefined, max = 5): IgMis
   const hasOpening = list.some((i) => i.area === "opening");
   return list.filter((i) => !(hasOpening && i.area === "text")).slice(0, max);
 }
+
+/** The creator's "Reel DNA": up to four short lines describing what their winning Reels have in common. */
+export function dnaTraits(d: IgFirstWin): string[] {
+  const shared = new Set(d.top3_shared ?? []);
+  const wins = new Set((d.levers ?? []).map((l) => l.win));
+  const out: string[] = [];
+  const song = [shared.has("a famous classic") ? "Famous" : null, shared.has("Bollywood") ? "Bollywood" : null].filter(Boolean).join(" ");
+  if (song) out.push(`${song} ${shared.has("a famous classic") ? "classics" : "songs"}${shared.has("on the chorus") ? ", on the chorus" : ""}`);
+  else if (wins.has("Playing the chorus")) out.push("Plays the chorus, not the solo");
+  if (shared.has("opened with a text line") || wins.has("Opening with a text line")) out.push("Opens with a playful line");
+  if (wins.has("Daylight")) out.push("Shot in daylight");
+  else if (wins.has("A dim room")) out.push("Dim, moody light");
+  if (wins.has("Balcony or outdoors")) out.push("On the balcony, not the bedroom");
+  return out.slice(0, 4);
+}

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, Loader2, Lock, Sparkles, Target, TrendingDown } from "lucide-react";
 import { toast } from "sonner";
 import { igButton, secondaryButton, chipBase, chipOn, chipOff } from "@/components/app/ui-classes";
+import { ReelDnaCard } from "@/components/app/ReelDnaCard";
 import { fmtCount, fmtPercent, fmtReach } from "@/lib/format";
 import { acceptMission, getMyFirstWin, missionSteps, saveOnboarding, syncMyReels, type IgFirstWin } from "@/lib/igAuth";
 
@@ -48,7 +49,7 @@ const QUESTIONS = [
 
 const LOCKED = [
   ["Tomorrow", "Your hook score: the first 3 seconds"],
-  ["Day 2", "Your Reel DNA: what your winners share"],
+  ["Day 2", "Creators like you vs you: this week's playbook"],
   ["Day 3", "Your best time to post"],
   ["After your next Reel", "Did the fix work? Your 72-hour verdict"],
 ];
@@ -382,6 +383,7 @@ function Done({ d }: { d: IgFirstWin }) {
         <p className="mt-3 text-[22px] font-extrabold">You're set, @{d.creator?.username}</p>
         <p className="mt-1 text-[14px] text-muted-foreground">New insights unlock over the next few days.</p>
       </div>
+      <ReelDnaCard d={d} />
       <ul className="space-y-2">
         {LOCKED.map(([when, what]) => (
           <li key={what} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5">
