@@ -59,3 +59,6 @@ export function strongBasics<T extends { proof: string }>(items: T[]): T[] {
 export function topBasics<T extends { proof: string }>(items: T[], n = 3): T[] {
   return [...strongBasics(items)].sort((a, b) => proofCount(b.proof) - proofCount(a.proof)).slice(0, n);
 }
+
+/** 54% (a value already on a 0–100 scale, e.g. Instagram's skip rate) */
+export const fmtPercent = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? "—" : `${Math.round(n)}%`);

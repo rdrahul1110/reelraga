@@ -4,15 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, Loader2, Lock, Sparkles, Target, TrendingDown } from "lucide-react";
 import { toast } from "sonner";
 import { igButton, secondaryButton, chipBase, chipOn, chipOff } from "@/components/app/ui-classes";
-import { fmtCount, fmtReach } from "@/lib/format";
-import { acceptMission, getMyFirstWin, saveOnboarding, syncMyReels, type IgFirstWin } from "@/lib/igAuth";
+import { fmtCount, fmtPercent, fmtReach } from "@/lib/format";
+import { acceptMission, getMyFirstWin, missionSteps, saveOnboarding, syncMyReels, type IgFirstWin } from "@/lib/igAuth";
 
 export const Route = createFileRoute("/connect/me")({
   head: () => ({ meta: [{ title: "Your first insight — Riyaz.ai" }] }),
   component: FirstSession,
 });
 
-type Step = "reading" | "reveal" | "weak" | "mission" | "done";
+type Step = "reading" | "story";
 
 const QUESTIONS = [
   {
@@ -77,7 +77,7 @@ function FirstSession() {
   useEffect(() => {
     if (step === "reading" && ready && answered) {
       void saveOnboarding(answers.goal ?? "", answers.shoots ?? "", answers.content ?? "").catch(() => undefined);
-      setStep("reveal");
+      setStep("story");
     }
   }, [step, ready, answered, answers]);
 
@@ -103,26 +103,13 @@ function FirstSession() {
   return (
     <Shell>
       {step === "reading" && <Reading d={d} answers={answers} setAnswers={setAnswers} />}
-      {step === "reveal" && <Reveal d={d} next={() => setStep("weak")} />}
-      {step === "weak" && <Weak d={d} next={() => setStep("mission")} />}
-      {step === "mission" && <Mission d={d} next={() => setStep("done")} />}
-      {step === "done" && <Done d={d} />}
+      {step === "story" && <Story d={d} />}
     </Shell>
   );
 }
 
 function Shell({ children }: { children: ReactNode }) {
   return <main className="min-h-[100dvh] space-y-5 px-5 pb-28 pt-8">{children}</main>;
-}
-
-function Progress({ n }: { n: number }) {
-  return (
-    <div className="flex gap-1.5" aria-label={`Step ${n} of 3`}>
-      {[1, 2, 3].map((i) => (
-        <span key={i} className={`h-1 flex-1 rounded-full ${i <= n ? "bg-ig-gradient" : "bg-secondary"}`} />
-      ))}
-    </div>
-  );
 }
 
 /** Live "reading your Reels" screen: covers flip past while three quick questions are answered. */
@@ -176,111 +163,218 @@ function Reading({ d, answers, setAnswers }: { d: IgFirstWin; answers: Record<st
   );
 }
 
-function ReelThumb({ src, label }: { src: string | null | undefined; label: string }) {
+
+/** Reveals one part at a time on the same screen: best Reel, then the leak, then the mission. */
+function Story({ d }: { d: IgFirstWin }) {
+  const [shown, setShown] = useState(1);
+  const refs = [useRef<HTMLElement>(null), useRef<HTMLElement>(null), useRef<HTMLElement>(null), useRef<HTMLElement>(null)];
+  const reveal = (n: number) => {
+    setShown(n);
+    // wait for the new part to render, then bring it into view
+    setTimeout(() => refs[n - 1]?.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
   return (
-    <div className="relative mx-auto h-64 w-40 overflow-hidden rounded-2xl bg-secondary shadow-ig">
-      {src ? <img src={src} alt="" className="size-full object-cover" /> : null}
-      <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-bold text-white tabular-nums">{label}</span>
+    <div className="space-y-8">
+      <section ref={refs[0]} className="animate-rise scroll-mt-4">
+        <BestReel d={d} />
+        {shown === 1 ? (
+          <button type="button" onClick={() => reveal(2)} className={`${igButton} mt-5`}>
+            What's holding the rest back? <ArrowRight className="size-5" aria-hidden />
+          </button>
+        ) : null}
+      </section>
+      {shown >= 2 ? (
+        <section ref={refs[1]} className="animate-rise scroll-mt-4">
+          <Leak d={d} />
+          {shown === 2 ? (
+            <button type="button" onClick={() => reveal(3)} className={`${igButton} mt-5`}>
+              Show me the fix <ArrowRight className="size-5" aria-hidden />
+            </button>
+          ) : null}
+        </section>
+      ) : null}
+      {shown >= 3 ? (
+        <section ref={refs[2]} className="animate-rise scroll-mt-4">
+          <Mission d={d} onDone={() => reveal(4)} done={shown >= 4} />
+        </section>
+      ) : null}
+      {shown >= 4 ? (
+        <section ref={refs[3]} className="animate-rise scroll-mt-4">
+          <Done d={d} />
+        </section>
+      ) : null}
     </div>
   );
 }
 
-function Reveal({ d, next }: { d: IgFirstWin; next: () => void }) {
-  const b = d.best;
+function Label({ icon: Icon, children, muted }: { icon: typeof Sparkles; children: ReactNode; muted?: boolean }) {
   return (
-    <div className="animate-rise space-y-5">
-      <Progress n={1} />
-      <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-primary-strong">
-        <Sparkles className="size-4" aria-hidden /> Your best Reel
-      </p>
-      <ReelThumb src={b?.thumbnail_url} label={`${fmtCount(b?.views)} views`} />
-      <div className="text-center">
-        <p className="text-[24px] font-extrabold leading-tight">{fmtReach(b?.x_usual)} your usual views</p>
-        <p className="mt-1 line-clamp-1 text-[13px] text-muted-foreground">{b?.caption}</p>
-      </div>
-      {d.reason ? (
+    <p className={`flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider ${muted ? "text-muted-foreground" : "text-primary-strong"}`}>
+      <Icon className="size-4" aria-hidden /> {children}
+    </p>
+  );
+}
+
+function Thumb({ src, label, className = "h-64 w-40" }: { src: string | null | undefined; label?: string; className?: string }) {
+  return (
+    <div className={`relative overflow-hidden rounded-2xl bg-secondary shadow-ig ${className}`}>
+      {src ? <img src={src} alt="" className="size-full object-cover" /> : null}
+      {label ? (
+        <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2 py-0.5 text-[12px] font-bold text-white tabular-nums">{label}</span>
+      ) : null}
+    </div>
+  );
+}
+
+function BestReel({ d }: { d: IgFirstWin }) {
+  const b = d.best;
+  const shared = d.top3_shared ?? [];
+  return (
+    <div className="space-y-4">
+      <Label icon={Sparkles}>Your best Reel</Label>
+      <Thumb src={b?.thumbnail_url} label={`${fmtCount(b?.views)} views`} className="mx-auto h-64 w-40" />
+      <p className="text-center text-[24px] font-extrabold leading-tight">{fmtReach(b?.x_usual)} your usual views</p>
+
+      {d.best_why ? (
         <div className="rounded-2xl bg-ig-gradient p-4 text-primary-foreground">
-          <p className="text-[11px] font-bold uppercase tracking-wider opacity-90">Why it won</p>
-          <p className="mt-1 text-[18px] font-extrabold leading-snug">{d.reason.headline}</p>
-          <p className="mt-1 text-[14px] opacity-95">
-            {d.reason.stat} · {d.reason.vs}
-          </p>
+          <p className="text-[11px] font-bold uppercase tracking-wider opacity-90">Why it worked</p>
+          <p className="mt-1 text-[17px] font-extrabold leading-snug">You played {d.best_why}.</p>
+          {d.best_hook_line ? <p className="mt-2 rounded-xl bg-white/15 px-3 py-2 text-[14px] italic">"{d.best_hook_line}"</p> : null}
         </div>
       ) : null}
-      <button type="button" onClick={next} className={igButton}>
-        What's holding the rest back? <ArrowRight className="size-5" aria-hidden />
-      </button>
-    </div>
-  );
-}
 
-function Weak({ d, next }: { d: IgFirstWin; next: () => void }) {
-  const w = d.weakest;
-  return (
-    <div className="animate-rise space-y-5">
-      <Progress n={2} />
-      <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-muted-foreground">
-        <TrendingDown className="size-4" aria-hidden /> Your biggest leak
-      </p>
-      <p className="text-[22px] font-extrabold leading-tight">{d.weak_spot?.headline}</p>
-      {d.weak_spot?.detail ? <p className="text-[15px] text-muted-foreground">{d.weak_spot.detail}</p> : null}
-      {w ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">
-          <div className="h-24 w-16 shrink-0 overflow-hidden rounded-xl bg-secondary">{w.thumbnail_url ? <img src={w.thumbnail_url} alt="" className="size-full object-cover" /> : null}</div>
-          <div className="min-w-0">
-            <p className="text-[12px] font-bold text-muted-foreground">Example: your toughest Reel</p>
-            <p className="line-clamp-1 text-[13px]">{w.caption}</p>
-            <p className="mt-1 text-[14px] font-extrabold tabular-nums">
-              {w.skip == null ? "—" : `${Math.round(w.skip)}%`} skipped · {fmtCount(w.views)} views
-            </p>
+      {shared.length >= 2 ? (
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <p className="text-[13px] font-bold text-muted-foreground">It's a pattern, not luck</p>
+          <p className="mt-1 text-[15px] font-semibold">Your top 3 Reels all share:</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {shared.map((t) => (
+              <span key={t} className="rounded-full bg-primary-soft px-2.5 py-1 text-[13px] font-bold text-primary-strong">
+                {t}
+              </span>
+            ))}
           </div>
         </div>
       ) : null}
-      <button type="button" onClick={next} className={igButton}>
-        Show me the fix <ArrowRight className="size-5" aria-hidden />
-      </button>
+
+      {d.reach_x_followers != null && d.reach_x_followers > 1 ? (
+        <p className="rounded-2xl bg-secondary p-4 text-[14px]">
+          <b>What it did for you:</b> people sent it to friends {fmtReach(d.best_shares_x)} more than your other Reels, so it reached{" "}
+          <b className="tabular-nums">{fmtCount(b?.reach)}</b> people, <b>{fmtReach(d.reach_x_followers)} your followers</b>. Shares are how new people find you.
+        </p>
+      ) : null}
     </div>
   );
 }
 
-function Mission({ d, next }: { d: IgFirstWin; next: () => void }) {
+function Leak({ d }: { d: IgFirstWin }) {
+  const k = d.leak;
+  const causes = (k?.causes ?? []).slice(0, 3);
+  return (
+    <div className="space-y-4">
+      <Label icon={TrendingDown} muted>
+        Your biggest leak
+      </Label>
+      <p className="text-[22px] font-extrabold leading-tight">{k?.headline ?? "Viewers leave early"}</p>
+      <p className="text-[14px] text-muted-foreground">
+        Your usual Reel loses <b className="text-foreground">{fmtPercent(k?.usual_skip)}</b> of viewers in the first 3 seconds. Here's what makes the difference in your own Reels:
+      </p>
+
+      {causes.length ? (
+        <ul className="space-y-2">
+          {causes.map((c) => (
+            <li key={c.win} className="rounded-2xl border border-border bg-card p-3.5">
+              <div className="flex items-center justify-between gap-3 text-[14px]">
+                <span className="font-bold">{c.win}</span>
+                <span className="font-extrabold tabular-nums text-opportunity-strong">{fmtPercent(c.win_skip)} leave</span>
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-3 text-[14px] text-muted-foreground">
+                <span>{c.lose}</span>
+                <span className="font-extrabold tabular-nums">{fmtPercent(c.lose_skip)} leave</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Thumb src={d.best?.thumbnail_url} className="h-44 w-full" label={`${fmtPercent(d.best?.skip)} left`} />
+          <p className="mt-1.5 text-center text-[12px] font-bold text-opportunity-strong">Kept people</p>
+        </div>
+        <div>
+          <Thumb src={d.weakest?.thumbnail_url} className="h-44 w-full" label={`${fmtPercent(d.weakest?.skip)} left`} />
+          <p className="mt-1.5 text-center text-[12px] font-bold text-muted-foreground">Lost people</p>
+        </div>
+      </div>
+
+      {k?.cost ? (
+        <p className="rounded-2xl bg-ink p-4 text-[14px] text-ink-foreground">
+          <b>What it's costing you:</b> Reels {k.cost.win.toLowerCase().replace(/^opening/, "that open")} average{" "}
+          <b className="tabular-nums">{fmtCount(k.cost.win_views)}</b> views, vs <b className="tabular-nums">{fmtCount(k.cost.lose_views)}</b> when{" "}
+          {k.cost.lose.toLowerCase().replace(/^starting/, "you start")}. That's {fmtReach(k.cost.lift)} more, every Reel.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Mission({ d, onDone, done }: { d: IgFirstWin; onDone: () => void; done: boolean }) {
   const [busy, setBusy] = useState(false);
-  const m = d.mission;
+  const steps = missionSteps(d.mission?.items);
   const accept = async () => {
-    if (!m) return next();
     setBusy(true);
     try {
-      await acceptMission("first_win", m.title, m.detail, d.best?.ig_media_id ?? null);
-      next();
+      const detail = steps.map((s) => s.text).join(" · ");
+      await acceptMission("first_win", d.mission?.title ?? "Your next Reel", detail, d.best?.ig_media_id ?? null);
+      onDone();
     } catch (e) {
       toast((e as Error).message);
+    } finally {
       setBusy(false);
     }
   };
   return (
-    <div className="animate-rise space-y-5">
-      <Progress n={3} />
-      <p className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-primary-strong">
-        <Target className="size-4" aria-hidden /> Your first mission
-      </p>
-      <div className="rounded-2xl bg-ink p-5 text-ink-foreground">
-        <p className="text-[22px] font-extrabold leading-tight">{m?.title}</p>
-        <p className="mt-2 text-[15px] text-ink-muted">{m?.detail}</p>
-      </div>
-      <p className="text-[14px] text-muted-foreground">Post your next Reel this way. 72 hours later, we'll show you whether it beat your usual.</p>
-      <button type="button" onClick={() => void accept()} disabled={busy} className={igButton}>
-        {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Check className="size-5" aria-hidden />} I'll try it
-      </button>
-      <button type="button" onClick={next} className={secondaryButton}>
-        Maybe later
-      </button>
+    <div className="space-y-4">
+      <Label icon={Target}>Your next Reel</Label>
+      <p className="text-[22px] font-extrabold leading-tight">Shoot it like your winners</p>
+      <ol className="space-y-2">
+        {steps.map((s, i) => (
+          <li key={s.text} className="flex gap-3 rounded-2xl border border-border bg-card p-3.5">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ig-gradient text-[13px] font-extrabold text-primary-foreground">{i + 1}</span>
+            <div className="min-w-0">
+              <p className="text-[15px] font-bold leading-snug">{s.text}</p>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">
+                {s.area === "peer" ? "From creators like you: " : "In your Reels: "}
+                {s.why}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {d.mission?.target_skip ? (
+        <p className="rounded-2xl bg-secondary p-3.5 text-[14px]">
+          <b>Target:</b> fewer than <b className="tabular-nums">{fmtPercent(d.mission.target_skip)}</b> of viewers leaving in the first 3 seconds (your usual is{" "}
+          {fmtPercent(d.leak?.usual_skip)}). We'll check 72 hours after you post.
+        </p>
+      ) : null}
+      {done ? null : (
+        <div className="grid gap-2">
+          <button type="button" onClick={() => void accept()} disabled={busy} className={igButton}>
+            {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Check className="size-5" aria-hidden />} I'll shoot this next
+          </button>
+          <button type="button" onClick={onDone} className={secondaryButton}>
+            Maybe later
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
 function Done({ d }: { d: IgFirstWin }) {
   return (
-    <div className="animate-rise space-y-5">
+    <div className="space-y-4">
       <div className="text-center">
         <span className="mx-auto grid size-14 place-items-center rounded-full bg-ig-gradient text-primary-foreground">
           <Check className="size-7" aria-hidden />

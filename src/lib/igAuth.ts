@@ -113,17 +113,47 @@ export interface IgReelStat {
   x_usual: number | null;
 }
 
+export interface IgLever {
+  area: string;
+  win: string;
+  lose: string;
+  win_n: number;
+  lose_n: number;
+  win_views: number;
+  lose_views: number;
+  win_skip: number;
+  lose_skip: number;
+  lift: number;
+}
+
+export interface IgMissionItem {
+  area: string;
+  text: string;
+  why: string;
+}
+
 export interface IgFirstWin {
   ready: boolean;
   creator?: { username?: string; followers?: number };
   reels_analysed?: number;
+  tags_ready?: boolean;
   confidence?: string;
   usual?: { views?: number; skip?: number; watch_s?: number; shares_per_1k?: number };
-  best?: IgReelStat;
+  best?: IgReelStat & { reach?: number | null };
   weakest?: IgReelStat;
-  reason?: { kind: string; headline: string; stat: string; vs: string };
-  weak_spot?: { kind: string; headline: string; detail: string | null };
-  mission?: { title: string; detail: string };
+  best_why?: string | null;
+  best_hook_line?: string | null;
+  top3_shared?: string[];
+  reach_x_followers?: number | null;
+  best_shares_x?: number | null;
+  levers?: IgLever[];
+  leak?: {
+    headline: string;
+    usual_skip: number;
+    causes: { win: string; lose: string; win_skip: number; lose_skip: number; gap: number }[];
+    cost: { win: string; lose: string; win_views: number; lose_views: number; lift: number } | null;
+  };
+  mission?: { title: string; items: IgMissionItem[]; target_skip: number };
   covers?: string[];
 }
 
@@ -150,4 +180,11 @@ export async function saveOnboarding(goal: string, shoots: string, content: stri
 export async function acceptMission(kind: string, title: string, detail: string, source: string | null): Promise<void> {
   const { error } = await authClient.rpc("accept_my_mission", { p_kind: kind, p_title: title, p_detail: detail, p_source: source ?? "" });
   if (error) throw new Error(error.message);
+}
+
+/** The mission list shown to the creator: the opening line already covers "text on screen", and five steps is the most anyone acts on. */
+export function missionSteps(items: IgMissionItem[] | undefined, max = 5): IgMissionItem[] {
+  const list = items ?? [];
+  const hasOpening = list.some((i) => i.area === "opening");
+  return list.filter((i) => !(hasOpening && i.area === "text")).slice(0, max);
 }
