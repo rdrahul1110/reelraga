@@ -203,3 +203,37 @@ export function dnaTraits(d: IgFirstWin): string[] {
   if (wins.has("Balcony or outdoors")) out.push("On the balcony, not the bedroom");
   return out.slice(0, 4);
 }
+
+/* ---------- Trend Gap: creators like you vs you ---------- */
+
+export interface IgGapRow {
+  field: string;
+  label: string;
+  value: string;
+  peers_pct: number;
+  normal_pct: number;
+  my_pct: number;
+  lift: number;
+  trend_pts: number | null;
+  fix: string;
+  examples: { handle: string; permalink: string | null; thumb: string | null }[];
+}
+
+export interface IgTrendGap {
+  ready: boolean;
+  peer_breakouts?: number;
+  peer_creators?: number;
+  my_reels?: number;
+  rows?: IgGapRow[];
+  skipped_for_you?: { label: string; value: string; peers_pct: number; my_views_with: number; my_views_without: number }[];
+}
+
+export async function getMyTrendGap(): Promise<IgTrendGap | null> {
+  const { data } = await authClient.auth.getSession();
+  if (!data.session) return null;
+  const { data: r, error } = await authClient.rpc("get_my_trend_gap");
+  if (error) throw new Error(error.message);
+  return (r as IgTrendGap | null) ?? null;
+}
+
+export const myTrendGapQuery = queryOptions({ queryKey: ["ig-trend-gap"], queryFn: getMyTrendGap, staleTime: 5 * 60_000 });
