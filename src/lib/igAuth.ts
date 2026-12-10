@@ -98,3 +98,56 @@ async function getMyReport(): Promise<IgReport | null> {
 }
 
 export const myReportQuery = queryOptions({ queryKey: ["ig-report"], queryFn: getMyReport, staleTime: 60_000 });
+
+/* ---------- First session after connecting: reveal + first mission ---------- */
+
+export interface IgReelStat {
+  ig_media_id: string;
+  caption: string | null;
+  permalink: string | null;
+  thumbnail_url: string | null;
+  views: number | null;
+  skip: number | null;
+  watch_s: number | null;
+  shares_per_1k: number | null;
+  x_usual: number | null;
+}
+
+export interface IgFirstWin {
+  ready: boolean;
+  creator?: { username?: string; followers?: number };
+  reels_analysed?: number;
+  confidence?: string;
+  usual?: { views?: number; skip?: number; watch_s?: number; shares_per_1k?: number };
+  best?: IgReelStat;
+  weakest?: IgReelStat;
+  reason?: { kind: string; headline: string; stat: string; vs: string };
+  weak_spot?: { kind: string; headline: string; detail: string | null };
+  mission?: { title: string; detail: string };
+  covers?: string[];
+}
+
+export async function getMyFirstWin(): Promise<IgFirstWin | null> {
+  const { data } = await authClient.auth.getSession();
+  if (!data.session) return null;
+  const { data: r, error } = await authClient.rpc("get_my_first_win");
+  if (error) throw new Error(error.message);
+  return (r as IgFirstWin | null) ?? null;
+}
+
+/** Pulls the creator's Reels and stats from Instagram now (instead of waiting for the nightly run). */
+export async function syncMyReels(): Promise<void> {
+  await ensureSession();
+  const { error } = await authClient.functions.invoke("ig-sync", { body: {} });
+  if (error) throw new Error("We couldn't read your Reels just now. We'll try again tonight.");
+}
+
+export async function saveOnboarding(goal: string, shoots: string, content: string): Promise<void> {
+  const { error } = await authClient.rpc("save_my_onboarding", { p_goal: goal, p_shoots: shoots, p_content: content });
+  if (error) throw new Error(error.message);
+}
+
+export async function acceptMission(kind: string, title: string, detail: string, source: string | null): Promise<void> {
+  const { error } = await authClient.rpc("accept_my_mission", { p_kind: kind, p_title: title, p_detail: detail, p_source: source ?? "" });
+  if (error) throw new Error(error.message);
+}

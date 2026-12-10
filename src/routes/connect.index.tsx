@@ -70,8 +70,8 @@ function ConnectPage() {
               {fmtCount(c.followers)} followers · {fmtCount(c.media_count)} posts
             </p>
             <div className="mt-5 grid gap-2">
-              <Link to="/home" className={igButton}>
-                Back to Riyaz
+              <Link to="/connect/me" className={igButton}>
+                See your first insight
               </Link>
               <button type="button" onClick={() => void remove()} className={secondaryButton}>
                 Disconnect and delete my data

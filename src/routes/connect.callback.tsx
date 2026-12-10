@@ -72,9 +72,9 @@ function Callback() {
                 {fmtCount(st.c.followers)} followers · {fmtCount(st.c.media_count)} posts
               </p>
             </div>
-            <p className="text-[14px] text-muted-foreground">Next, we'll read your Reel stats and build your report.</p>
-            <Link to="/connect" className={igButton}>
-              Done
+            <p className="text-[14px] text-muted-foreground">Next, we'll read your Reels and show you what's working.</p>
+            <Link to="/connect/me" className={igButton}>
+              Show me my Reels
             </Link>
           </div>
         )}
