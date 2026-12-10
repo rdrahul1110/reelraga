@@ -213,7 +213,7 @@ export interface IgGapRow {
   peers_pct: number;
   normal_pct: number;
   my_pct: number;
-  lift: number;
+  lift?: number;
   trend_pts: number | null;
   fix: string;
   examples: { handle: string; permalink: string | null; thumb: string | null }[];
@@ -224,8 +224,12 @@ export interface IgTrendGap {
   peer_breakouts?: number;
   peer_creators?: number;
   my_reels?: number;
-  rows?: IgGapRow[];
+  do_more?: IgGapRow[];
+  stop_doing?: IgGapRow[];
+  different?: { field: string; label: string; peers_value: string; peers_pct: number; my_value: string; my_pct: number }[];
+  matching?: { field: string; label: string; value: string; peers_pct: number; my_pct: number }[];
   skipped_for_you?: { label: string; value: string; peers_pct: number; my_views_with: number; my_views_without: number }[];
+  recipe?: { items: { label: string; value: string; peers_pct: number; in_my_last: boolean }[]; my_last_hits: number; my_avg_hits: number | null };
 }
 
 export async function getMyTrendGap(): Promise<IgTrendGap | null> {
