@@ -177,3 +177,23 @@ export function toggleCheck(list: string, id: string) {
     return { ...prev, [list]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] };
   });
 }
+
+// ---- Shot plan -----------------------------------------------------------
+
+/** One step the user added from a Reel's shot plan (kept for a future master plan). */
+export interface ShotStep {
+  key: string; // `${video_id}:${card}:${step id}`
+  video_id: string;
+  handle: string;
+  song: string | null;
+  card: string;
+  text: string;
+  role: "singer" | "guitarist";
+  added_at: string;
+}
+export const shotStepsStore = createLocalStore<ShotStep[]>("rr_shot_steps", []);
+export function toggleShotStep(step: Omit<ShotStep, "added_at">) {
+  shotStepsStore.update((list) =>
+    list.some((s) => s.key === step.key) ? list.filter((s) => s.key !== step.key) : [...list, { ...step, added_at: new Date().toISOString() }],
+  );
+}

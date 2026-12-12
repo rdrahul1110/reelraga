@@ -15,7 +15,6 @@ import { reelQuery, type Beat, type Reason, type ReelDetail } from "@/lib/api";
 import { useReact } from "@/lib/feedback";
 import { breakoutLabel, fmtCount, fmtDuration, fmtReach, humanise, isBreakout, reasonGroup } from "@/lib/format";
 import { useProfile } from "@/lib/local";
-import { toast } from "sonner";
 
 export const Route = createFileRoute("/reel/$id")({
   head: () => ({
@@ -325,9 +324,9 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
       <BottomDock>
         <div className="rounded-2xl border border-border bg-card p-2 shadow-lg">
           <ReactionRow mine={d.mine} counts={d.counts} onReact={(k) => void react(ref, k)} withSave />
-          <button type="button" onClick={() => toast("Shot plans are coming soon")} className={`${igButton} mt-2 h-11`}>
+          <Link to="/shoot/$id" params={{ id }} className={`${igButton} mt-2 h-11`}>
             <Clapperboard className="size-4" aria-hidden /> Show my shot plan
-          </button>
+          </Link>
         </div>
       </BottomDock>
     </>
