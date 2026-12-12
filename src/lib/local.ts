@@ -197,3 +197,6 @@ export function toggleShotStep(step: Omit<ShotStep, "added_at">) {
     list.some((s) => s.key === step.key) ? list.filter((s) => s.key !== step.key) : [...list, { ...step, added_at: new Date().toISOString() }],
   );
 }
+
+/** Choices made on the master plan (which song, and each "Pick one"). */
+export const masterStore = createLocalStore<{ song_video?: string; choices: Record<string, string> }>("rr_master", { choices: {} });

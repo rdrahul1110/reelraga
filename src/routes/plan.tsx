@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, ExternalLink } from "lucide-react";
+import { MasterPlan } from "@/components/plan/MasterPlan";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
@@ -10,7 +11,7 @@ import { Cover } from "@/components/reel/Cover";
 import { useCopy } from "@/hooks/use-copy";
 import { planQuery, type ShootPlan } from "@/lib/api";
 import { fmtCount, fmtReach, strongBasics, topBasics } from "@/lib/format";
-import { planPickStore, planReelsStore, useLocal, useProfile, type PlanPick } from "@/lib/local";
+import { planPickStore, useLocal, useProfile, type PlanPick } from "@/lib/local";
 
 export const Route = createFileRoute("/plan")({
   head: () => ({
@@ -45,6 +46,8 @@ function PlanPage() {
       <AppHeader step={3} back />
       <main className="space-y-5 px-4 pb-40 pt-4">
         <h1 className="sr-only">Your shoot plan</h1>
+        <MasterPlan />
+        {(q.data?.available || noLane) && <h2 className="pt-2 text-[13px] font-bold uppercase tracking-wide text-muted-foreground">More ideas for your lane</h2>}
         {noLane && (
           <div className="rounded-xl border border-border bg-card p-6 text-center">
             <p className="text-[15px] font-semibold">Pick your lane first</p>
@@ -74,7 +77,6 @@ function PlanPage() {
 function Plan({ plan }: { plan: ShootPlan }) {
   const navigate = useNavigate();
   const { copy, copiedKey } = useCopy();
-  const added = useLocal(planReelsStore);
   const savedPick = useLocal(planPickStore);
   const hooks = plan.hooks ?? [];
   const twists = plan.twists ?? [];
@@ -132,29 +134,6 @@ function Plan({ plan }: { plan: ShootPlan }) {
           </>
         )}
       </section>
-
-      {added.length > 0 && (
-        <section>
-          <h2 className="text-[13px] font-bold uppercase tracking-wide text-muted-foreground">From Reels you added</h2>
-          <ul className="mt-2 space-y-2">
-            {added.map((r) => (
-              <li key={r.video_id}>
-                <Link to="/reel/$id" params={{ id: r.video_id }} className="flex items-center gap-3 rounded-xl border border-border bg-card p-2.5 active:scale-[0.99]">
-                  <span className="aspect-[9/16] w-11 shrink-0 overflow-hidden rounded-lg bg-secondary">
-                    <Cover src={r.thumbnail_url} alt="" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-bold">
-                      @{r.handle} {r.reach_x != null && <span className="tabular-nums text-opportunity-strong">· {fmtReach(r.reach_x)}</span>}
-                    </span>
-                    {r.tip && <span className="line-clamp-2 text-[12px] leading-snug text-muted-foreground">{r.tip}</span>}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {hooks.length > 0 && (
         <section className="space-y-2.5">
