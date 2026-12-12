@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { breakoutTarget, checkinVerdict } from "@/lib/checkin";
 import { applyToggle } from "@/lib/feedback";
-import { fmtCount, fmtReach, isBreakout, strongBasics, topBasics } from "@/lib/format";
+import { breakoutLabel, fmtCount, fmtReach, isBreakout, reasonGroup, strongBasics, topBasics } from "@/lib/format";
 import { cleanProfile, profilePayload } from "@/lib/local";
 
 describe("number formatting", () => {
@@ -67,5 +67,20 @@ describe("check-in", () => {
     expect(checkinVerdict(15000, p)).toEqual({ kind: "breakout" });
     expect(checkinVerdict(6000, p)).toEqual({ kind: "multiple", times: 3 });
     expect(checkinVerdict(900, p)).toEqual({ kind: "not_yet" });
+  });
+});
+
+describe("why it worked", () => {
+  it("labels breakouts and the rest", () => {
+    expect(breakoutLabel(6)).toBe("Breakout");
+    expect(breakoutLabel(1.4)).toBe("Not a breakout");
+    expect(breakoutLabel(null)).toBeNull();
+  });
+  it("splits reasons into visuals and audio", () => {
+    expect(reasonGroup("text_style")).toBe("visual");
+    expect(reasonGroup("duration_bucket")).toBe("visual");
+    expect(reasonGroup("hook_type")).toBe("audio");
+    expect(reasonGroup("emotional_angle")).toBe("audio");
+    expect(reasonGroup(null)).toBe("visual");
   });
 });

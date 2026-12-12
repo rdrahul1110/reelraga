@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Clock, ExternalLink, Guitar, MapPin, Music, Plus, Sun, Type, type LucideIcon } from "lucide-react";
+import { Check, Clapperboard, Clock, ExternalLink, Eye, Guitar, MapPin, Mic, Music, Sun, Type, type LucideIcon } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
@@ -11,10 +11,10 @@ import { ReactionRow } from "@/components/reel/ReactionRow";
 import { MissedTraits, ReelVerdict, type KindInfo } from "@/components/reel/ReelVerdict";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCountUp } from "@/hooks/use-count-up";
-import { reelQuery, type Beat, type ReelDetail } from "@/lib/api";
+import { reelQuery, type Beat, type Reason, type ReelDetail } from "@/lib/api";
 import { useReact } from "@/lib/feedback";
-import { fmtCount, fmtDuration, fmtPct, fmtReach, humanise, isBreakout } from "@/lib/format";
-import { checksStore, planReelsStore, toggleCheck, useLocal, useProfile } from "@/lib/local";
+import { breakoutLabel, fmtCount, fmtDuration, fmtReach, humanise, isBreakout, reasonGroup } from "@/lib/format";
+import { useProfile } from "@/lib/local";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/reel/$id")({
@@ -32,11 +32,6 @@ export const Route = createFileRoute("/reel/$id")({
 });
 
 const H2 = "text-[13px] font-bold uppercase tracking-wide text-muted-foreground";
-const TINTS = [
-  { card: "bg-opportunity-soft", num: "bg-opportunity-strong", bar: "bg-opportunity-strong" },
-  { card: "bg-rising-soft", num: "bg-rising-strong", bar: "bg-rising-strong" },
-  { card: "bg-pink-soft", num: "bg-pink-strong", bar: "bg-pink-strong" },
-] as const;
 const BEAT_STYLE: Record<Beat["beat"], { dot: string; name: string }> = {
   hook: { dot: "bg-primary", name: "Hook" },
   peak: { dot: "bg-ig-pink", name: "Peak" },
@@ -142,52 +137,100 @@ function Timeline({ beats, duration }: { beats: Beat[]; duration: number | null 
   );
 }
 
+type Fact = { Icon: LucideIcon; label: string; value: string };
+
+function WhySection({ title, Icon, facts, reasons, quote }: { title: string; Icon: LucideIcon; facts: Fact[]; reasons: Reason[]; quote?: { label: string; text: string } | null }) {
+  const shown = facts.filter((f) => f.value && f.value !== "—");
+  if (shown.length === 0 && reasons.length === 0 && !quote) return null;
+  return (
+    <article className="rounded-xl border border-border bg-card p-4">
+      <h3 className="flex items-center gap-2 text-[15px] font-bold">
+        <span className="grid size-7 place-items-center rounded-lg bg-primary-soft text-primary-strong">
+          <Icon className="size-4" aria-hidden />
+        </span>
+        {title}
+      </h3>
+      {reasons.length > 0 && (
+        <ul className="mt-3 space-y-2">
+          {reasons.map((r) => (
+            <li key={r.sentence} className="flex gap-2 text-[14px] font-semibold leading-snug">
+              <Check className="mt-0.5 size-4 shrink-0 text-opportunity-strong" strokeWidth={3} aria-hidden />
+              <span>
+                {r.sentence}
+                {r.confidence && r.confidence !== "strong" && <span className="ml-1.5 rounded-full bg-secondary px-1.5 py-0.5 align-middle text-[10.5px] font-bold text-muted-foreground">Early sign</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {quote && (
+        <figure className="mt-3 rounded-lg bg-background p-3">
+          <figcaption className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{quote.label}</figcaption>
+          <blockquote className="mt-0.5 text-[14px] font-bold leading-snug">“{quote.text}”</blockquote>
+        </figure>
+      )}
+      {shown.length > 0 && (
+        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-3">
+          {shown.map(({ Icon: I, label, value }) => (
+            <div key={label} className="flex min-w-0 items-start gap-2">
+              <I className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <div className="min-w-0">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</dt>
+                <dd className="text-[13px] font-bold leading-snug">{value}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+      )}
+    </article>
+  );
+}
+
 function Detail({ id, d }: { id: string; d: ReelDetail }) {
   const react = useReact();
-  const checks = useLocal(checksStore)[`try:${id}`] ?? [];
-  const inPlan = useLocal(planReelsStore).some((r) => r.video_id === id);
+  const profile = useProfile();
   const reasons = d.reasons ?? [];
   const beats = d.beats?.beats ?? [];
-  const tryThis = d.try_this ?? [];
   const made = d.how_it_was_made;
   const k = d as ReelDetail & KindInfo;
   const ref = { video_id: id, handle: d.handle, thumbnail_url: d.thumbnail_url, reach_x: d.reach_x, link: d.link, mine: d.mine, counts: d.counts };
+  const verdict = breakoutLabel(d.reach_x);
 
-  const tiles: { Icon: LucideIcon; label: string; value: string; tone: string }[] = [
-    { Icon: MapPin, label: "Setting", value: humanise(made?.setting), tone: "bg-primary-soft text-primary-strong" },
-    { Icon: Sun, label: "Light", value: humanise(made?.lighting), tone: "bg-rising-soft text-rising-strong" },
-    { Icon: Music, label: "Sound", value: made?.backing === "none" ? "Voice only" : humanise(made?.backing), tone: "bg-pink-soft text-pink-strong" },
-    { Icon: Guitar, label: "Instrument", value: made?.instrument === "none" ? "No instrument" : humanise(made?.instrument), tone: "bg-opportunity-soft text-opportunity-strong" },
-    { Icon: Type, label: "Text style", value: humanise(made?.text_style), tone: "bg-secondary text-foreground" },
-    { Icon: Clock, label: "Length", value: fmtDuration(d.duration_sec), tone: "bg-primary-soft text-primary-strong" },
+  const visualReasons = reasons.filter((r) => reasonGroup(r.field) === "visual");
+  const audioReasons = reasons.filter((r) => reasonGroup(r.field) === "audio");
+  const mood = reasons.find((r) => r.field === "emotional_angle");
+
+  const songChips = [
+    profile?.genre ? humanise(profile.genre) : null,
+    made?.instrument && made.instrument !== "none" ? humanise(made.instrument) : null,
+    made?.backing === "none" ? "Voice only" : made?.backing ? humanise(made.backing) : null,
+    d.duration_sec != null ? fmtDuration(d.duration_sec) : null,
+  ].filter((c): c is string => Boolean(c));
+
+  const visualFacts: Fact[] = [
+    { Icon: MapPin, label: "Background", value: humanise(made?.setting) },
+    { Icon: Sun, label: "Light", value: humanise(made?.lighting) },
+    { Icon: Type, label: "Text style", value: humanise(made?.text_style) },
+    { Icon: Clock, label: "Reel length", value: fmtDuration(d.duration_sec) },
   ];
-
-  const togglePlan = () => {
-    planReelsStore.update((list) =>
-      inPlan
-        ? list.filter((r) => r.video_id !== id)
-        : [{ video_id: id, handle: d.handle, thumbnail_url: d.thumbnail_url, reach_x: d.reach_x, ...(tryThis[0] ? { tip: tryThis[0] } : {}) }, ...list],
-    );
-    toast(inPlan ? "Removed from your plan" : "Added to your plan");
-  };
+  const audioFacts: Fact[] = [
+    { Icon: Music, label: "Sound", value: made?.backing === "none" ? "Voice only" : humanise(made?.backing) },
+    { Icon: Guitar, label: "Instrument", value: made?.instrument === "none" ? "No instrument" : humanise(made?.instrument) },
+  ];
 
   return (
     <>
       <div className="relative mx-auto aspect-[9/16] h-[52vh] max-h-[460px] overflow-hidden rounded-2xl bg-secondary">
         <Cover src={d.thumbnail_url} alt={`Cover of the Reel by @${d.handle}`} eager />
-        {isBreakout(d.reach_x) && (
-          <span className="absolute left-2.5 top-2.5 rounded-full bg-opportunity-strong px-2.5 py-1 text-[11px] font-extrabold tracking-wider text-primary-foreground">
-            BREAKOUT
+        {verdict && (
+          <span
+            className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-primary-foreground ${isBreakout(d.reach_x) ? "bg-opportunity-strong" : "bg-scrim"}`}
+          >
+            {verdict}
           </span>
         )}
         <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-3 pb-3 pt-14 text-primary-foreground">
           <h1 className="truncate text-[15px] font-bold">@{d.handle}</h1>
-          {d.song && (
-            <p className="truncate text-[12px] font-medium opacity-90">
-              ♪ {d.song}
-              {d.original_artist && ` · ${d.original_artist}`}
-            </p>
-          )}
         </div>
       </div>
       <a href={d.link} target="_blank" rel="noreferrer" className="mx-auto flex min-h-11 w-fit items-center gap-1 text-[13px] font-semibold text-primary-strong">
@@ -214,53 +257,48 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
         </section>
       )}
 
-      {d.one_line && (
-        <section className="rounded-xl border border-border bg-card p-4">
-          <h2 className={H2}>In one line</h2>
-          <p className="mt-1 text-[15px] font-medium leading-snug">{d.one_line}</p>
-        </section>
-      )}
+      <section className="rounded-xl border border-border bg-card p-4" aria-label="Song">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-ig-gradient text-primary-foreground">
+            <Music className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[16px] font-bold leading-snug">{d.song ?? "Song not identified"}</p>
+            {(d.original_artist || mood) && (
+              <p className="truncate text-[13px] text-muted-foreground">
+                {[d.original_artist, mood?.sentence].filter(Boolean).join(" · ")}
+              </p>
+            )}
+          </div>
+        </div>
+        {songChips.length > 0 && (
+          <p className="mt-3 flex flex-wrap gap-1.5">
+            {songChips.map((c) => (
+              <span key={c} className="rounded-full bg-secondary px-2.5 py-1 text-[12px] font-semibold">
+                {c}
+              </span>
+            ))}
+          </p>
+        )}
+      </section>
 
-      {reasons.length > 0 && (
+      {(reasons.length > 0 || made) && (
         <section className="space-y-2.5">
           <h2 className={H2}>{k.kind && k.kind !== "breakout" ? "What it got right" : "Why it worked"}</h2>
-          {reasons.map((r, i) => {
-            const t = TINTS[i % TINTS.length] ?? TINTS[0];
-            return (
-              <article key={r.sentence} className={`rounded-xl p-4 ${t.card}`}>
-                <div className="flex gap-3">
-                  <span className={`grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-extrabold text-primary-foreground ${t.num}`}>{i + 1}</span>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-[15px] font-bold leading-snug">{r.sentence}</h3>
-                    {r.lift != null && (
-                      <div className="mt-2">
-                        <div className="h-2 rounded-full bg-card">
-                          <div className={`h-full rounded-full ${t.bar}`} style={{ width: `${Math.min(100, Math.max(8, (r.lift / 2) * 100))}%` }} />
-                        </div>
-                        <p className="mt-1 text-[12px] font-semibold tabular-nums">Broke out {fmtReach(r.lift)} as often</p>
-                      </div>
-                    )}
-                    {r.reels_with_trait != null && r.creators_with_trait != null && (
-                      <p className="mt-1 text-[12px] tabular-nums text-foreground/80">
-                        Seen in {fmtCount(r.reels_with_trait)} Reels from {fmtCount(r.creators_with_trait)} creators
-                      </p>
-                    )}
-                    <p className="mt-2 flex flex-wrap gap-1.5">
-                      {r.confidence && (
-                        <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-bold">{r.confidence === "strong" ? "Strong" : "Early sign"}</span>
-                      )}
-                      {r.differs_from_creator && <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-semibold">Different from their usual Reels</span>}
-                    </p>
-                    {r.for_you && (
-                      <p className="mt-2 flex items-center gap-1 text-[13px] font-bold text-opportunity-strong">
-                        <Check className="size-4" aria-hidden /> {r.for_you}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          <WhySection
+            title="Visuals, text & length"
+            Icon={Eye}
+            reasons={visualReasons}
+            facts={visualFacts}
+            quote={made?.first_3s_text ? { label: "Text on screen", text: made.first_3s_text } : null}
+          />
+          <WhySection
+            title="Audio & song"
+            Icon={Mic}
+            reasons={audioReasons}
+            facts={audioFacts}
+            quote={made?.voice ? { label: "Voice", text: made.voice } : null}
+          />
         </section>
       )}
 
@@ -268,116 +306,27 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
 
       {beats.length > 0 && (
         <section className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2">
-            <h2 className={H2}>How the Reel plays out</h2>
-            <span className="rounded-full bg-rising-soft px-2 py-0.5 text-[11px] font-bold text-rising-strong">Draft</span>
-          </div>
+          <h2 className={H2}>How the Reel plays out</h2>
           <Timeline beats={beats} duration={d.duration_sec} />
-          <div className="mt-3 space-y-2.5">
+          <ol className="mt-2 space-y-2">
             {beats.map((b) => (
-              <article key={b.beat} className="rounded-lg bg-background p-3">
-                <h3 className="flex items-center gap-2 text-[14px] font-bold">
-                  <span className={`size-2.5 rounded-full ${BEAT_STYLE[b.beat].dot}`} aria-hidden />
-                  {b.label}
-                </h3>
-                {b.what && <p className="mt-1 text-[13px] leading-snug">{b.what}</p>}
-                {b.try && (
-                  <p className="mt-1.5 text-[13px] font-semibold leading-snug text-opportunity-strong">
-                    Try: <span className="font-medium text-foreground">{b.try}</span>
-                  </p>
-                )}
-                {b.vs_niche && <p className="mt-1 text-[12px] text-muted-foreground">{b.vs_niche}</p>}
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {made && (
-        <section className="space-y-2.5">
-          <h2 className={H2}>How it was made</h2>
-          <div className="grid grid-cols-2 gap-2">
-            {tiles.map(({ Icon, label, value, tone }) => (
-              <div key={label} className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-3">
-                <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tone}`}>
-                  <Icon className="size-5" aria-hidden />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-                  <p className="truncate text-[13px] font-bold">{value}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          {made.first_3s_text && (
-            <figure className="rounded-xl border border-border bg-card p-4">
-              <figcaption className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Text on screen</figcaption>
-              <blockquote className="mt-1 text-[16px] font-bold leading-snug">“{made.first_3s_text}”</blockquote>
-            </figure>
-          )}
-          {(made.voice || d.observations?.sound_under_voice) && (
-            <div className="rounded-xl border border-border bg-card p-4 text-[13px] leading-snug">
-              {made.voice && (
+              <li key={b.beat} className="flex gap-2.5 text-[13px] leading-snug">
+                <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${BEAT_STYLE[b.beat].dot}`} aria-hidden />
                 <p>
-                  <span className="font-bold">Voice: </span>
-                  {made.voice}
+                  <span className="font-bold">{BEAT_STYLE[b.beat].name}: </span>
+                  {b.what ?? b.label}
                 </p>
-              )}
-              {d.observations?.sound_under_voice && (
-                <p className="mt-1.5 text-muted-foreground">
-                  <span className="font-bold text-foreground">Under the voice: </span>
-                  {d.observations.sound_under_voice}
-                </p>
-              )}
-            </div>
-          )}
+              </li>
+            ))}
+          </ol>
         </section>
-      )}
-
-      {tryThis.length > 0 && (
-        <section className="rounded-xl bg-ink p-4 text-ink-foreground">
-          <h2 className="text-[15px] font-bold">Try this in your next Reel</h2>
-          <ul className="mt-3 space-y-1">
-            {tryThis.slice(0, 3).map((t, i) => {
-              const on = checks.includes(String(i));
-              return (
-                <li key={t}>
-                  <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5">
-                    <input type="checkbox" className="peer sr-only" checked={on} onChange={() => toggleCheck(`try:${id}`, String(i))} />
-                    <span
-                      className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border-2 text-[12px] font-extrabold peer-focus-visible:ring-2 peer-focus-visible:ring-ring ${on ? "border-opportunity bg-opportunity text-ink" : "border-ink-line text-ink-muted"}`}
-                      aria-hidden
-                    >
-                      {on ? <Check className="size-4" strokeWidth={3} /> : i + 1}
-                    </span>
-                    <span className={`text-[14px] leading-snug ${on ? "text-ink-muted line-through" : ""}`}>{t}</span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {d.trust && (
-        <p className="text-center text-[12px] tabular-nums text-muted-foreground">
-          Compared against {fmtCount(d.trust.niche_reels)} Reels in this niche; {fmtPct(d.trust.niche_breakout_rate)} broke out.
-        </p>
       )}
 
       <BottomDock>
         <div className="rounded-2xl border border-border bg-card p-2 shadow-lg">
           <ReactionRow mine={d.mine} counts={d.counts} onReact={(k) => void react(ref, k)} withSave />
-          <button type="button" onClick={togglePlan} aria-pressed={inPlan} className={`${inPlan ? `${secondaryButton} w-full` : igButton} mt-2 h-11`}>
-            {inPlan ? (
-              <>
-                <Check className="size-4" aria-hidden /> In my plan
-              </>
-            ) : (
-              <>
-                <Plus className="size-4" aria-hidden /> Add to my plan
-              </>
-            )}
+          <button type="button" onClick={() => toast("Shot plans are coming soon")} className={`${igButton} mt-2 h-11`}>
+            <Clapperboard className="size-4" aria-hidden /> Show my shot plan
           </button>
         </div>
       </BottomDock>

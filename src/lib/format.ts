@@ -62,3 +62,29 @@ export function topBasics<T extends { proof: string }>(items: T[], n = 3): T[] {
 
 /** 54% (a value already on a 0–100 scale, e.g. Instagram's skip rate) */
 export const fmtPercent = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? "—" : `${Math.round(n)}%`);
+
+/** Short verdict word for a Reel's badge. */
+export function breakoutLabel(reach: number | null | undefined): "Breakout" | "Not a breakout" | null {
+  if (reach == null || !Number.isFinite(reach)) return null;
+  return isBreakout(reach) ? "Breakout" : "Not a breakout";
+}
+
+/** Reason fields about the sound: voice, song, music, the opening and ending of the audio. */
+const AUDIO_FIELDS = new Set([
+  "hook_type",
+  "loop_ending",
+  "emotional_angle",
+  "backing",
+  "instrument",
+  "era",
+  "voice",
+  "song_fame",
+  "song_source",
+  "part_played",
+  "language",
+  "tempo",
+]);
+
+/** Which half of "Why it worked" a reason belongs to: what you see, or what you hear. */
+export const reasonGroup = (field: string | null | undefined): "visual" | "audio" =>
+  field && AUDIO_FIELDS.has(field) ? "audio" : "visual";

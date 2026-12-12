@@ -1,4 +1,4 @@
-import { fmtReach, isBreakout } from "@/lib/format";
+import { breakoutLabel, fmtReach, isBreakout } from "@/lib/format";
 
 interface Props {
   reach: number | null;
@@ -16,7 +16,7 @@ export function ReachBadge({ reach, tooNew = false, climbing = false, artist = f
     <span className="flex flex-wrap items-center gap-1">
       {reach != null && (
         <span className={`${pill} ${isBreakout(reach) ? "bg-opportunity-strong text-primary-foreground" : "bg-scrim text-primary-foreground"}`}>
-          {fmtReach(reach)}
+          {tooNew ? fmtReach(reach) : `${breakoutLabel(reach)} · ${fmtReach(reach)}`}
         </span>
       )}
       {tooNew && <span className={`${pill} bg-scrim font-semibold text-primary-foreground`}>Too new</span>}

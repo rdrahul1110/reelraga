@@ -80,6 +80,8 @@ export interface FeedResponse {
 }
 
 export interface Reason {
+  /** Tag the reason comes from, e.g. "text_style" or "hook_type". */
+  field?: string | null;
   sentence: string;
   lift: number | null;
   reels_with_trait: number | null;
