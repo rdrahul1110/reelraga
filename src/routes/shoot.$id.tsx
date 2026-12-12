@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Camera, Check, Clapperboard, ListChecks, Music, Plus, Send, Type, type LucideIcon } from "lucide-react";
@@ -9,7 +8,7 @@ import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
 import { reelQuery, type ReelDetail } from "@/lib/api";
 import { shotStepsStore, toggleShotStep, useLocal, useProfile } from "@/lib/local";
-import { buildShootPlan, defaultRole, type CardKey, type Role } from "@/lib/shootPlan";
+import { buildShootPlan, roleForReel, type CardKey } from "@/lib/shootPlan";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/shoot/$id")({
@@ -65,7 +64,7 @@ function AddButton({ on, onClick, label }: { on: boolean; onClick: () => void; l
 
 function Plan({ id, d }: { id: string; d: ReelDetail }) {
   const profile = useProfile();
-  const [role, setRole] = useState<Role>(defaultRole(profile));
+  const role = roleForReel(d);
   const plan = buildShootPlan(d, profile, role);
   const added = useLocal(shotStepsStore);
   const isOn = (key: string) => added.some((s) => s.key === key);
@@ -89,24 +88,11 @@ function Plan({ id, d }: { id: string; d: ReelDetail }) {
         <div className="min-w-0">
           <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">Your version of</p>
           <p className="truncate text-[16px] font-bold">{d.song ?? `@${d.handle}'s Reel`}</p>
-          <p className="truncate text-[13px] text-muted-foreground">@{d.handle}</p>
+          <p className="truncate text-[13px] text-muted-foreground">
+            @{d.handle} · {role === "guitarist" ? "Guitar plan" : "Singing plan"}
+          </p>
         </div>
       </section>
-
-      <div role="radiogroup" aria-label="I am a" className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
-        {(["singer", "guitarist"] as const).map((r) => (
-          <button
-            key={r}
-            type="button"
-            role="radio"
-            aria-checked={role === r}
-            onClick={() => setRole(r)}
-            className={`h-10 rounded-lg text-[14px] font-bold ${role === r ? "bg-card shadow-sm" : "text-muted-foreground"}`}
-          >
-            {r === "singer" ? "I sing" : "I play guitar"}
-          </button>
-        ))}
-      </div>
 
       <p className="text-[13px] leading-snug text-muted-foreground">
         Five short steps, made for your first time. Tap <span className="font-bold text-foreground">Add</span> on anything you want to keep in your shoot plan.

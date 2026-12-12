@@ -32,7 +32,9 @@ export interface ShootPlanData {
   shots: ShotBeat[];
 }
 
-export const defaultRole = (p: Profile | null): Role => (p?.instrument === "guitar" ? "guitarist" : "singer");
+/** Plan version from the Reel's own tags: guitar in the Reel → guitarist plan, otherwise singer. */
+export const roleForReel = (d: Pick<ReelDetail, "how_it_was_made">): Role =>
+  (d.how_it_was_made?.instrument ?? "").includes("guitar") ? "guitarist" : "singer";
 
 const reasonValue = (d: ReelDetail, field: string): string | null => {
   const r = (d.reasons ?? []).find((x) => x.field === field) as { value?: string | null } | undefined;
