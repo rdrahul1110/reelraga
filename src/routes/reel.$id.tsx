@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Clapperboard, Clock, ExternalLink, Eye, Guitar, MapPin, Mic, Music, Sun, Type, type LucideIcon } from "lucide-react";
+import { Check, Clapperboard, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Sun, Type, type LucideIcon } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
@@ -15,6 +15,7 @@ import { reelQuery, type Beat, type Reason, type ReelDetail } from "@/lib/api";
 import { useReact } from "@/lib/feedback";
 import { breakoutLabel, fmtCount, fmtDuration, fmtReach, humanise, isBreakout, reasonGroup } from "@/lib/format";
 import { useProfile } from "@/lib/local";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/reel/$id")({
   head: () => ({
@@ -194,6 +195,7 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
   const k = d as ReelDetail & KindInfo;
   const ref = { video_id: id, handle: d.handle, thumbnail_url: d.thumbnail_url, reach_x: d.reach_x, link: d.link, mine: d.mine, counts: d.counts };
   const verdict = breakoutLabel(d.reach_x);
+  const hashtags = d.hashtags ?? [];
 
   const visualReasons = reasons.filter((r) => reasonGroup(r.field) === "visual");
   const audioReasons = reasons.filter((r) => reasonGroup(r.field) === "audio");
@@ -281,7 +283,7 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
         )}
       </section>
 
-      {(reasons.length > 0 || made) && (
+      {(reasons.length > 0 || made || hashtags.length > 0) && (
         <section className="space-y-2.5">
           <h2 className={H2}>{k.kind && k.kind !== "breakout" ? "What it got right" : "Why it worked"}</h2>
           <WhySection
@@ -298,6 +300,37 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
             facts={audioFacts}
             quote={made?.voice ? { label: "Voice", text: made.voice } : null}
           />
+          {hashtags.length > 0 && (
+            <article className="rounded-xl border border-border bg-card p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-[15px] font-bold">
+                  <span className="grid size-7 place-items-center rounded-lg bg-primary-soft text-primary-strong">
+                    <Hash className="size-4" aria-hidden />
+                  </span>
+                  Hashtags used
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard
+                      ?.writeText(hashtags.map((h) => `#${h}`).join(" "))
+                      .then(() => toast("Hashtags copied"))
+                      .catch(() => toast("Couldn't copy on this phone"));
+                  }}
+                  className="inline-flex h-8 items-center gap-1 rounded-full bg-secondary px-3 text-[12px] font-bold"
+                >
+                  <Copy className="size-3.5" aria-hidden /> Copy all
+                </button>
+              </div>
+              <p className="mt-3 flex flex-wrap gap-1.5">
+                {hashtags.map((h) => (
+                  <span key={h} className="rounded-full bg-primary-soft px-2.5 py-1 text-[12px] font-semibold text-primary-strong">
+                    #{h}
+                  </span>
+                ))}
+              </p>
+            </article>
+          )}
         </section>
       )}
 

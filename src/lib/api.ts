@@ -130,6 +130,8 @@ export interface ReelDetail {
     first_3s_text: string | null;
   } | null;
   trust: { niche_reels: number; niche_breakout_rate: number } | null;
+  /** Hashtags from the Reel's caption, in the order used, without "#". */
+  hashtags?: string[] | null;
   counts: Counts;
   mine: Feedback[];
 }
