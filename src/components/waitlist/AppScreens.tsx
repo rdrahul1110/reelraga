@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Bookmark, Check, Compass, Heart, ListChecks, MessageCircle, Music2, Send, Sparkles, Sun, TrendingUp, Type, Zap } from "lucide-react";
+import { Bookmark, Camera, Check, Clapperboard, Compass, Heart, ListChecks, MessageCircle, Music2, PlayCircle, Plus, Scissors, Send, Sparkles, Sun, ThumbsUp, TrendingUp, Type, Zap } from "lucide-react";
 import { Cover } from "@/components/reel/Cover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { heroQuery, planQuery, reelQuery, wallQuery, type WallReel } from "@/lib/api";
@@ -265,6 +265,144 @@ export function TrackScreen() {
         <div className="flex items-center gap-2 rounded-xl border border-border bg-card p-2.5 text-[10px] font-semibold">
           <Bookmark className="size-4 text-primary-strong" aria-hidden /> 3 Reels in a row this month. Keep going!
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- "Make it" screens (before connecting). Example content, labelled as such; no made-up stats. ----
+
+function ExampleTag() {
+  return <p className="rounded-full bg-secondary px-2.5 py-1 text-center text-[10px] font-bold text-muted-foreground">Example</p>;
+}
+
+/** Shot plan: a beginner's step-by-step plan to remake a Reel that took off. */
+export function ShotPlanScreen() {
+  const wall = useQuery(wallQuery);
+  const r = wall.data?.[0];
+  const shots = [
+    { t: "0–3s", title: "The hook", show: "Start on the chorus, one big text line on screen" },
+    { t: "~12s", title: "The standout moment", show: "Hit the high line with a little more feeling" },
+    { t: "last 3s", title: "The ending", show: "Stop mid-line so it loops back" },
+  ];
+  return (
+    <div className="flex h-full flex-col bg-background">
+      <AppBar title="My shot plan" Icon={Clapperboard} />
+      <div className="space-y-2 overflow-hidden p-3">
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-card p-2">
+          <div className="h-12 w-8 shrink-0 overflow-hidden rounded-md bg-secondary">{r && <Cover src={r.thumbnail_url} alt="" />}</div>
+          <div className="min-w-0">
+            <p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">Your version of</p>
+            <p className="truncate text-[12px] font-extrabold">{r ? `@${r.handle}'s Reel` : "A Reel that took off"}</p>
+          </div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-2.5">
+          <p className="flex items-center gap-1.5 text-[11px] font-extrabold">
+            <Camera className="size-3.5 text-primary-strong" aria-hidden /> 2. Setup · ~10 min
+          </p>
+          {["Face the window, switch off the tube light", "Phone at eye level, propped on books"].map((x) => (
+            <div key={x} className="mt-1.5 flex items-start justify-between gap-2 text-[10px] leading-snug">
+              <span>{x}</span>
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-secondary px-1.5 py-0.5 text-[9px] font-bold">
+                <Plus className="size-2.5" aria-hidden /> Add
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="rounded-xl border border-border bg-card p-2.5">
+          <p className="flex items-center gap-1.5 text-[11px] font-extrabold">
+            <Clapperboard className="size-3.5 text-primary-strong" aria-hidden /> 3. Second by second
+          </p>
+          {shots.map((s) => (
+            <div key={s.t} className="mt-1.5 rounded-lg bg-background p-1.5 text-[10px] leading-snug">
+              <span className="mr-1 rounded bg-ink px-1 py-0.5 text-[9px] font-bold text-ink-foreground">{s.t}</span>
+              <span className="font-bold">{s.title}:</span> {s.show}
+            </div>
+          ))}
+        </div>
+        <ExampleTag />
+      </div>
+    </div>
+  );
+}
+
+/** Editing kit: exact steps in the app you use, with a tutorial that starts at the right second. */
+export function EditKitScreen() {
+  return (
+    <div className="flex h-full flex-col bg-background">
+      <AppBar title="Edit it in Edits" Icon={Scissors} />
+      <div className="space-y-2 overflow-hidden p-3">
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1 text-center text-[10px] font-bold">
+          <span className="rounded-md py-1 text-muted-foreground">Instagram</span>
+          <span className="rounded-md bg-card py-1 shadow-sm">Edits</span>
+        </div>
+        {[
+          { n: 1, title: "Trim the start", body: "Cut everything before the first note", video: "9s clip" },
+          { n: 2, title: "Lyrics on screen", body: "Captions → auto captions → Hindi, then fix the words", video: "23s clip" },
+        ].map((s) => (
+          <div key={s.n} className="rounded-xl border border-border bg-card p-2.5">
+            <p className="text-[11px] font-extrabold">
+              {s.n}. {s.title}
+            </p>
+            <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">{s.body}</p>
+            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-ink px-2 py-1 text-[9.5px] font-bold text-ink-foreground">
+              <PlayCircle className="size-3" aria-hidden /> Watch how · {s.video} · Hindi
+            </span>
+            {s.n === 1 && (
+              <p className="mt-1.5 flex items-center gap-1 text-[9px] text-muted-foreground">
+                Was this video useful?
+                <span className="grid size-4 place-items-center rounded-full border border-primary bg-primary-soft text-primary-strong">
+                  <ThumbsUp className="size-2.5" aria-hidden />
+                </span>
+              </p>
+            )}
+          </div>
+        ))}
+        <div className="rounded-xl border border-border bg-card p-2.5">
+          <p className="text-[11px] font-extrabold">3. Clean up your sound</p>
+          <p className="mt-0.5 text-[10px] leading-snug text-muted-foreground">Enhance cuts noise and evens out the volume</p>
+        </div>
+        <ExampleTag />
+      </div>
+    </div>
+  );
+}
+
+/** Master plan: everything saved from different Reels, merged into one checklist. */
+export function MasterPlanScreen() {
+  const stages = [
+    { title: "Prepare", items: [{ t: "Start on the chorus", from: "From 3 of your saved Reels", done: true }] },
+    { title: "Set up", items: [{ t: "One warm lamp beside you", from: "From 2 of your saved Reels", done: true }, { t: "Quiet room, phone close", from: "Suggested", done: false }] },
+    { title: "Shoot", items: [{ t: "0–3s: one big text line", from: "From a Reel you saved", done: false }] },
+  ];
+  return (
+    <div className="flex h-full flex-col bg-background">
+      <AppBar title="My plan" Icon={ListChecks} />
+      <div className="space-y-2 overflow-hidden p-3">
+        <div className="rounded-xl bg-ink p-3 text-ink-foreground">
+          <p className="text-[9px] font-bold uppercase tracking-wide text-ink-muted">Your next Reel</p>
+          <p className="text-[15px] font-extrabold leading-tight">One plan from every Reel you saved</p>
+          <p className="mt-1.5 rounded-md bg-rising-strong px-2 py-1 text-[9.5px] font-bold text-primary-foreground">1 choice to make: warm lamp or daylight?</p>
+        </div>
+        {stages.map((s, i) => (
+          <div key={s.title} className="rounded-xl border border-border bg-card p-2.5">
+            <p className="text-[11px] font-extrabold">
+              {i + 1}. {s.title}
+            </p>
+            {s.items.map((x) => (
+              <div key={x.t} className="mt-1.5 flex items-start gap-1.5 text-[10px] leading-snug">
+                <span className={`mt-0.5 grid size-3.5 shrink-0 place-items-center rounded border ${x.done ? "border-opportunity-strong bg-opportunity-strong" : "border-border"}`}>
+                  {x.done && <Check className="size-2.5 text-primary-foreground" strokeWidth={3} aria-hidden />}
+                </span>
+                <span>
+                  <span className={x.done ? "text-muted-foreground line-through" : ""}>{x.t}</span>
+                  <span className="block text-[8.5px] font-semibold text-muted-foreground">{x.from}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+        <ExampleTag />
       </div>
     </div>
   );

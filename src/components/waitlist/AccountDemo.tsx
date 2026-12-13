@@ -4,19 +4,15 @@ import {
   ArrowRight,
   ArrowUpRight,
   Ban,
-  Bookmark,
   Check,
   Clock3,
-  Dna,
   GitCompareArrows,
   Loader2,
   Lock,
   LockOpen,
-  Send,
   ShieldCheck,
   Sparkles,
   Target,
-  TrendingUp,
   Users,
   Zap,
 } from "lucide-react";
@@ -39,8 +35,6 @@ const SCENES: { caption: string; Screen: (p: { reels: WallReel[] }) => ReactNode
   { caption: "Get a step-by-step plan for your next Reel.", Screen: PlanScreen },
   { caption: "See what creators like you do that you don't.", Screen: PlaybookScreen },
   { caption: "Your Reel vs its twin that blew up.", Screen: TwinScreen },
-  { caption: "Share your Reel DNA.", Screen: DnaScreen },
-  { caption: "72 hours later: did it work?", Screen: TrendsScreen },
 ];
 
 const FEATURES: { label: string; body: string; Icon: typeof Check }[] = [
@@ -49,9 +43,7 @@ const FEATURES: { label: string; body: string; Icon: typeof Check }[] = [
   { label: "Your next-Reel plan", body: "5 clear steps from your own winners, with a target to beat", Icon: Target },
   { label: "Creators like you vs you", body: "What breakout Reels do that yours don't, and what to stop doing", Icon: Users },
   { label: "Twin Reels", body: "Your quieter Reel next to a near-identical one that blew up, and what was different", Icon: GitCompareArrows },
-  { label: "Your Reel DNA card", body: "Your winning formula as a Story you can share", Icon: Dna },
   { label: "Watch time, shares and saves", body: "The numbers only you can see, for every Reel", Icon: Clock3 },
-  { label: "72-hour check-up", body: "After you post, see if the fix worked", Icon: ShieldCheck },
 ];
 
 export function AccountDemo() {
@@ -259,57 +251,6 @@ function HookScreen({ reels }: { reels: WallReel[] }) {
   );
 }
 
-function TrendsScreen() {
-  const tiles = [
-    { label: "Watch time", Icon: Clock3 },
-    { label: "Shares", Icon: Send },
-    { label: "Saves", Icon: Bookmark },
-  ];
-  return (
-    <div className="flex h-full flex-col bg-background">
-      <Bar title="Your progress" right={<ExamplePill />} />
-      <div className="space-y-3 p-3">
-        <div className="grid grid-cols-3 gap-1.5">
-          {tiles.map(({ label, Icon }, i) => (
-            <div key={label} className="animate-rise rounded-xl border border-border bg-card p-2 text-center" style={{ animationDelay: `${i * 120}ms` }}>
-              <Icon className="mx-auto size-4 text-pink-strong" />
-              <p className="mt-1 text-[10px] font-bold">{label}</p>
-              <p className="mt-0.5 flex items-center justify-center gap-0.5 text-[10px] font-extrabold text-opportunity-strong">
-                <TrendingUp className="size-3" /> Up
-              </p>
-            </div>
-          ))}
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-3">
-          <p className="text-[12px] font-extrabold">Your hook, last 8 weeks</p>
-          <svg viewBox="0 0 240 110" className="mt-2 w-full" role="presentation">
-            <path d="M0 100H240M0 66H240M0 33H240" stroke="var(--border)" strokeWidth="1" fill="none" />
-            <path
-              d="M4 86 L36 80 L68 84 L100 64 L132 58 L164 46 L196 38 L236 22"
-              pathLength={1}
-              strokeDasharray="1"
-              className="animate-[draw_1.6s_ease-out_both]"
-              fill="none"
-              stroke="var(--ig-pink)"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <circle cx="236" cy="22" r="5" fill="var(--ig-pink)" className="animate-[pop_0.4s_ease-out_1.5s_both]" />
-          </svg>
-          <p className="mt-1 text-[10px] text-muted-foreground">Fewer people swiping away, week after week</p>
-        </div>
-        <div className="animate-rise rounded-2xl bg-ink p-3 text-ink-foreground" style={{ animationDelay: "1.2s" }}>
-          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-            <Sparkles className="size-3" /> 72-hour check-up
-          </p>
-          <p className="mt-1 text-[12px] font-semibold leading-snug">Your new Reel kept people watching longer than any of your last 10.</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function BestReelScreen({ reels }: { reels: WallReel[] }) {
   const r = reels[0];
   return (
@@ -427,31 +368,6 @@ function TwinScreen({ reels }: { reels: WallReel[] }) {
             <b>{t}</b>
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-function DnaScreen() {
-  const traits = ["Famous classics, on the chorus", "Opens with a playful line", "Shot in daylight"];
-  return (
-    <div className="flex h-full flex-col bg-background">
-      <Bar title="Your Reel DNA" right={<ExamplePill />} />
-      <div className="flex flex-1 items-center justify-center p-4">
-        <div className="w-[78%] animate-pop rounded-2xl bg-ig-gradient p-4 text-primary-foreground shadow-ig" style={{ aspectRatio: "9 / 16" }}>
-          <p className="text-[9px] font-bold opacity-90">@yourpage</p>
-          <p className="text-[18px] font-extrabold leading-tight">My Reel DNA</p>
-          <div className="mt-3 space-y-1.5">
-            {traits.map((t, i) => (
-              <p key={t} className="flex animate-rise items-center gap-1.5 rounded-lg bg-white/15 px-2 py-1.5 text-[10px] font-bold" style={{ animationDelay: `${300 + i * 250}ms` }}>
-                <Check className="size-3 shrink-0" /> {t}
-              </p>
-            ))}
-          </div>
-          <p className="mt-4 flex items-center gap-1 text-[9px] font-bold opacity-90">
-            <Send className="size-3" /> Share to your Story
-          </p>
-        </div>
       </div>
     </div>
   );

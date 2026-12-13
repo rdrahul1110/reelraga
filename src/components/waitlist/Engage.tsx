@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BarChart3, Compass, Lightbulb, ListChecks, Trophy } from "lucide-react";
+import { ArrowRight, Clapperboard, Compass, Lightbulb, ListChecks, Scissors, Trophy } from "lucide-react";
 import { useCountUp } from "@/hooks/use-count-up";
 import { homeStatsQuery, wallQuery } from "@/lib/api";
 import { fmtCount } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
-import { FeedScreen, LiveCover, Phone, PlanScreen, ReelScreen, TrackScreen } from "./AppScreens";
+import { EditKitScreen, FeedScreen, LiveCover, MasterPlanScreen, Phone, ReelScreen, ShotPlanScreen } from "./AppScreens";
 
 /** Fades a block in the first time it scrolls into view. */
 export function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
@@ -233,35 +233,44 @@ const SHOWCASE = [
     tab: "Find",
     title: "Find Reels like yours that took off",
     body: "Every day we track new Reels and pick out the ones that did far better than usual, from creators your size, with your kind of setup.",
-    points: ["Creators with a following like yours", "Phone-shot, at home, no studio", "Tap any Reel to see why it worked"],
+    points: ["Creators with a following like yours", "A Breakout badge on every Reel that took off", "Phone-shot, at home, no studio"],
     Screen: FeedScreen,
   },
   {
     key: "understand",
     Icon: Lightbulb,
-    tab: "Understand",
+    tab: "Why it worked",
     title: "See exactly why they worked",
-    body: "We take each Reel apart in plain words: what happened in the first second, the words on screen, the light, the song choice.",
-    points: ["What they did in the first second", "Words and emojis they put on screen", "How many other Reels did the same"],
+    body: "We take each Reel apart in plain words, split into what you see and what you hear.",
+    points: ["Visuals: background, light, text on screen, length", "Audio: the song, the opening, the ending", "The hashtags they used, ready to copy"],
     Screen: ReelScreen,
   },
   {
-    key: "plan",
-    Icon: ListChecks,
-    tab: "Plan",
-    title: "Get a simple plan for your next Reel",
-    body: "A short checklist built from what worked for creators like you, with real examples you can watch.",
-    points: ["Your views goal", "Openings that worked, with examples", "The basics: song part, light, words on screen"],
-    Screen: PlanScreen,
+    key: "shoot",
+    Icon: Clapperboard,
+    tab: "Shot plan",
+    title: "Get a shot plan made for beginners",
+    body: "Tap any Reel that took off and get a step-by-step plan to make your own version, with a singing or guitar version picked for you.",
+    points: ["Song, setup and light, with the why", "What to show, second by second", "Add any step to your plan with one tap"],
+    Screen: ShotPlanScreen,
   },
   {
-    key: "track",
-    Icon: BarChart3,
-    tab: "Track",
-    title: "See if it worked, and get better each time",
-    body: "Check how your Reel did against your own normal, and get one clear thing to try next time.",
-    points: ["Your Reel vs your usual", "What to keep, what to change", "Streaks that keep you posting"],
-    Screen: TrackScreen,
+    key: "edit",
+    Icon: Scissors,
+    tab: "Edit it",
+    title: "Edit it, step by step",
+    body: "Pick the app you edit in, Instagram or Edits, and get the exact steps for this Reel: trimming, text, lyrics, sound and cover.",
+    points: ["Steps for the app you already use", "A short tutorial video that starts at the right second", "Tell us if a video helped, so we keep the best ones"],
+    Screen: EditKitScreen,
+  },
+  {
+    key: "master",
+    Icon: ListChecks,
+    tab: "My plan",
+    title: "One plan for your next Reel",
+    body: "Everything you saved from different Reels comes together as one checklist, in the order you'll actually shoot it.",
+    points: ["Duplicates merged, clashes shown as a simple choice", "Prepare, set up, shoot, edit, post", "Tick things off as you film"],
+    Screen: MasterPlanScreen,
   },
 ] as const;
 

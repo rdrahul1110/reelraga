@@ -22,13 +22,15 @@ export interface JoinInput {
   instagram?: string;
 }
 
-/** Creator categories offered at sign-up. Music first: it's where we start. */
+/** Creator categories offered at sign-up. Music, fashion and GRWM first: where we start. */
 export const CREATOR_CATEGORIES = [
-  "Music / singing",
+  "Singing",
+  "Guitar / instrument",
+  "Fashion / outfits",
+  "Beauty / GRWM",
   "Dance",
   "Fitness",
   "Food",
-  "Fashion / beauty",
   "Comedy",
   "Travel",
   "Lifestyle / vlogs",

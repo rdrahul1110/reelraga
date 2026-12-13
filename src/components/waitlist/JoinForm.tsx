@@ -164,7 +164,7 @@ const QUESTIONS: { key: keyof Answers; q: string; options: string[] }[] = [
   {
     key: "struggle",
     q: "What's your biggest struggle right now?",
-    options: ["Not sure what to post", "Low views", "Don't know why some posts work", "No time to plan", "Making it look good on a phone"],
+    options: ["Not sure what to post", "Low views", "Don't know why some posts work", "Editing my Reels", "No time to plan", "Making it look good on a phone"],
   },
 ];
 

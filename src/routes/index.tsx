@@ -45,6 +45,16 @@ function Accent({ children }: { children: ReactNode }) {
   return <span className="font-display text-[1.12em] font-normal italic text-ig-gradient">{children}</span>;
 }
 
+/** "Part 1 / Part 2" label that separates what's free from what needs Instagram connected. */
+function PartLabel({ n, text }: { n: number; text: string }) {
+  return (
+    <p className="inline-flex items-center gap-2 rounded-full border border-border bg-background py-1 pl-1 pr-3 text-[12px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+      <span className="grid size-6 place-items-center rounded-full bg-ig-gradient text-[12px] text-primary-foreground">{n}</span>
+      Part {n} · {text}
+    </p>
+  );
+}
+
 function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{children}</p>;
 }
@@ -70,9 +80,9 @@ function Nav() {
         </a>
         <nav aria-label="Page sections" className="hidden items-center gap-7 md:flex">
           {[
-            ["#audit", "Your free audit"],
+            ["#free", "Free to use"],
+            ["#audit", "After you connect"],
             ["#how", "How it works"],
-            ["#features", "See the app"],
             ["#perks", "Early perks"],
             ["#faq", "FAQ"],
           ].map(([h, l]) => (
@@ -109,10 +119,11 @@ function Hero() {
           </h1>
           <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-muted-foreground sm:text-[19px]">
             Riyaz.ai studies your Reels next to Reels by creators your size that took off. Then it tells you what's working, what isn't, and
-            exactly what to post next.
+            exactly what to post next, with a step-by-step plan to shoot and edit it.
           </p>
-          <a href="#audit" className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-bold text-pink-strong underline-offset-4 hover:underline">
-            See what your audit will look like ↓
+          <p className="mt-3 text-[14px] font-semibold">For singers, guitarists, and fashion &amp; GRWM creators.</p>
+          <a href="#free" className="mt-2 inline-flex items-center gap-1.5 text-[14px] font-bold text-pink-strong underline-offset-4 hover:underline">
+            See what you get ↓
           </a>
           <div id="join" className="mt-8 scroll-mt-24">
             <JoinForm />
@@ -134,7 +145,7 @@ function Hero() {
 const PAINS = [
   { Icon: HelpCircle, title: "Not sure what to post", body: "Which song, which trend, which idea? You end up guessing every time." },
   { Icon: Search, title: "No idea why some Reels work", body: "You see someone's Reel blow up, but nobody tells you what they did differently." },
-  { Icon: Camera, title: "Just you and a phone", body: "No studio, no team. You need advice that works for how you actually shoot." },
+  { Icon: Camera, title: "Shot it, but stuck on editing", body: "Lyrics, text, trimming, sound… you don't know which buttons to press, on just a phone." },
 ];
 
 function Pains() {
@@ -163,14 +174,17 @@ function Pains() {
 
 function Features() {
   return (
-    <section id="features" className="scroll-mt-16 bg-card py-20">
+    <section id="free" className="scroll-mt-16 bg-card py-20">
       <div className={wrap}>
         <Reveal>
-          <Eyebrow>What you'll get</Eyebrow>
-          <h2 className="mt-2 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[44px]">
-            See it in <Accent>action</Accent>.
+          <PartLabel n={1} text="Free to use, no login needed" />
+          <h2 className="mt-3 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[44px]">
+            Find it. Plan it. <Accent>Make</Accent> it.
           </h2>
-          <p className="mt-3 max-w-2xl text-[16px] text-muted-foreground">These are real screens with real Reels we studied. Tap a tab, or just watch.</p>
+          <p className="mt-3 max-w-2xl text-[16px] text-muted-foreground">
+            Browse Reels from creators your size that took off, see why they worked, and get a beginner's plan to shoot and edit your own version.
+            Real screens with real Reels we studied. Tap a tab, or just watch.
+          </p>
         </Reveal>
         <Reveal className="mt-8" delay={100}>
           <Showcase />
@@ -182,11 +196,11 @@ function Features() {
 
 function AuditSection() {
   return (
-    <section id="audit" className="scroll-mt-16 bg-card py-20">
+    <section id="audit" className="scroll-mt-16 py-20">
       <div className={wrap}>
         <Reveal className="max-w-3xl">
-          <Eyebrow>Your free account audit</Eyebrow>
-          <h2 className="mt-2 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[44px]">
+          <PartLabel n={2} text="Connect your Instagram for a free audit" />
+          <h2 className="mt-3 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[44px]">
             Your Reels, finally <Accent>explained</Accent>.
           </h2>
           <p className="mt-3 text-[16px] text-muted-foreground sm:text-[17px]">
@@ -222,9 +236,9 @@ function QuizSection() {
 }
 
 const STEPS = [
-  { title: "Connect Instagram", body: "Through Instagram's official login. Read-only: we never see your password and can't post." },
-  { title: "Get your account audit", body: "Why your best Reel worked, where viewers swipe away, and what creators like you do that you don't." },
-  { title: "Shoot with a plan, then check in", body: "A simple plan for your next Reel. 72 hours after you post, we tell you how it did and why." },
+  { title: "Find a Reel that took off", body: "Browse breakout Reels from creators your size and see why they worked. No login needed." },
+  { title: "Get your shot plan and edit guide", body: "A beginner's plan to shoot your version, plus the exact editing steps in Instagram or Edits, with short tutorials." },
+  { title: "Connect Instagram for your audit", body: "Through Instagram's official login, read-only. See why your own Reels work or don't, and what to change next." },
 ];
 
 function How() {
@@ -256,7 +270,9 @@ const FOR_YOU = [
   "You post Reels on Instagram",
   "You shoot on your phone",
   "You have under 50K followers",
-  "You sing, play or make music",
+  "You sing 🎤",
+  "You play guitar 🎸",
+  "You make fashion or GRWM Reels 👗",
   "You want more people to see your work",
   "You post in Hindi, Urdu, Punjabi or English",
 ];
@@ -274,8 +290,8 @@ function ForYou() {
           ))}
         </div>
         <p className="mx-auto mt-8 max-w-xl text-[15px] text-muted-foreground">
-          We're starting with singers and musicians. Dancers, comedians, food, fashion and fitness creators are next. Tell us what you create
-          when you join.
+          We're starting with singers and guitarists, with fashion and GRWM creators joining early access soon. Dancers, comedy, food and
+          fitness are next. Tell us what you create when you join.
         </p>
       </div>
     </section>
@@ -364,7 +380,8 @@ const FAQS = [
   { q: "What do I need to connect?", a: "A Creator or Business Instagram account linked to a Facebook Page. It takes about 2 minutes, and we'll walk you through it." },
   { q: "Can you post or message from my account?", a: "No. Connecting is read-only: we can see your Reel stats, nothing else. You can disconnect any time and we'll delete your data." },
   { q: "Can other people see my audit?", a: "No. Your audit is only for you." },
-  { q: "Who is it for?", a: "Creators who post Reels, starting with singers and musicians. Other kinds of creators are coming next." },
+  { q: "Who is it for?", a: "Creators who post Reels, starting with singers and guitarists. Fashion and GRWM creators are joining early access soon, and other kinds of creators come next." },
+  { q: "Do I have to connect Instagram?", a: "No. Finding Reels that took off, seeing why they worked, and getting a shot plan and editing guide are free without logging in. Connecting Instagram adds your personal audit of your own Reels." },
   { q: "Will you spam me on WhatsApp?", a: "No. We'll message you when it's your turn, and with important updates only. You can ask us to stop any time." },
   { q: "Can it guarantee my Reel goes viral?", a: "No tool can promise that. We show you what has worked for creators like you, so every Reel you post is a better bet." },
 ];
@@ -442,9 +459,9 @@ function Waitlist() {
         <Hero />
         <StudiedStrip />
         <Pains />
+        <Features />
         <AuditSection />
         <QuizSection />
-        <Features />
         <How />
         <ForYou />
         <Testers />
