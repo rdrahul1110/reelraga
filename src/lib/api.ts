@@ -307,12 +307,24 @@ export interface Tutorial {
   start_sec: number;
   end_sec: number | null;
   duration_sec: number | null;
+  /** This viewer's vote: 1 helpful, -1 not helpful, null none. */
+  my_vote: 1 | -1 | null;
 }
 
 export const tutorialsQuery = (app: string | null) =>
   queryOptions({
     queryKey: ["tutorials", app],
-    queryFn: () => rpc<Record<string, Tutorial>>("get_tutorials", { p_app: app, p_lang: "hi" }),
+    queryFn: () => rpc<Record<string, Tutorial>>("get_tutorials", { p_app: app, p_lang: "hi", p_session_id: getSessionId() }),
     enabled: Boolean(app),
     staleTime: 60 * 60 * 1000,
+  });
+
+/** Saves a helpful / not helpful vote on a tutorial (0 removes the vote). */
+export const rateTutorial = (app: string, step: string, videoId: string, vote: 1 | -1 | 0) =>
+  rpc<{ up: number; down: number; mine: number }>("rate_tutorial", {
+    p_app: app,
+    p_step_id: step,
+    p_video_id: videoId,
+    p_session_id: getSessionId(),
+    p_vote: vote,
   });

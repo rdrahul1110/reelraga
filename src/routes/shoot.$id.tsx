@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Camera, Check, Clapperboard, Info, PlayCircle, ListChecks, Music, Plus, Scissors, Send, Type, type LucideIcon } from "lucide-react";
+import { Camera, Check, Clapperboard, Info, PlayCircle, ThumbsDown, ThumbsUp, ListChecks, Music, Plus, Scissors, Send, Type, type LucideIcon } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
-import { reelQuery, tutorialsQuery, type ReelDetail, type Tutorial } from "@/lib/api";
+import { rateTutorial, reelQuery, tutorialsQuery, type ReelDetail, type Tutorial } from "@/lib/api";
 import { editAppStore, shotStepsStore, toggleShotStep, useLocal, useProfile } from "@/lib/local";
 import { buildEditKit, EDIT_APPS } from "@/lib/editKit";
 import { buildShootPlan, roleForReel, type CardKey } from "@/lib/shootPlan";
@@ -272,7 +272,7 @@ function EditCard({
                   {s.how}
                 </p>
                 {s.why && <p className="mt-1 text-[12px] leading-snug text-muted-foreground">Why: {s.why}</p>}
-                {tutorials[s.id] && <WatchHow t={tutorials[s.id]} title={s.title} />}
+                {tutorials[s.id] && app && <WatchHow t={tutorials[s.id]} title={s.title} app={app} step={s.id} />}
                 {s.note && (
                   <p className="mt-1.5 flex gap-1.5 rounded-md bg-rising-soft px-2 py-1.5 text-[12px] leading-snug text-rising-strong">
                     <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {s.note}
@@ -291,7 +291,7 @@ function EditCard({
 const fmtSec = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
 
 /** Plays the checked tutorial in place, starting at the second where this step is shown. */
-function WatchHow({ t, title }: { t: Tutorial; title: string }) {
+function WatchHow({ t, title, app, step }: { t: Tutorial; title: string; app: string; step: string }) {
   const [open, setOpen] = useState(false);
   const part = t.end_sec && t.end_sec > t.start_sec ? t.end_sec - t.start_sec : null;
   const params = new URLSearchParams({ start: String(t.start_sec), rel: "0", playsinline: "1", autoplay: "1" });
@@ -330,6 +330,42 @@ function WatchHow({ t, title }: { t: Tutorial; title: string }) {
           </a>
         </div>
       )}
+      <TutorialVote t={t} app={app} step={step} />
+    </div>
+  );
+}
+
+/** 👍 / 👎 under a tutorial. One vote per viewer; tapping the same thumb again removes it. */
+function TutorialVote({ t, app, step }: { t: Tutorial; app: string; step: string }) {
+  const [vote, setVote] = useState<1 | -1 | null>(t.my_vote ?? null);
+  const [busy, setBusy] = useState(false);
+  const cast = async (v: 1 | -1) => {
+    const next = vote === v ? null : v;
+    const prev = vote;
+    setVote(next);
+    setBusy(true);
+    try {
+      await rateTutorial(app, step, t.video_id, next ?? 0);
+      if (next === 1) toast("Thanks! Glad it helped");
+      if (next === -1) toast("Thanks, we'll find a better video");
+    } catch {
+      setVote(prev);
+      toast("Couldn't save your feedback. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const btn = (on: boolean) =>
+    `grid size-8 place-items-center rounded-full border transition-colors disabled:opacity-50 ${on ? "border-primary bg-primary-soft text-primary-strong" : "border-border text-muted-foreground"}`;
+  return (
+    <div className="mt-1.5 flex items-center gap-2">
+      <span className="text-[11.5px] text-muted-foreground">Was this video useful?</span>
+      <button type="button" disabled={busy} onClick={() => void cast(1)} aria-pressed={vote === 1} aria-label="Useful" className={btn(vote === 1)}>
+        <ThumbsUp className="size-3.5" aria-hidden />
+      </button>
+      <button type="button" disabled={busy} onClick={() => void cast(-1)} aria-pressed={vote === -1} aria-label="Not useful" className={btn(vote === -1)}>
+        <ThumbsDown className="size-3.5" aria-hidden />
+      </button>
     </div>
   );
 }
