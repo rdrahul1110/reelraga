@@ -1,13 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Camera, Check, Clapperboard, ListChecks, Music, Plus, Send, Type, type LucideIcon } from "lucide-react";
+import { Camera, Check, Clapperboard, Info, ListChecks, Music, Plus, Scissors, Send, Type, type LucideIcon } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
 import { reelQuery, type ReelDetail } from "@/lib/api";
-import { shotStepsStore, toggleShotStep, useLocal, useProfile } from "@/lib/local";
+import { editAppStore, shotStepsStore, toggleShotStep, useLocal, useProfile } from "@/lib/local";
+import { buildEditKit, EDIT_APPS } from "@/lib/editKit";
 import { buildShootPlan, roleForReel, type CardKey } from "@/lib/shootPlan";
 import { toast } from "sonner";
 
@@ -65,6 +66,7 @@ function AddButton({ on, onClick, label }: { on: boolean; onClick: () => void; l
 function Plan({ id, d }: { id: string; d: ReelDetail }) {
   const profile = useProfile();
   const role = roleForReel(d);
+  const editApp = useLocal(editAppStore);
   const plan = buildShootPlan(d, profile, role);
   const added = useLocal(shotStepsStore);
   const isOn = (key: string) => added.some((s) => s.key === key);
@@ -95,7 +97,7 @@ function Plan({ id, d }: { id: string; d: ReelDetail }) {
       </section>
 
       <p className="text-[13px] leading-snug text-muted-foreground">
-        Five short steps, made for your first time. Tap <span className="font-bold text-foreground">Add</span> on anything you want to keep in your shoot plan.
+        Six short steps, made for your first time. Tap <span className="font-bold text-foreground">Add</span> on anything you want to keep in your shoot plan.
       </p>
 
       {plan.cards.map((c, i) => {
@@ -155,6 +157,8 @@ function Plan({ id, d }: { id: string; d: ReelDetail }) {
         );
       })}
 
+      <EditCard id={id} d={d} isOn={isOn} toggle={toggle} />
+
       <BottomDock>
         <div className="rounded-2xl border border-border bg-card p-3 shadow-lg">
           <p className="flex items-center gap-2 text-[13px] font-semibold">
@@ -168,6 +172,7 @@ function Plan({ id, d }: { id: string; d: ReelDetail }) {
               const all = [
                 ...plan.cards.flatMap((c) => c.steps.map((s) => ({ card: c.key, id: s.id, text: s.text }))),
                 ...plan.shots.map((s) => ({ card: "shots", id: s.id, text: `${s.time} · ${s.title}: ${s.show}` })),
+                ...(editApp ? buildEditKit(d, editApp).map((k) => ({ card: "edit", id: k.id, text: kitText(k.title, k.text, editApp) })) : []),
               ];
               all.filter((s) => !isOn(`${id}:${s.card}:${s.id}`)).forEach((s) => toggle(s.card, s.id, s.text));
               toast("Whole plan added to your shoot plan");
@@ -178,5 +183,104 @@ function Plan({ id, d }: { id: string; d: ReelDetail }) {
         </div>
       </BottomDock>
     </>
+  );
+}
+
+const kitText = (title: string, text: string, app: string) => `${title} (${app === "edits" ? "Edits" : "Instagram"}): ${text}`;
+
+function EditCard({
+  id,
+  d,
+  isOn,
+  toggle,
+}: {
+  id: string;
+  d: ReelDetail;
+  isOn: (key: string) => boolean;
+  toggle: (card: string, stepId: string, text: string) => void;
+}) {
+  const app = useLocal(editAppStore);
+  const steps = app ? buildEditKit(d, app) : [];
+  const appName = EDIT_APPS.find((a) => a.key === app)?.name;
+  const allOn = steps.length > 0 && steps.every((s) => isOn(`${id}:edit:${s.id}`));
+
+  return (
+    <section className="rounded-xl border border-border bg-card p-4" aria-labelledby="card-edit">
+      <header className="flex items-center gap-2.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary-strong">
+          <Scissors className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id="card-edit" className="text-[15px] font-bold leading-tight">
+            6. Edit it{appName ? ` in ${appName}` : ""}
+          </h2>
+          <p className="text-[12px] text-muted-foreground">About 15 min</p>
+        </div>
+        {steps.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              const missing = steps.filter((s) => !isOn(`${id}:edit:${s.id}`));
+              (missing.length ? missing : steps).forEach((s) => toggle("edit", s.id, kitText(s.title, s.text, app!)));
+              toast(missing.length ? "Added to your shoot plan" : "Removed from your shoot plan");
+            }}
+            className="h-8 shrink-0 rounded-full px-2 text-[12px] font-bold text-primary-strong"
+          >
+            {allOn ? "Remove all" : "Add all"}
+          </button>
+        )}
+      </header>
+
+      <div className="mt-3" role="radiogroup" aria-label="App you edit in">
+        <p className="text-[13px] font-semibold">{app ? "Editing in" : "Which app do you edit in?"}</p>
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+          {EDIT_APPS.map((a) => {
+            const on = app === a.key;
+            return (
+              <button
+                key={a.key}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => editAppStore.set(a.key)}
+                className={`rounded-lg border px-3 py-2 text-left ${on ? "border-primary bg-primary-soft" : "border-border"}`}
+              >
+                <span className="block text-[14px] font-bold">{a.name}</span>
+                <span className="block text-[11px] leading-snug text-muted-foreground">{a.note}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {steps.length > 0 && (
+        <>
+          <ol className="mt-3 space-y-2.5">
+            {steps.map((s, i) => (
+              <li key={s.id} className="rounded-lg bg-background p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[14px] font-bold">
+                    {i + 1}. {s.title}
+                  </p>
+                  <AddButton on={isOn(`${id}:edit:${s.id}`)} onClick={() => toggle("edit", s.id, kitText(s.title, s.text, app!))} label={s.title} />
+                </div>
+                <p className="mt-1 text-[14px] leading-snug">{s.text}</p>
+                <p className="mt-1.5 text-[12.5px] leading-snug">
+                  <span className="font-semibold">How: </span>
+                  {s.how}
+                </p>
+                {s.why && <p className="mt-1 text-[12px] leading-snug text-muted-foreground">Why: {s.why}</p>}
+                {s.note && (
+                  <p className="mt-1.5 flex gap-1.5 rounded-md bg-rising-soft px-2 py-1.5 text-[12px] leading-snug text-rising-strong">
+                    <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {s.note}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2.5 text-[11.5px] leading-snug text-muted-foreground">Buttons can move a little between app versions and phones. If something looks different, look for the feature by its name.</p>
+        </>
+      )}
+    </section>
   );
 }

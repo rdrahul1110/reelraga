@@ -80,6 +80,7 @@ function stageFor(card: string, step: string): StageKey {
   if (card === "shots") return "shoot";
   if (card === "text") return step === "caption" ? "post" : "edit";
   if (card === "post") return step === "cover" ? "edit" : step === "music" ? "post" : "shoot";
+  if (card === "edit") return "edit";
   return "prepare";
 }
 
@@ -110,7 +111,7 @@ export function buildMasterPlan(all: ShotStep[], state: MasterState): MasterPlan
     byReel.set(s.video_id, r);
   }
   const reels = [...byReel.values()];
-  const songReels = reels.filter((r) => all.some((s) => s.video_id === r.video_id && (s.card === "shots" || SONG_SPECIFIC.has(`${s.card}:${stepIdOf(s)}`))));
+  const songReels = reels.filter((r) => all.some((s) => s.video_id === r.video_id && (s.card === "shots" || s.card === "edit" || SONG_SPECIFIC.has(`${s.card}:${stepIdOf(s)}`))));
   const chosen =
     reels.find((r) => r.video_id === state.song_video) ?? (songReels.length === 1 ? songReels[0] : reels.length === 1 ? reels[0] : null) ?? null;
 
@@ -120,7 +121,8 @@ export function buildMasterPlan(all: ShotStep[], state: MasterState): MasterPlan
   for (const s of all) {
     const step = stepIdOf(s);
     const id = `${s.card}:${step}`;
-    const songOnly = s.card === "shots" || SONG_SPECIFIC.has(id);
+    // Timed shots and app editing steps are written for one Reel, so they follow the chosen song.
+    const songOnly = s.card === "shots" || s.card === "edit" || SONG_SPECIFIC.has(id);
     if (songOnly && s.video_id !== chosen?.video_id) continue;
     const g = GROUP[id];
     const groupKey = songOnly ? `${id}@${s.video_id}` : (g?.group ?? id);

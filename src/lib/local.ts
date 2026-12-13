@@ -200,3 +200,6 @@ export function toggleShotStep(step: Omit<ShotStep, "added_at">) {
 
 /** Choices made on the master plan (which song, and each "Pick one"). */
 export const masterStore = createLocalStore<{ song_video?: string; choices: Record<string, string> }>("rr_master", { choices: {} });
+
+/** Which app the creator edits in (for the editing kit). null = not chosen yet. */
+export const editAppStore = createLocalStore<"instagram" | "edits" | null>("rr_edit_app", null);
