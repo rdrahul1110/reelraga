@@ -297,3 +297,22 @@ export function voteForLane(genre: string) {
     p_session_id: getSessionId(),
   });
 }
+
+/** A checked YouTube tutorial for one editing step; start/end are the seconds where the step is shown. */
+export interface Tutorial {
+  video_id: string;
+  title: string | null;
+  channel: string | null;
+  lang: "hi" | "en";
+  start_sec: number;
+  end_sec: number | null;
+  duration_sec: number | null;
+}
+
+export const tutorialsQuery = (app: string | null) =>
+  queryOptions({
+    queryKey: ["tutorials", app],
+    queryFn: () => rpc<Record<string, Tutorial>>("get_tutorials", { p_app: app, p_lang: "hi" }),
+    enabled: Boolean(app),
+    staleTime: 60 * 60 * 1000,
+  });

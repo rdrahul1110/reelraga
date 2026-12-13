@@ -1,12 +1,13 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Camera, Check, Clapperboard, Info, ListChecks, Music, Plus, Scissors, Send, Type, type LucideIcon } from "lucide-react";
+import { Camera, Check, Clapperboard, Info, PlayCircle, ListChecks, Music, Plus, Scissors, Send, Type, type LucideIcon } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
-import { reelQuery, type ReelDetail } from "@/lib/api";
+import { reelQuery, tutorialsQuery, type ReelDetail, type Tutorial } from "@/lib/api";
 import { editAppStore, shotStepsStore, toggleShotStep, useLocal, useProfile } from "@/lib/local";
 import { buildEditKit, EDIT_APPS } from "@/lib/editKit";
 import { buildShootPlan, roleForReel, type CardKey } from "@/lib/shootPlan";
@@ -201,6 +202,7 @@ function EditCard({
 }) {
   const app = useLocal(editAppStore);
   const steps = app ? buildEditKit(d, app) : [];
+  const tutorials = useQuery(tutorialsQuery(app)).data ?? {};
   const appName = EDIT_APPS.find((a) => a.key === app)?.name;
   const allOn = steps.length > 0 && steps.every((s) => isOn(`${id}:edit:${s.id}`));
 
@@ -270,6 +272,7 @@ function EditCard({
                   {s.how}
                 </p>
                 {s.why && <p className="mt-1 text-[12px] leading-snug text-muted-foreground">Why: {s.why}</p>}
+                {tutorials[s.id] && <WatchHow t={tutorials[s.id]} title={s.title} />}
                 {s.note && (
                   <p className="mt-1.5 flex gap-1.5 rounded-md bg-rising-soft px-2 py-1.5 text-[12px] leading-snug text-rising-strong">
                     <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {s.note}
@@ -282,5 +285,51 @@ function EditCard({
         </>
       )}
     </section>
+  );
+}
+
+const fmtSec = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
+
+/** Plays the checked tutorial in place, starting at the second where this step is shown. */
+function WatchHow({ t, title }: { t: Tutorial; title: string }) {
+  const [open, setOpen] = useState(false);
+  const part = t.end_sec && t.end_sec > t.start_sec ? t.end_sec - t.start_sec : null;
+  const params = new URLSearchParams({ start: String(t.start_sec), rel: "0", playsinline: "1", autoplay: "1" });
+  if (t.end_sec && t.end_sec > t.start_sec) params.set("end", String(t.end_sec + 2));
+  return (
+    <div className="mt-2">
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink px-3 text-[12.5px] font-bold text-ink-foreground"
+        >
+          <PlayCircle className="size-4" aria-hidden /> Watch how
+          <span className="font-semibold text-ink-muted">
+            · {part ? `${part}s clip` : t.duration_sec ? fmtSec(t.duration_sec) : "video"} · {t.lang === "hi" ? "Hindi" : "English"}
+          </span>
+        </button>
+      ) : (
+        <div className="overflow-hidden rounded-lg bg-black">
+          <div className="relative aspect-video">
+            <iframe
+              className="absolute inset-0 size-full"
+              src={`https://www.youtube-nocookie.com/embed/${t.video_id}?${params.toString()}`}
+              title={`Tutorial: ${title}`}
+              allow="autoplay; encrypted-media; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+          <a
+            href={`https://www.youtube.com/watch?v=${t.video_id}&t=${t.start_sec}s`}
+            target="_blank"
+            rel="noreferrer"
+            className="block truncate px-2.5 py-1.5 text-[11.5px] text-white/80"
+          >
+            {t.channel ? `By ${t.channel} · ` : ""}Open on YouTube
+          </a>
+        </div>
+      )}
+    </div>
   );
 }
