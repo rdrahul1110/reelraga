@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { createFileRoute, Link, Navigate, useHydrated } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Pencil, Play } from "lucide-react";
+import { ChevronRight, Music, Pencil, Play } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { ErrorState, TileGridSkeleton } from "@/components/app/States";
@@ -116,6 +116,21 @@ function Feed() {
             )}
           </section>
         )}
+
+        <Link
+          to="/songs"
+          className="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 transition-transform active:scale-[0.99]"
+          data-testid="songs-entry"
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-ig-gradient text-primary-foreground">
+            <Music className="size-5" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14.5px] font-bold leading-tight">Songs to cover this week</span>
+            <span className="block truncate text-[12.5px] text-muted-foreground">What creators like you are covering, with previews</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
 
         {playlist.length > 0 && (
           <Link

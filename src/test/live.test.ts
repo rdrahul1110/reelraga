@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { breakoutTarget, checkinVerdict } from "@/lib/checkin";
 import { applyToggle } from "@/lib/feedback";
-import { breakoutLabel, fmtCount, fmtReach, isBreakout, reasonGroup, strongBasics, topBasics } from "@/lib/format";
+import { breakoutLabel, fmtCount, fmtReach, isBreakout, reasonGroup, songFitLabels, songMoveLabel, songRole, strongBasics, topBasics } from "@/lib/format";
 import { cleanProfile, profilePayload } from "@/lib/local";
 
 describe("number formatting", () => {
@@ -82,5 +82,24 @@ describe("why it worked", () => {
     expect(reasonGroup("hook_type")).toBe("audio");
     expect(reasonGroup("emotional_angle")).toBe("audio");
     expect(reasonGroup(null)).toBe("visual");
+  });
+});
+
+describe("songs to cover", () => {
+  it("picks the role from the instrument", () => {
+    expect(songRole("guitar")).toBe("guitarist");
+    expect(songRole("keys")).toBe("singer");
+    expect(songRole(undefined)).toBe("singer");
+  });
+  it("labels movement honestly", () => {
+    expect(songMoveLabel("new", null)).toBe("New");
+    expect(songMoveLabel("up", 12)).toBe("↑ 12");
+    expect(songMoveLabel("down", -4)).toBe("↓ 4");
+    expect(songMoveLabel(null, null)).toBeNull();
+  });
+  it("shows labels that fit the role", () => {
+    const s = { vocal_difficulty: "easy", guitar_hook: "famous_riff", solo_guitar_friendly: true, mood: "sad" };
+    expect(songFitLabels(s, "singer")).toEqual(["Easy to sing", "Sad"]);
+    expect(songFitLabels(s, "guitarist")).toEqual(["Famous riff", "Works with just a guitar", "Sad"]);
   });
 });

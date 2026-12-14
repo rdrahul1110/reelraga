@@ -328,3 +328,46 @@ export const rateTutorial = (app: string, step: string, videoId: string, vote: 1
     p_session_id: getSessionId(),
     p_vote: vote,
   });
+
+/** One song on the "Songs to cover" screen. Numbers come from get_trending_songs. */
+export interface TrendingSong {
+  song_key: string;
+  title: string;
+  singers: string | null;
+  film: string | null;
+  mood: string | null;
+  era: string | null;
+  language: string | null;
+  vocal_difficulty: "easy" | "medium" | "high_range" | "rap" | null;
+  guitar_hook: "famous_riff" | "solo" | "melody_only" | "chords_only" | null;
+  solo_guitar_friendly: boolean | null;
+  best_rank: number | null;
+  on_apple: boolean;
+  on_youtube: boolean;
+  /** new | steady | up | down | creators (not on a chart) | null (too little history). */
+  move: "new" | "steady" | "up" | "down" | "creators" | null;
+  move_by: number | null;
+  days_on_chart_7d: number;
+  peer_reels: number;
+  peer_breakouts: number;
+  peer_creators: number;
+  preview_url: string | null;
+  artwork_url: string | null;
+  apple_url: string | null;
+  youtube_id: string | null;
+  reels: { video_id: string; thumb: string | null; handle: string; breakout: boolean }[];
+}
+
+export interface TrendingSongs {
+  day: string | null;
+  role: "singer" | "guitarist";
+  trending: TrendingSong[];
+  covering: TrendingSong[];
+}
+
+export const trendingSongsQuery = (role: "singer" | "guitarist", limit = 15) =>
+  queryOptions({
+    queryKey: ["trending-songs", role, limit],
+    queryFn: () => rpc<TrendingSongs>("get_trending_songs", { p_role: role, p_limit: limit }),
+    staleTime: 30 * 60 * 1000,
+  });

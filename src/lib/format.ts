@@ -88,3 +88,44 @@ const AUDIO_FIELDS = new Set([
 /** Which half of "Why it worked" a reason belongs to: what you see, or what you hear. */
 export const reasonGroup = (field: string | null | undefined): "visual" | "audio" =>
   field && AUDIO_FIELDS.has(field) ? "audio" : "visual";
+
+/** Singer or guitarist, from the profile the user set up. */
+export function songRole(instrument: string | null | undefined): "singer" | "guitarist" {
+  return instrument === "guitar" ? "guitarist" : "singer";
+}
+
+/** Short movement label for a song row, or null when there is nothing honest to say. */
+export function songMoveLabel(move: string | null | undefined, by: number | null | undefined): string | null {
+  switch (move) {
+    case "new":
+      return "New";
+    case "up":
+      return by && by > 0 ? `↑ ${by}` : "Rising";
+    case "down":
+      return by && by < 0 ? `↓ ${Math.abs(by)}` : "Falling";
+    case "steady":
+      return "Steady";
+    case "creators":
+      return "Not on charts";
+    default:
+      return null;
+  }
+}
+
+/** The 1–3 labels that matter for this role: how hard to sing, or what the guitar does. */
+export function songFitLabels(
+  s: { vocal_difficulty?: string | null; guitar_hook?: string | null; solo_guitar_friendly?: boolean | null; mood?: string | null },
+  role: "singer" | "guitarist",
+): string[] {
+  const out: string[] = [];
+  if (role === "guitarist") {
+    if (s.guitar_hook === "famous_riff") out.push("Famous riff");
+    else if (s.guitar_hook === "solo") out.push("Guitar solo");
+    if (s.solo_guitar_friendly) out.push("Works with just a guitar");
+  } else {
+    const v: Record<string, string> = { easy: "Easy to sing", medium: "Medium to sing", high_range: "Needs a strong voice" };
+    if (s.vocal_difficulty && v[s.vocal_difficulty]) out.push(v[s.vocal_difficulty]);
+  }
+  if (s.mood) out.push(humanise(s.mood));
+  return out.slice(0, 3);
+}
