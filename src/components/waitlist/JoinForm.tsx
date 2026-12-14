@@ -124,20 +124,31 @@ export function JoinForm({ compact = false }: { compact?: boolean }) {
           </select>
           <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         </div>
+      </div>
+      <div>
         <label className="sr-only" htmlFor={`${id}-instagram`}>
-          Instagram handle (optional)
+          Your Instagram handle (optional)
         </label>
-        <input
-          id={`${id}-instagram`}
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          placeholder="@instagram (optional)"
-          value={instagram}
-          onChange={(e) => setInstagram(e.target.value)}
-          maxLength={60}
-          className={inputCls}
-        />
+        <div className="relative">
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-muted-foreground" aria-hidden>
+            @
+          </span>
+          <input
+            id={`${id}-instagram`}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="your Instagram handle (optional)"
+            value={instagram}
+            onChange={(e) => setInstagram(e.target.value)}
+            maxLength={80}
+            aria-describedby={`${id}-instagram-why`}
+            className={`${inputCls} pl-8`}
+          />
+        </div>
+        <p id={`${id}-instagram-why`} className="mt-1.5 text-[12px] leading-snug text-muted-foreground">
+          We'll use it to find Reels from creators like you, so your feed is ready on day 1. We only look at public Reels.
+        </p>
       </div>
       <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug text-muted-foreground">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 accent-[var(--primary)]" />

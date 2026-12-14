@@ -380,7 +380,7 @@ const FAQS = [
   { q: "What do I need to connect?", a: "A Creator or Business Instagram account linked to a Facebook Page. It takes about 2 minutes, and we'll walk you through it." },
   { q: "Can you post or message from my account?", a: "No. Connecting is read-only: we can see your Reel stats, nothing else. You can disconnect any time and we'll delete your data." },
   { q: "Can other people see my audit?", a: "No. Your audit is only for you." },
-  { q: "Who is it for?", a: "Creators who post Reels, starting with singers and guitarists. Fashion and GRWM creators are joining early access soon, and other kinds of creators come next." },
+  { q: "Who is it for?", a: "Creators who post Reels, starting with singers and guitarists. Fashion and GRWM creators are joining early access soon, and other kinds of creators come next. Add your Instagram handle when you join and we'll start finding Reels from creators like you, so your feed is ready on day 1." },
   { q: "Do I have to connect Instagram?", a: "No. Finding Reels that took off, seeing why they worked, and getting a shot plan and editing guide are free without logging in. Connecting Instagram adds your personal audit of your own Reels." },
   { q: "Will you spam me on WhatsApp?", a: "No. We'll message you when it's your turn, and with important updates only. You can ask us to stop any time." },
   { q: "Can it guarantee my Reel goes viral?", a: "No tool can promise that. We show you what has worked for creators like you, so every Reel you post is a better bet." },
