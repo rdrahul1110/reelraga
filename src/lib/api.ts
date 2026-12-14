@@ -371,3 +371,43 @@ export const trendingSongsQuery = (role: "singer" | "guitarist", limit = 15) =>
     queryFn: () => rpc<TrendingSongs>("get_trending_songs", { p_role: role, p_limit: limit }),
     staleTime: 30 * 60 * 1000,
   });
+
+export interface EarlyLookReel {
+  video_id: string;
+  handle: string;
+  thumb: string | null;
+  views: number | null;
+  format: string | null;
+  hook_type: string | null;
+  audio_type: string | null;
+}
+
+export interface EarlyLook {
+  niche: "fashion" | "grwm";
+  reels_studied: number;
+  creators: number;
+  findings: { field: string; value: string; n: number; total: number }[];
+  reels: EarlyLookReel[];
+}
+
+export interface LandingProof {
+  kind: "music" | "early_look";
+  niche: string;
+  reels?: { video_id: string; handle: string; thumb: string | null; reach: number | null; views: number | null }[];
+  songs?: { song_key: string; title: string; singers: string | null; preview_url: string | null; artwork_url: string | null; peer_reels: number }[];
+  early?: EarlyLook;
+}
+
+export const landingProofQuery = (niche: string) =>
+  queryOptions({
+    queryKey: ["landing-proof", niche],
+    queryFn: () => rpc<LandingProof>("get_landing_proof", { p_niche: niche }),
+    staleTime: 30 * 60 * 1000,
+  });
+
+export const earlyLookQuery = (niche: string) =>
+  queryOptions({
+    queryKey: ["early-look", niche],
+    queryFn: () => rpc<EarlyLook>("get_early_look", { p_niche: niche, p_limit: 6 }),
+    staleTime: 30 * 60 * 1000,
+  });

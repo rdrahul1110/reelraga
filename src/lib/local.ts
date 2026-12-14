@@ -12,7 +12,7 @@ export interface LocalStore<T> {
   fallback: T;
 }
 
-function createLocalStore<T>(key: string, fallback: T): LocalStore<T> {
+export function createLocalStore<T>(key: string, fallback: T): LocalStore<T> {
   const listeners = new Set<() => void>();
   let lastRaw: string | null | undefined;
   let lastValue: T = fallback;

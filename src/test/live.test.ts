@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { breakoutTarget, checkinVerdict } from "@/lib/checkin";
 import { applyToggle } from "@/lib/feedback";
-import { breakoutLabel, fmtCount, fmtReach, isBreakout, reasonGroup, songFitLabels, songMoveLabel, songRole, strongBasics, topBasics } from "@/lib/format";
+import { breakoutLabel, fmtCount, fmtReach, isBreakout, lifestyleFinding, reasonGroup, songFitLabels, songMoveLabel, songRole, strongBasics, topBasics } from "@/lib/format";
 import { cleanProfile, profilePayload } from "@/lib/local";
 
 describe("number formatting", () => {
@@ -101,5 +101,13 @@ describe("songs to cover", () => {
     const s = { vocal_difficulty: "easy", guitar_hook: "famous_riff", solo_guitar_friendly: true, mood: "sad" };
     expect(songFitLabels(s, "singer")).toEqual(["Easy to sing", "Sad"]);
     expect(songFitLabels(s, "guitarist")).toEqual(["Famous riff", "Works with just a guitar", "Sad"]);
+  });
+});
+
+describe("early look findings", () => {
+  it("turns a tag count into a plain sentence", () => {
+    expect(lifestyleFinding({ field: "cta", value: "comment_keyword", n: 11, total: 22 })).toBe("11 of 22 ask viewers to comment a word to get the links");
+    expect(lifestyleFinding({ field: "face_first_second", value: "true", n: 20, total: 25 })).toBe("20 of 25 show the creator's face in the first second");
+    expect(lifestyleFinding({ field: "unknown_field", value: "x", n: 1, total: 2 })).toBeNull();
   });
 });

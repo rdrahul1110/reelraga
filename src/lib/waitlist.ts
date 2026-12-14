@@ -49,6 +49,7 @@ export interface Answers {
   setup?: string;
   struggle?: string;
   instagram?: string;
+  name?: string;
 }
 
 const CODE_KEY = "riyaz_waitlist_code";
@@ -125,5 +126,14 @@ export function checkPreviewAccess(): boolean {
     return window.localStorage.getItem(PREVIEW_FLAG) === "1";
   } catch {
     return false;
+  }
+}
+
+/** "Try it free" on the waitlist page: opens the free app on this device without the tester link. */
+export function unlockPreview(): void {
+  try {
+    window.localStorage.setItem(PREVIEW_FLAG, "1");
+  } catch {
+    /* private mode: the gate will send them back to the waitlist page */
   }
 }

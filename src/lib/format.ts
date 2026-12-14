@@ -129,3 +129,43 @@ export function songFitLabels(
   if (s.mood) out.push(humanise(s.mood));
   return out.slice(0, 3);
 }
+
+/** One plain-English finding from the fashion / GRWM early look, e.g. "11 of 22 end by asking viewers to comment a keyword". */
+export function lifestyleFinding(f: { field: string; value: string; n: number; total: number }): string | null {
+  const of = `${f.n} of ${f.total}`;
+  const v = f.value;
+  switch (f.field) {
+    case "cta":
+      if (v === "comment_keyword") return `${of} ask viewers to comment a word to get the links`;
+      if (v === "none") return `${of} have no call to action at all`;
+      return `${of} end by asking viewers to ${humanise(v).toLowerCase()}`;
+    case "face_first_second":
+      return v === "true" ? `${of} show the creator's face in the first second` : `${of} don't show a face in the first second`;
+    case "hook_type": {
+      const hooks: Record<string, string> = {
+        product_closeup: "open on a close-up of the product",
+        result_first: "open with the final look first",
+        talking_to_camera: "open by talking to the camera",
+        transition_reveal: "open with a transition reveal",
+        relatable_moment: "open with a relatable moment",
+        question: "open with a question",
+        bold_text_claim: "open with a bold text claim",
+      };
+      return `${of} ${hooks[v] ?? `open with ${humanise(v).toLowerCase()}`}`;
+    }
+    case "audio_type": {
+      const a: Record<string, string> = {
+        music_only: "use only music, no talking",
+        trending_audio: "use a trending audio",
+        talking: "are talked through on camera",
+        voiceover: "use a voiceover",
+        asmr_natural: "use natural, ASMR-style sound",
+      };
+      return `${of} ${a[v] ?? `use ${humanise(v).toLowerCase()}`}`;
+    }
+    case "setting":
+      return `${of} are shot in a ${humanise(v).toLowerCase()}`;
+    default:
+      return null;
+  }
+}

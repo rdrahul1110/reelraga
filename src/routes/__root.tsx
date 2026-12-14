@@ -177,6 +177,18 @@ function RootComponent() {
     );
   }
 
+  // The fashion / GRWM early look is public: it's part of the waitlist page, not the app.
+  if (path.startsWith("/early/")) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <div className="mx-auto min-h-screen w-full max-w-[430px] bg-background sm:border-x sm:border-border">
+          <Outlet />
+        </div>
+        <Toaster position="top-center" duration={2200} />
+      </QueryClientProvider>
+    );
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <PreviewGate>

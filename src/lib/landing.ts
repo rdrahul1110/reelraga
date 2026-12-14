@@ -1,0 +1,63 @@
+import { supabase } from "./supabase";
+import { cleanProfile, createLocalStore, getSessionId, profileStore, useLocal } from "./local";
+import { unlockPreview } from "./waitlist";
+
+/** The niche picked on the waitlist page. It decides the proof strip, the "Try it" target and the sign-up category. */
+export type LandingNiche = "singing" | "guitar" | "fashion" | "grwm" | "other";
+
+export interface NicheOption {
+  id: LandingNiche;
+  label: string;
+  emoji: string;
+  /** Saved as the waitlist creator_type (matches CREATOR_CATEGORIES). */
+  category: string;
+  /** The one line under the headline for this niche. */
+  line: string;
+  /** What the main button does for this niche. */
+  mode: "app" | "early" | "waitlist";
+}
+
+export const NICHES: NicheOption[] = [
+  { id: "singing", label: "Singing", emoji: "🎤", category: "Singing", line: "Songs to cover this week, with previews, and singing Reels that broke out.", mode: "app" },
+  { id: "guitar", label: "Guitar", emoji: "🎸", category: "Guitar / instrument", line: "Songs with riffs that work on Reels, and guitar Reels that broke out.", mode: "app" },
+  { id: "fashion", label: "Fashion", emoji: "👗", category: "Fashion / outfits", line: "Outfit Reels that broke out, and the hook they used.", mode: "early" },
+  { id: "grwm", label: "GRWM", emoji: "💄", category: "Beauty / GRWM", line: "GRWM Reels that broke out, and what they do in the first 3 seconds.", mode: "early" },
+  { id: "other", label: "Something else", emoji: "✨", category: "Something else", line: "We're adding niches by demand. Tell us yours and the most-asked niche comes next.", mode: "waitlist" },
+];
+
+export const nicheById = (id: LandingNiche | null | undefined) => NICHES.find((n) => n.id === id) ?? null;
+
+export const landingNicheStore = createLocalStore<LandingNiche | null>("rr_landing_niche", null);
+export const useLandingNiche = () => useLocal(landingNicheStore);
+
+export type PageEvent =
+  | "hero_view"
+  | "niche_tap"
+  | "try_click"
+  | "early_look_click"
+  | "form_start"
+  | "form_join"
+  | "step2_save"
+  | "sticky_click"
+  | "early_look_view";
+
+/** Fire-and-forget funnel event. No personal data: a random device id, the event and a small label. */
+export function logEvent(event: PageEvent, props?: Record<string, string | number | boolean>) {
+  if (typeof window === "undefined") return;
+  void supabase
+    .rpc("log_page_event", { p_session_id: getSessionId(), p_event: event, p_props: props ?? null, p_path: window.location.pathname })
+    .then(
+      () => undefined,
+      () => undefined,
+    );
+}
+
+/** Opens the free app for a music niche: unlocks this device and pre-sets singer vs guitarist. */
+export function openFreeApp(niche: LandingNiche): "/start" {
+  unlockPreview();
+  if (niche === "guitar") {
+    const p = profileStore.get();
+    profileStore.set(cleanProfile({ ...(p ?? {}), instrument: "guitar" }));
+  }
+  return "/start";
+}

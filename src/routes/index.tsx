@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -19,12 +19,14 @@ import { JoinForm } from "@/components/waitlist/JoinForm";
 import { Quiz, Reveal, Showcase, StatsBand, StudiedStrip } from "@/components/waitlist/Engage";
 import { StoryPhone } from "@/components/waitlist/StoryPhone";
 import { AccountDemo } from "@/components/waitlist/AccountDemo";
+import { MainAction, NicheHero } from "@/components/waitlist/NicheHero";
+import { logEvent, nicheById, useLandingNiche } from "@/lib/landing";
 import { getCount } from "@/lib/waitlist";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Riyaz.ai — See what's working on your Instagram, and what to post next" },
+      { title: "Riyaz.ai — See what's breaking out in your niche, and how to make your own" },
       {
         name: "description",
         content:
@@ -101,31 +103,31 @@ function Nav() {
 
 function Hero() {
   const count = useQuery({ queryKey: ["waitlist-count"], queryFn: getCount, staleTime: 60_000 });
+  useEffect(() => logEvent("hero_view"), []);
   return (
     <section id="top" className="relative overflow-hidden">
       <div className="pointer-events-none absolute -left-32 top-10 size-[460px] rounded-full bg-ig-pink/15 blur-[120px]" aria-hidden />
       <div className="pointer-events-none absolute -right-24 top-40 size-[420px] rounded-full bg-ig-purple/15 blur-[120px]" aria-hidden />
-      <div className={`${wrap} relative grid items-center gap-12 py-14 lg:grid-cols-[1.1fr_1fr] lg:py-20`}>
+      <div className={`${wrap} relative grid items-start gap-12 py-10 lg:grid-cols-[1.1fr_1fr] lg:py-16`}>
         <div className="animate-rise">
           <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-[12px] font-semibold text-muted-foreground">
             <span className="relative flex size-2">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-ig-pink opacity-75" />
               <span className="relative inline-flex size-2 rounded-full bg-ig-pink" />
             </span>
-            Coming soon · Free account audit for early members
+            Free to use · no login
           </p>
-          <h1 className="mt-5 text-[42px] font-extrabold leading-[1.04] tracking-tight sm:text-[60px]">
-            See what's <Accent>working</Accent> on your Instagram.
+          <h1 className="mt-5 text-[38px] font-extrabold leading-[1.05] tracking-tight sm:text-[56px]">
+            See what's <Accent>breaking out</Accent> in your niche this week, and how to make your own.
           </h1>
-          <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-muted-foreground sm:text-[19px]">
-            Riyaz.ai studies your Reels next to Reels by creators your size that took off. Then it tells you what's working, what isn't, and
-            exactly what to post next, with a step-by-step plan to shoot and edit it.
+          <p className="mt-4 max-w-xl text-[16px] leading-relaxed text-muted-foreground sm:text-[18px]">
+            Real Reels from creators your size that took off · why each one worked · a step-by-step plan to shoot and edit yours.
           </p>
-          <p className="mt-3 text-[14px] font-semibold">For singers, guitarists, and fashion &amp; GRWM creators.</p>
-          <a href="#free" className="mt-2 inline-flex items-center gap-1.5 text-[14px] font-bold text-pink-strong underline-offset-4 hover:underline">
-            See what you get ↓
-          </a>
+
+          <NicheHero />
+
           <div id="join" className="mt-8 scroll-mt-24">
+            <p className="mb-2 text-[14px] font-bold">Get the full product and a free audit of your own Reels first</p>
             <JoinForm />
           </div>
           {count.data?.count ? (
@@ -134,7 +136,7 @@ function Hero() {
             </p>
           ) : null}
         </div>
-        <div className="flex justify-center">
+        <div className="hidden justify-center lg:flex">
           <StoryPhone />
         </div>
       </div>
@@ -441,11 +443,37 @@ function Footer() {
   );
 }
 
+/** Phone-only bar after the hero: the main action for their niche, plus Join. */
 function StickyJoin() {
+  const niche = useLandingNiche();
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShow(window.scrollY > 700);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  if (!show) return null;
+  const n = nicheById(niche);
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-3 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
-      <a href="#join" className="flex h-12 w-full items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground shadow-ig">
-        Join the waitlist · free audit
+    <div className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-border bg-background/95 p-3 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+      {n && n.mode !== "waitlist" ? (
+        <MainAction niche={n.id} compact />
+      ) : (
+        <a
+          href="#top"
+          onClick={() => logEvent("sticky_click", { to: "pick" })}
+          className="inline-flex h-12 flex-1 items-center justify-center rounded-xl bg-ig-gradient text-[15px] font-bold text-primary-foreground shadow-ig"
+        >
+          Try it free
+        </a>
+      )}
+      <a
+        href="#join"
+        onClick={() => logEvent("sticky_click", { to: "join" })}
+        className="inline-flex h-12 items-center justify-center rounded-xl border border-border bg-card px-5 text-[15px] font-bold"
+      >
+        Join
       </a>
     </div>
   );

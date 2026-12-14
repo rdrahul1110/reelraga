@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { Check, ChevronDown, Copy, Gift, Loader2, PartyPopper, Share2 } from "lucide-react";
 import { toast } from "sonner";
+import { logEvent, nicheById, useLandingNiche } from "@/lib/landing";
 import {
   CREATOR_CATEGORIES,
   getStatus,
@@ -17,16 +18,16 @@ type Contact = "email" | "whatsapp";
 const inputCls =
   "h-12 w-full rounded-xl border border-border bg-card px-4 text-[15px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary";
 
-/** Name + email or WhatsApp. After joining it turns into the thank-you card. */
+/** Step 1: one contact field (+ niche if not picked yet). Name and Instagram handle come after joining. */
 export function JoinForm({ compact = false }: { compact?: boolean }) {
   const id = useId();
+  const niche = nicheById(useLandingNiche());
   const [contact, setContact] = useState<Contact>("whatsapp");
-  const [name, setName] = useState("");
   const [value, setValue] = useState("");
   const [category, setCategory] = useState("");
-  const [instagram, setInstagram] = useState("");
   const [consent, setConsent] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [started, setStarted] = useState(false);
   const [status, setStatus] = useState<WaitlistStatus | null>(null);
   const [known, setKnown] = useState<Answers>({});
 
@@ -36,22 +37,27 @@ export function JoinForm({ compact = false }: { compact?: boolean }) {
     if (code) void getStatus(code).then((s) => s && setStatus(s)).catch(() => undefined);
   }, []);
 
+  const creatorType = niche?.category ?? category;
+
+  const onStart = () => {
+    if (started) return;
+    setStarted(true);
+    logEvent("form_start", { niche: niche?.id ?? "none" });
+  };
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     try {
-      const handle = instagram.trim();
-      const about: Pick<Answers, "creator_type" | "instagram"> = {
-        ...(category ? { creator_type: category } : {}),
-        ...(handle ? { instagram: handle } : {}),
-      };
+      const about: Pick<Answers, "creator_type"> = creatorType ? { creator_type: creatorType } : {};
       const r = await joinWaitlist(
         contact === "email"
-          ? { name, email: value, consent_email: consent, ...about }
-          : { name, whatsapp: value, consent_whatsapp: consent, ...about },
+          ? { name: "", email: value, consent_email: consent, ...about }
+          : { name: "", whatsapp: value, consent_whatsapp: consent, ...about },
       );
       setKnown(about);
       setStatus(r);
+      logEvent("form_join", { niche: niche?.id ?? "none", already: Boolean(r.already) });
       toast(r.already ? "You're already on the list!" : "You're in! 🎉");
     } catch (err) {
       toast((err as Error).message || "Something went wrong. Please try again.");
@@ -63,45 +69,32 @@ export function JoinForm({ compact = false }: { compact?: boolean }) {
   if (status) return <ThankYou status={status} known={known} />;
 
   return (
-    <form onSubmit={submit} className={`w-full ${compact ? "max-w-md" : "max-w-lg"} space-y-3`} aria-label="Join the waitlist">
-      <div className="inline-flex rounded-full bg-secondary p-1" role="radiogroup" aria-label="How should we reach you?">
-        {(["whatsapp", "email"] as const).map((c) => (
-          <button
-            key={c}
-            type="button"
-            role="radio"
-            aria-checked={contact === c}
-            onClick={() => {
-              setContact(c);
-              setValue("");
-            }}
-            className={`h-9 rounded-full px-4 text-[13px] font-semibold transition-colors ${contact === c ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
-          >
-            {c === "whatsapp" ? "WhatsApp" : "Email"}
-          </button>
-        ))}
+    <form onSubmit={submit} onFocus={onStart} className={`w-full ${compact ? "max-w-md" : "max-w-lg"} space-y-3`} aria-label="Join the waitlist">
+      <div className="flex items-center justify-between gap-3">
+        <div className="inline-flex rounded-full bg-secondary p-1" role="radiogroup" aria-label="How should we reach you?">
+          {(["whatsapp", "email"] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={contact === c}
+              onClick={() => {
+                setContact(c);
+                setValue("");
+              }}
+              className={`h-9 rounded-full px-4 text-[13px] font-semibold transition-colors ${contact === c ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+            >
+              {c === "whatsapp" ? "WhatsApp" : "Email"}
+            </button>
+          ))}
+        </div>
+        {niche && (
+          <span className="truncate text-[12.5px] font-semibold text-muted-foreground">
+            {niche.emoji} {niche.label}
+          </span>
+        )}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="sr-only" htmlFor={`${id}-name`}>
-          Your name
-        </label>
-        <input id={`${id}-name`} required autoComplete="name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
-        <label className="sr-only" htmlFor={`${id}-contact`}>
-          {contact === "email" ? "Email" : "WhatsApp number"}
-        </label>
-        <input
-          id={`${id}-contact`}
-          required
-          type={contact === "email" ? "email" : "tel"}
-          inputMode={contact === "email" ? "email" : "tel"}
-          autoComplete={contact === "email" ? "email" : "tel"}
-          placeholder={contact === "email" ? "you@email.com" : "WhatsApp number"}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          className={inputCls}
-        />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      {!niche && (
         <div className="relative">
           <label className="sr-only" htmlFor={`${id}-category`}>
             What do you create?
@@ -124,47 +117,37 @@ export function JoinForm({ compact = false }: { compact?: boolean }) {
           </select>
           <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
         </div>
-      </div>
-      <div>
-        <label className="sr-only" htmlFor={`${id}-instagram`}>
-          Your Instagram handle (optional)
+      )}
+      <div className="flex gap-2">
+        <label className="sr-only" htmlFor={`${id}-contact`}>
+          {contact === "email" ? "Email" : "WhatsApp number"}
         </label>
-        <div className="relative">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-muted-foreground" aria-hidden>
-            @
-          </span>
-          <input
-            id={`${id}-instagram`}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="your Instagram handle (optional)"
-            value={instagram}
-            onChange={(e) => setInstagram(e.target.value)}
-            maxLength={80}
-            aria-describedby={`${id}-instagram-why`}
-            className={`${inputCls} pl-8`}
-          />
-        </div>
-        <p id={`${id}-instagram-why`} className="mt-1.5 text-[12px] leading-snug text-muted-foreground">
-          We'll use it to find Reels from creators like you, so your feed is ready on day 1. We only look at public Reels.
-        </p>
+        <input
+          id={`${id}-contact`}
+          required
+          type={contact === "email" ? "email" : "tel"}
+          inputMode={contact === "email" ? "email" : "tel"}
+          autoComplete={contact === "email" ? "email" : "tel"}
+          placeholder={contact === "email" ? "you@email.com" : "WhatsApp number"}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className={`${inputCls} min-w-0 flex-1`}
+        />
+        <button
+          type="submit"
+          disabled={busy}
+          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground px-5 text-[15px] font-bold text-background transition-transform active:scale-[0.98] disabled:opacity-60"
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+          Join
+        </button>
       </div>
-      <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-snug text-muted-foreground">
+      <label className="flex cursor-pointer items-start gap-2.5 text-[12.5px] leading-snug text-muted-foreground">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-4 accent-[var(--primary)]" />
         {contact === "whatsapp"
-          ? "Send me a WhatsApp message when it's my turn. No spam, ever."
-          : "Email me when it's my turn. No spam, ever."}
+          ? "Message me on WhatsApp when the full product and my free audit are ready. No spam, ever."
+          : "Email me when the full product and my free audit are ready. No spam, ever."}
       </label>
-      <button
-        type="submit"
-        disabled={busy}
-        className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground shadow-ig transition-transform active:scale-[0.98] disabled:opacity-60"
-      >
-        {busy ? <Loader2 className="size-5 animate-spin" aria-hidden /> : null}
-        Join the waitlist
-      </button>
-      <p className="text-center text-[12px] text-muted-foreground">Free account audit for early members · No password needed</p>
     </form>
   );
 }
@@ -228,6 +211,8 @@ function ThankYou({ status, known = {} }: { status: WaitlistStatus; known?: Answ
         </div>
       </div>
 
+      <Step2 code={status.referral_code} />
+
       <div className="mt-5 rounded-2xl bg-primary-soft p-4">
         <p className="flex items-center gap-2 text-[14px] font-bold text-primary-strong">
           <Gift className="size-4" aria-hidden /> Invite 3 friends, skip the line
@@ -275,5 +260,78 @@ function ThankYou({ status, known = {} }: { status: WaitlistStatus; known?: Answ
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** Optional step 2 after joining: name and Instagram handle, so their feed can be ready on day 1. */
+function Step2({ code }: { code: string }) {
+  const id = useId();
+  const [name, setName] = useState("");
+  const [handle, setHandle] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  if (saved) {
+    return (
+      <p className="mt-5 flex items-center gap-2 rounded-2xl bg-secondary p-4 text-[14px] font-semibold text-opportunity-strong">
+        <Check className="size-4" aria-hidden /> Saved. We'll start finding Reels from creators like you.
+      </p>
+    );
+  }
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() && !handle.trim()) return;
+    setBusy(true);
+    try {
+      await saveAnswers(code, { name: name.trim() || undefined, instagram: handle.trim() || undefined });
+      logEvent("step2_save", { handle: Boolean(handle.trim()) });
+      setSaved(true);
+    } catch (err) {
+      toast((err as Error).message || "Couldn't save. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={save} className="mt-5 rounded-2xl border border-border p-4">
+      <p className="text-[14px] font-bold">Get your feed ready faster (optional)</p>
+      <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">
+        Add your Instagram handle and we'll start finding Reels from creators like you. We only look at public Reels.
+      </p>
+      <div className="mt-3 space-y-2">
+        <label className="sr-only" htmlFor={`${id}-name`}>
+          Your name
+        </label>
+        <input id={`${id}-name`} autoComplete="name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className={inputCls} />
+        <label className="sr-only" htmlFor={`${id}-ig`}>
+          Your Instagram handle
+        </label>
+        <div className="relative">
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-muted-foreground" aria-hidden>
+            @
+          </span>
+          <input
+            id={`${id}-ig`}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="your Instagram handle"
+            value={handle}
+            onChange={(e) => setHandle(e.target.value)}
+            maxLength={80}
+            className={`${inputCls} pl-8`}
+          />
+        </div>
+        <button
+          type="submit"
+          disabled={busy || (!name.trim() && !handle.trim())}
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-foreground text-[14px] font-bold text-background disabled:opacity-50"
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null} Save
+        </button>
+      </div>
+    </form>
   );
 }
