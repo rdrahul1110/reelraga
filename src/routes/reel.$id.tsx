@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Clapperboard, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Sun, Type, type LucideIcon } from "lucide-react";
+import { Check, Clapperboard, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, Play, Sun, Type, type LucideIcon } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
@@ -187,6 +187,7 @@ function WhySection({ title, Icon, facts, reasons, quote }: { title: string; Ico
 }
 
 function Detail({ id, d }: { id: string; d: ReelDetail }) {
+  const [ytOpen, setYtOpen] = useState(false);
   const react = useReact();
   const profile = useProfile();
   const reasons = d.reasons ?? [];
@@ -260,9 +261,7 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
 
       <section className="rounded-xl border border-border bg-card p-4" aria-label="Song">
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-ig-gradient text-primary-foreground">
-            <Music className="size-5" aria-hidden />
-          </span>
+          <SongPlayButton title={d.song} preview={d.song_preview ?? null} onYouTube={() => setYtOpen((o) => !o)} />
           <div className="min-w-0">
             <p className="truncate text-[16px] font-bold leading-snug">{d.song ?? "Song not identified"}</p>
             {(d.original_artist || mood) && (
@@ -272,6 +271,22 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
             )}
           </div>
         </div>
+        {d.song_preview?.preview_url ? (
+          <p className="mt-2 text-[11.5px] text-muted-foreground">Tap ▶ to hear the original song (30-second preview from Apple Music).</p>
+        ) : null}
+        {ytOpen && d.song_preview?.youtube_id && (
+          <div className="mt-3 overflow-hidden rounded-lg bg-black">
+            <div className="relative aspect-video">
+              <iframe
+                className="absolute inset-0 size-full"
+                src={`https://www.youtube-nocookie.com/embed/${d.song_preview.youtube_id}?autoplay=1&rel=0&playsinline=1`}
+                title={`Play ${d.song ?? "the song"}`}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        )}
         {songChips.length > 0 && (
           <p className="mt-3 flex flex-wrap gap-1.5">
             {songChips.map((c) => (
@@ -363,5 +378,66 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
         </div>
       </BottomDock>
     </>
+  );
+}
+
+/** The music icon on the song card. With a preview it becomes a play / pause button for the original song. */
+function SongPlayButton({
+  title,
+  preview,
+  onYouTube,
+}: {
+  title: string | null | undefined;
+  preview: ReelDetail["song_preview"] | null;
+  onYouTube: () => void;
+}) {
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    return () => {
+      audio.current?.pause();
+      if (audio.current) audio.current.src = "";
+    };
+  }, []);
+
+  const plain = (
+    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-ig-gradient text-primary-foreground">
+      <Music className="size-5" aria-hidden />
+    </span>
+  );
+  if (!preview || (!preview.preview_url && !preview.youtube_id)) return plain;
+
+  const toggle = () => {
+    if (!preview.preview_url) return onYouTube();
+    if (!audio.current) {
+      const a = new Audio(preview.preview_url);
+      a.onended = () => setPlaying(false);
+      a.onerror = () => setPlaying(false);
+      audio.current = a;
+    }
+    const a = audio.current;
+    if (playing) {
+      a.pause();
+      setPlaying(false);
+    } else {
+      void a.play().then(
+        () => setPlaying(true),
+        () => setPlaying(false),
+      );
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={playing ? `Pause ${title ?? "the song"}` : `Play ${title ?? "the song"}`}
+      className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-ig-gradient text-primary-foreground active:scale-95"
+    >
+      {preview.artwork_url && <img src={preview.artwork_url} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />}
+      <span className={`relative grid size-8 place-items-center rounded-full ${preview.artwork_url ? "bg-black/55 text-white" : ""}`}>
+        {playing ? <Pause className="size-4 fill-current" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}
+      </span>
+    </button>
   );
 }

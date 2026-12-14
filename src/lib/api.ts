@@ -132,6 +132,8 @@ export interface ReelDetail {
   trust: { niche_reels: number; niche_breakout_rate: number } | null;
   /** Hashtags from the Reel's caption, in the order used, without "#". */
   hashtags?: string[] | null;
+  /** A 30-second Apple Music preview (or a YouTube video) of the original song, when we found one. */
+  song_preview?: { preview_url: string | null; artwork_url: string | null; youtube_id: string | null; apple_url: string | null } | null;
   counts: Counts;
   mine: Feedback[];
 }
