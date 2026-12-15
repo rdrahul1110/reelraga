@@ -73,6 +73,10 @@ function ConnectPage() {
               <Link to="/connect/me" className={igButton}>
                 See your first insight
               </Link>
+              <button type="button" onClick={() => void go()} disabled={busy} className={secondaryButton}>
+                {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+                Reconnect to update permissions
+              </button>
               <button type="button" onClick={() => void remove()} className={secondaryButton}>
                 Disconnect and delete my data
               </button>
