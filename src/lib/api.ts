@@ -413,3 +413,42 @@ export const earlyLookQuery = (niche: string) =>
     queryFn: () => rpc<EarlyLook>("get_early_look", { p_niche: niche, p_limit: 6 }),
     staleTime: 30 * 60 * 1000,
   });
+
+/** A song climbing the charts that few or no peer creators have covered yet. */
+export interface EarlySong {
+  song_key: string;
+  title: string;
+  singers: string | null;
+  film: string | null;
+  mood: string | null;
+  language: string | null;
+  vocal_difficulty: TrendingSong["vocal_difficulty"];
+  guitar_hook: TrendingSong["guitar_hook"];
+  solo_guitar_friendly: boolean | null;
+  best_rank: number;
+  /** Places gained against its average on the same chart over the last few days; null when the song is new. */
+  climb: number | null;
+  is_new: boolean;
+  first_seen: string | null;
+  days_on_chart_7d: number;
+  peer_reels: number;
+  moment: { name: string; days_until: number } | null;
+  preview_url: string | null;
+  artwork_url: string | null;
+  youtube_id: string | null;
+}
+
+export interface EarlySongs {
+  day: string | null;
+  role: "singer" | "guitarist";
+  /** Days of chart history in the last week: under 7 means "climbing" is still rough. */
+  history_days: number;
+  songs: EarlySong[];
+}
+
+export const earlySongsQuery = (role: "singer" | "guitarist", limit = 15) =>
+  queryOptions({
+    queryKey: ["early-songs", role, limit],
+    queryFn: () => rpc<EarlySongs>("get_early_songs", { p_role: role, p_limit: limit }),
+    staleTime: 30 * 60 * 1000,
+  });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { breakoutTarget, checkinVerdict } from "@/lib/checkin";
 import { applyToggle } from "@/lib/feedback";
-import { breakoutLabel, fmtCount, fmtReach, isBreakout, lifestyleFinding, reasonGroup, songFitLabels, songMoveLabel, songRole, strongBasics, topBasics } from "@/lib/format";
+import { breakoutLabel, earlyReason, fmtCount, fmtReach, isBreakout, lifestyleFinding, momentLabel, reasonGroup, songFitLabels, songMoveLabel, songRole, strongBasics, topBasics } from "@/lib/format";
 import { cleanProfile, profilePayload } from "@/lib/local";
 
 describe("number formatting", () => {
@@ -109,5 +109,17 @@ describe("early look findings", () => {
     expect(lifestyleFinding({ field: "cta", value: "comment_keyword", n: 11, total: 22 })).toBe("11 of 22 ask viewers to comment a word to get the links");
     expect(lifestyleFinding({ field: "face_first_second", value: "true", n: 20, total: 25 })).toBe("20 of 25 show the creator's face in the first second");
     expect(lifestyleFinding({ field: "unknown_field", value: "x", n: 1, total: 2 })).toBeNull();
+  });
+});
+
+describe("be early songs", () => {
+  it("explains why a song is early", () => {
+    expect(earlyReason({ is_new: false, climb: 14, peer_reels: 0 })).toBe("Up 14 places in a few days · no creator like you has covered it yet");
+    expect(earlyReason({ is_new: true, climb: null, peer_reels: 1 })).toBe("New on the charts · only 1 creator like you has covered it");
+  });
+  it("labels a calendar moment", () => {
+    expect(momentLabel({ name: "Christmas", days_until: 10 })).toBe("Christmas in 10 days");
+    expect(momentLabel({ name: "Lohri", days_until: 1 })).toBe("Lohri tomorrow");
+    expect(momentLabel(null)).toBeNull();
   });
 });

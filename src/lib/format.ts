@@ -169,3 +169,18 @@ export function lifestyleFinding(f: { field: string; value: string; n: number; t
       return null;
   }
 }
+
+/** The one-line "why now" for a Be early song, e.g. "Up 14 places this week · no creator like you has covered it yet". */
+export function earlyReason(s: { is_new: boolean; climb: number | null; peer_reels: number }): string {
+  const move = s.is_new ? "New on the charts" : s.climb && s.climb > 0 ? `Up ${s.climb} places in a few days` : "Climbing";
+  const peers = s.peer_reels === 0 ? "no creator like you has covered it yet" : s.peer_reels === 1 ? "only 1 creator like you has covered it" : `only ${s.peer_reels} creators like you have covered it`;
+  return `${move} · ${peers}`;
+}
+
+/** "Christmas in 10 days" / "Valentine's Day tomorrow" / "Lohri today". */
+export function momentLabel(m: { name: string; days_until: number } | null | undefined): string | null {
+  if (!m) return null;
+  if (m.days_until <= 0) return `${m.name} today`;
+  if (m.days_until === 1) return `${m.name} tomorrow`;
+  return `${m.name} in ${m.days_until} days`;
+}
