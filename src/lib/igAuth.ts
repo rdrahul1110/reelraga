@@ -306,3 +306,26 @@ export async function getMySongRequests(): Promise<MySongRequests | null> {
 }
 
 export const mySongRequestsQuery = queryOptions({ queryKey: ["ig-song-requests"], queryFn: getMySongRequests, staleTime: 10 * 60_000 });
+
+/** Report cards for the creator's own Reels (Instagram connected only). Numbers come straight from Instagram. */
+export interface MyReelCards {
+  followers: number | null;
+  usual: { stay_pct: number | null; avg_watch_ms: number | null; spread_per_1k: number | null; views: number | null; reels: number } | null;
+  split: { follower: number | null; non_follower: number | null; days: number | null } | null;
+  reels: (import("./reportCard").CardReel & {
+    permalink: string | null;
+    thumbnail_url: string | null;
+    caption: string | null;
+    posted_at: string | null;
+  })[];
+}
+
+export async function getMyReelCards(): Promise<MyReelCards | null> {
+  const { data } = await authClient.auth.getSession();
+  if (!data.session) return null;
+  const { data: r, error } = await authClient.rpc("get_my_reel_cards");
+  if (error) throw new Error(error.message);
+  return (r as MyReelCards | null) ?? null;
+}
+
+export const myReelCardsQuery = queryOptions({ queryKey: ["ig-reel-cards"], queryFn: getMyReelCards, staleTime: 10 * 60_000 });

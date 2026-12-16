@@ -1,3 +1,4 @@
+import { newPeopleLine, reportFix, reportLines, splitSummary } from "@/lib/reportCard";
 import { buildStylePlan, styleLabelText, styleReachLine, styleWhyLines } from "@/lib/stylePlan";
 import { describe, expect, it } from "vitest";
 import { breakoutTarget, checkinVerdict } from "@/lib/checkin";
@@ -158,5 +159,29 @@ describe("follower requests", () => {
   it("counts askers", () => {
     expect(asksLabel(1)).toBe("Asked by 1 follower");
     expect(asksLabel(4)).toBe("Asked by 4 followers");
+  });
+});
+
+describe("reel report card", () => {
+  const reel = { ig_media_id: "1", views: 1628, reach: 1117, likes: 52, comments: 18, shares: 63, saved: 5, avg_watch_ms: 6122, skip_rate: 65.3, stay_pct: 34.7, spread_per_1k: 41.8, too_early: false };
+  const usual = { stay_pct: 45, avg_watch_ms: 6500, spread_per_1k: 8, views: 1200, reels: 20 };
+  it("says each number in plain words against your usual", () => {
+    const lines = reportLines(reel, usual);
+    expect(lines.map((l) => [l.id, l.mark])).toEqual([["hook", "low"], ["watch", "ok"], ["spread", "good"]]);
+    expect(lines[0].text).toBe("3 in 10 people kept watching past the first 3 seconds");
+    expect(lines[2].text).toBe("68 people shared or saved it, 5.2× your usual");
+  });
+  it("picks the weakest number to fix, and waits 72 hours", () => {
+    expect(reportFix(reel, reportLines(reel, usual))).toContain("first 3 seconds");
+    expect(reportFix({ ...reel, too_early: true }, [])).toContain("72 hours");
+  });
+  it("only claims new people when reach beats followers", () => {
+    expect(newPeopleLine(1117, 1148)).toBeNull();
+    expect(newPeopleLine(2000, 1148)).toContain("At least 852");
+  });
+  it("summarises followers vs new people", () => {
+    const s = splitSummary({ follower: 11, non_follower: 102, days: 28 });
+    expect(s?.newPct).toBe(90);
+    expect(s?.headline).toBe("9 in 10 accounts you reached didn't follow you");
   });
 });
