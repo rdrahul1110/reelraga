@@ -2,7 +2,7 @@ import { buildStylePlan, styleLabelText, styleReachLine, styleWhyLines } from "@
 import { describe, expect, it } from "vitest";
 import { breakoutTarget, checkinVerdict } from "@/lib/checkin";
 import { applyToggle } from "@/lib/feedback";
-import { breakoutLabel, earlyReason, fmtCount, fmtReach, isBreakout, lifestyleFinding, momentLabel, reasonGroup, songFitLabels, songMoveLabel, songRole, strongBasics, topBasics } from "@/lib/format";
+import { asksLabel, breakoutLabel, earlyReason, fmtCount, fmtReach, isBreakout, lifestyleFinding, momentLabel, reasonGroup, songFitLabels, songMoveLabel, songRole, strongBasics, topBasics } from "@/lib/format";
 import { cleanProfile, profilePayload } from "@/lib/local";
 
 describe("number formatting", () => {
@@ -151,5 +151,12 @@ describe("fashion & GRWM plan", () => {
     expect(plan[1].steps[0].detail).toContain("before");
     expect(plan[3].steps.find((s) => s.id === "edit:length")?.detail).toBe("Aim for about 15 seconds, like this Reel.");
     expect(plan[4].steps.find((s) => s.id === "post:hashtags")?.detail).toContain("#grwm #makeup");
+  });
+});
+
+describe("follower requests", () => {
+  it("counts askers", () => {
+    expect(asksLabel(1)).toBe("Asked by 1 follower");
+    expect(asksLabel(4)).toBe("Asked by 4 followers");
   });
 });

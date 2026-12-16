@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Flame, Music, Pause, Play, Rocket, Users, Youtube } from "lucide-react";
+import { CalendarDays, Flame, MessageCircle, Music, Pause, Play, Rocket, Users, Youtube } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { Cover } from "@/components/reel/Cover";
 import { earlySongsQuery, trendingSongsQuery, type EarlySong, type TrendingSong } from "@/lib/api";
-import { earlyReason, fmtCount, momentLabel, songFitLabels, songMoveLabel, songRole } from "@/lib/format";
+import { asksLabel, earlyReason, fmtCount, momentLabel, songFitLabels, songMoveLabel, songRole } from "@/lib/format";
+import { myConnectionQuery, mySongRequestsQuery, type SongRequest } from "@/lib/igAuth";
 import { useProfile } from "@/lib/local";
 
 export const Route = createFileRoute("/songs")({
@@ -63,6 +64,13 @@ function SongsPage() {
           {updated && ` Updated ${updated}.`}
         </p>
 
+        <FollowerRequests
+          playing={player.current}
+          onPlay={(r) => {
+            if (r.preview_url) player.toggle(`req:${r.song_key}`, r.preview_url);
+          }}
+        />
+
         {tab === "early" ? (
           <EarlyList
             q={early}
@@ -116,6 +124,63 @@ function SongsPage() {
         )}
       </main>
     </>
+  );
+}
+
+/** "Your followers asked for": only for creators who connected Instagram; hidden when there's nothing to show. */
+function FollowerRequests({ playing, onPlay }: { playing: string | null; onPlay: (r: SongRequest) => void }) {
+  const conn = useQuery(myConnectionQuery);
+  const connected = Boolean(conn.data?.connected);
+  const q = useQuery({ ...mySongRequestsQuery, enabled: connected });
+  if (!connected || !q.data) return null;
+  const list = q.data.requests;
+  if (list.length === 0) {
+    if (q.data.checked_comments === 0) return null;
+    return (
+      <section className="rounded-xl border border-border bg-card p-3.5">
+        <p className="flex items-center gap-1.5 text-[14px] font-bold">
+          <MessageCircle className="size-4 text-pink-strong" aria-hidden /> Your followers' requests
+        </p>
+        <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">
+          We read {fmtCount(q.data.checked_comments)} comments on your Reels and found no song requests yet. Try ending your next caption with "Comment the song you want next 👇".
+        </p>
+      </section>
+    );
+  }
+  return (
+    <section className="rounded-xl border-2 border-pink-strong/30 bg-card p-3.5" aria-labelledby="req-h">
+      <h2 id="req-h" className="flex items-center gap-1.5 text-[15px] font-bold">
+        <MessageCircle className="size-4 text-pink-strong" aria-hidden /> Your followers asked for
+      </h2>
+      <ul className="mt-2 space-y-2">
+        {list.slice(0, 5).map((r) => {
+          const key = `req:${r.song_key}`;
+          return (
+            <li key={r.song_key} className="flex items-center gap-2.5">
+              <button
+                type="button"
+                disabled={!r.preview_url}
+                onClick={() => onPlay(r)}
+                aria-label={playing === key ? `Pause ${r.title}` : `Play ${r.title}`}
+                className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-md bg-ink text-white disabled:opacity-60"
+              >
+                {r.artwork_url && <img src={r.artwork_url} alt="" className="absolute inset-0 size-full object-cover" loading="lazy" />}
+                <span className="relative grid size-7 place-items-center rounded-full bg-black/55">
+                  {!r.preview_url ? <Music className="size-3.5" aria-hidden /> : playing === key ? <Pause className="size-3.5 fill-current" aria-hidden /> : <Play className="size-3.5 fill-current" aria-hidden />}
+                </span>
+              </button>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-bold leading-tight">{r.title}</span>
+                <span className="block truncate text-[12px] text-muted-foreground">{[r.artist, asksLabel(r.asks)].filter(Boolean).join(" · ")}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2.5 text-[11.5px] leading-snug text-muted-foreground">
+        From comments on your own Reels. Covering a requested song? Reply to them: "You asked, I sang it 🎤".
+      </p>
+    </section>
   );
 }
 

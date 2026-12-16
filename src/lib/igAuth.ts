@@ -275,3 +275,34 @@ async function getMyTwins(): Promise<IgTwins | null> {
 }
 
 export const myTwinsQuery = queryOptions({ queryKey: ["ig-twins"], queryFn: getMyTwins, staleTime: 5 * 60_000 });
+
+/** A song the creator's own followers asked for in comments (Instagram connected users only). */
+export interface SongRequest {
+  song_key: string;
+  title: string;
+  artist: string | null;
+  /** How many different comments asked for it. */
+  asks: number;
+  last_asked: string | null;
+  preview_url: string | null;
+  artwork_url: string | null;
+  youtube_id: string | null;
+  vocal_difficulty: string | null;
+  guitar_hook: string | null;
+  mood: string | null;
+}
+
+export interface MySongRequests {
+  checked_comments: number;
+  requests: SongRequest[];
+}
+
+export async function getMySongRequests(): Promise<MySongRequests | null> {
+  const { data } = await authClient.auth.getSession();
+  if (!data.session) return null;
+  const { data: r, error } = await authClient.rpc("get_my_song_requests");
+  if (error) throw new Error(error.message);
+  return (r as MySongRequests | null) ?? null;
+}
+
+export const mySongRequestsQuery = queryOptions({ queryKey: ["ig-song-requests"], queryFn: getMySongRequests, staleTime: 10 * 60_000 });

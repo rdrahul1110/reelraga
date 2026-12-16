@@ -184,3 +184,8 @@ export function momentLabel(m: { name: string; days_until: number } | null | und
   if (m.days_until === 1) return `${m.name} tomorrow`;
   return `${m.name} in ${m.days_until} days`;
 }
+
+/** "Asked by 4 followers" / "Asked by 1 follower". */
+export function asksLabel(n: number): string {
+  return `Asked by ${n} ${n === 1 ? "follower" : "followers"}`;
+}
