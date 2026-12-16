@@ -132,6 +132,20 @@ function Feed() {
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
         </Link>
 
+        <Link
+          to="/style"
+          className="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-2.5 transition-transform active:scale-[0.99]"
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary text-[20px]" aria-hidden>
+            👗
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14.5px] font-bold leading-tight">Fashion & GRWM Reels</span>
+            <span className="block truncate text-[12.5px] text-muted-foreground">What's working, and a plan to shoot yours</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
+
         {playlist.length > 0 && (
           <Link
             to="/feed"

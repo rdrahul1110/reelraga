@@ -452,3 +452,81 @@ export const earlySongsQuery = (role: "singer" | "guitarist", limit = 15) =>
     queryFn: () => rpc<EarlySongs>("get_early_songs", { p_role: role, p_limit: limit }),
     staleTime: 30 * 60 * 1000,
   });
+
+/* ---------- Fashion & GRWM ---------- */
+
+export type StyleNiche = "fashion" | "grwm";
+/** breakout = 5x+ followers or 3x+ the creator's usual; above_usual = 1.5x+ usual or 2x+ followers; new = under 72 hours old. */
+export type StyleLabel = "breakout" | "above_usual" | "new" | null;
+
+export interface StyleFeedReel {
+  video_id: string;
+  handle: string;
+  thumb: string | null;
+  posted_at: string | null;
+  views: number | null;
+  followers: number | null;
+  reach_x: number | null;
+  own_x: number | null;
+  label: StyleLabel;
+  format: string | null;
+  hook: string | null;
+}
+
+export interface StyleFeed {
+  niche: StyleNiche;
+  reels_studied: number;
+  creators: number;
+  breakouts: number;
+  above_usual: number;
+  reels: StyleFeedReel[];
+}
+
+export interface StyleTag {
+  key: string;
+  label: string;
+  group: "what" | "hook" | "sound" | "look" | "text";
+  value: string;
+  value_label: string;
+  /** How many Reels in the same niche have the same value, out of total. */
+  same_n: number;
+  total: number;
+}
+
+export interface StyleReel {
+  found: boolean;
+  video_id: string;
+  niche: StyleNiche;
+  handle: string;
+  thumb: string | null;
+  permalink: string | null;
+  caption: string | null;
+  hashtags: string[];
+  posted_at: string | null;
+  duration_sec: number | null;
+  views: number | null;
+  likes: number | null;
+  comments: number | null;
+  followers: number | null;
+  reach_x: number | null;
+  own_x: number | null;
+  usual_views: number | null;
+  label: StyleLabel;
+  first_3s_text: string | null;
+  audio_name: string | null;
+  tags: StyleTag[];
+}
+
+export const styleFeedQuery = (niche: StyleNiche) =>
+  queryOptions({
+    queryKey: ["style-feed", niche],
+    queryFn: () => rpc<StyleFeed>("get_lifestyle_feed", { p_niche: niche, p_limit: 60 }),
+    staleTime: 10 * 60 * 1000,
+  });
+
+export const styleReelQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["style-reel", id],
+    queryFn: () => rpc<StyleReel>("get_lifestyle_reel", { p_video_id: id }),
+    staleTime: 10 * 60 * 1000,
+  });

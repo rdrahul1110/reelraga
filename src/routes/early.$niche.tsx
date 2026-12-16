@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Eye, Sparkles } from "lucide-react";
 import { LogoMark } from "@/components/app/Logo";
@@ -8,7 +8,7 @@ import { Cover } from "@/components/reel/Cover";
 import { JoinForm } from "@/components/waitlist/JoinForm";
 import { earlyLookQuery } from "@/lib/api";
 import { fmtCount, humanise, lifestyleFinding } from "@/lib/format";
-import { landingNicheStore, logEvent } from "@/lib/landing";
+import { landingNicheStore, logEvent, openFreeApp } from "@/lib/landing";
 
 export const Route = createFileRoute("/early/$niche")({
   head: ({ params }) => ({
@@ -22,6 +22,7 @@ function EarlyLookPage() {
   const niche = raw === "grwm" ? "grwm" : "fashion";
   const label = niche === "grwm" ? "GRWM" : "Fashion";
   const q = useQuery(earlyLookQuery(niche));
+  const navigate = useNavigate();
   const d = q.data;
 
   useEffect(() => {
@@ -54,6 +55,17 @@ function EarlyLookPage() {
 
       {q.isError && !d && <div className="mt-4"><ErrorState what="the early look" onRetry={() => void q.refetch()} /></div>}
       {!d && !q.isError && <div className="mt-4"><CardSkeletons count={2} /></div>}
+
+      <button
+        type="button"
+        onClick={() => {
+          logEvent("try_click", { niche });
+          void navigate({ to: openFreeApp(niche) });
+        }}
+        className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-xl bg-ig-gradient text-[15px] font-bold text-primary-foreground shadow-ig"
+      >
+        Open the {label} feed, free
+      </button>
 
       {findings.length > 0 && (
         <section className="mt-5 rounded-2xl border border-border bg-card p-4">

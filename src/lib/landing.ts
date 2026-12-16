@@ -20,8 +20,8 @@ export interface NicheOption {
 export const NICHES: NicheOption[] = [
   { id: "singing", label: "Singing", emoji: "🎤", category: "Singing", line: "Songs to cover this week, with previews, and singing Reels that broke out.", mode: "app" },
   { id: "guitar", label: "Guitar", emoji: "🎸", category: "Guitar / instrument", line: "Songs with riffs that work on Reels, and guitar Reels that broke out.", mode: "app" },
-  { id: "fashion", label: "Fashion", emoji: "👗", category: "Fashion / outfits", line: "Outfit Reels that broke out, and the hook they used.", mode: "early" },
-  { id: "grwm", label: "GRWM", emoji: "💄", category: "Beauty / GRWM", line: "GRWM Reels that broke out, and what they do in the first 3 seconds.", mode: "early" },
+  { id: "fashion", label: "Fashion", emoji: "👗", category: "Fashion / outfits", line: "Outfit Reels that beat their usual, what each one did, and a plan to shoot yours.", mode: "app" },
+  { id: "grwm", label: "GRWM", emoji: "💄", category: "Beauty / GRWM", line: "GRWM Reels that broke out, what they do in the first 3 seconds, and a plan to shoot yours.", mode: "app" },
   { id: "other", label: "Something else", emoji: "✨", category: "Something else", line: "We're adding niches by demand. Tell us yours and the most-asked niche comes next.", mode: "waitlist" },
 ];
 
@@ -52,9 +52,13 @@ export function logEvent(event: PageEvent, props?: Record<string, string | numbe
     );
 }
 
-/** Opens the free app for a music niche: unlocks this device and pre-sets singer vs guitarist. */
-export function openFreeApp(niche: LandingNiche): "/start" {
+/** Opens the free app: music niches go to onboarding (singer vs guitarist pre-set), fashion / GRWM straight to their feed. */
+export function openFreeApp(niche: LandingNiche): "/start" | "/style" {
   unlockPreview();
+  if (niche === "fashion" || niche === "grwm") {
+    landingNicheStore.set(niche);
+    return "/style";
+  }
   if (niche === "guitar") {
     const p = profileStore.get();
     profileStore.set(cleanProfile({ ...(p ?? {}), instrument: "guitar" }));

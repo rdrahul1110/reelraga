@@ -1,3 +1,4 @@
+import { buildStylePlan, styleLabelText, styleReachLine, styleWhyLines } from "@/lib/stylePlan";
 import { describe, expect, it } from "vitest";
 import { breakoutTarget, checkinVerdict } from "@/lib/checkin";
 import { applyToggle } from "@/lib/feedback";
@@ -121,5 +122,34 @@ describe("be early songs", () => {
     expect(momentLabel({ name: "Christmas", days_until: 10 })).toBe("Christmas in 10 days");
     expect(momentLabel({ name: "Lohri", days_until: 1 })).toBe("Lohri tomorrow");
     expect(momentLabel(null)).toBeNull();
+  });
+});
+
+describe("fashion & GRWM plan", () => {
+  const t = (key: string, value: string, value_label: string, same_n = 3, total = 30) => ({ key, label: key, group: "look" as const, value, value_label, same_n, total });
+  const reel = {
+    niche: "grwm" as const,
+    first_3s_text: "POV: 5 min look",
+    audio_name: null,
+    duration_sec: 14.6,
+    hashtags: ["grwm", "makeup"],
+    tags: [t("hook_type", "transition_reveal", "Transition reveal", 7, 32), t("audio_type", "trending_audio", "Trending audio"), t("setting", "bedroom", "Bedroom"), t("cta", "none", "None")],
+  };
+  it("labels and reach lines", () => {
+    expect(styleLabelText("breakout")).toBe("Breakout");
+    expect(styleReachLine({ own_x: 8.46, reach_x: 4.03 })).toBe("8.5× their usual views");
+    expect(styleReachLine({ own_x: 1, reach_x: 0.25 })).toBe("0.3× their followers");
+  });
+  it("explains what the Reel does with peer counts", () => {
+    const why = styleWhyLines(reel);
+    expect(why[0]).toEqual({ group: "Opening", text: "Opens with: transition reveal", share: "7 of 32 GRWM Reels do this" });
+    expect(why.some((w) => w.text.startsWith("Asks viewers"))).toBe(false);
+  });
+  it("builds a 5-stage plan from the tags", () => {
+    const plan = buildStylePlan(reel);
+    expect(plan.map((s) => s.id)).toEqual(["setup", "opening", "film", "edit", "post"]);
+    expect(plan[1].steps[0].detail).toContain("before");
+    expect(plan[3].steps.find((s) => s.id === "edit:length")?.detail).toBe("Aim for about 15 seconds, like this Reel.");
+    expect(plan[4].steps.find((s) => s.id === "post:hashtags")?.detail).toContain("#grwm #makeup");
   });
 });
