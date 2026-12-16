@@ -54,7 +54,9 @@ export function styleWhyLines(r: Pick<StyleReel, "tags" | "niche" | "first_3s_te
   const fmt = tag(r, "format");
   if (fmt && fmt.value !== "other") out.push({ group: "Format", text: fmt.value_label, share: share(fmt, w) });
   const audio = tag(r, "audio_type");
-  if (audio) out.push({ group: "Sound", text: audio.value_label + (r.audio_name ? `: ${r.audio_name}` : ""), share: share(audio, w) });
+  // The song name only makes sense when the sound is music, not when the creator is talking over it.
+  const songSound = audio && (audio.value === "trending_audio" || audio.value === "music_only");
+  if (audio) out.push({ group: "Sound", text: audio.value_label + (songSound && r.audio_name ? `: ${r.audio_name}` : ""), share: share(audio, w) });
   const pacing = tag(r, "pacing");
   if (pacing) out.push({ group: "Look", text: pacing.value_label, share: share(pacing, w) });
   const setting = tag(r, "setting");
