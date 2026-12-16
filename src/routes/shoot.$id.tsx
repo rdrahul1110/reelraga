@@ -12,6 +12,7 @@ import { editAppStore, shotStepsStore, toggleShotStep, useLocal, useProfile } fr
 import { buildEditKit, EDIT_APPS } from "@/lib/editKit";
 import { buildShootPlan, roleForReel, type CardKey } from "@/lib/shootPlan";
 import { toast } from "sonner";
+import { FocusBanner, TrackPlanCard } from "@/components/loop/LoopBits";
 
 export const Route = createFileRoute("/shoot/$id")({
   head: () => ({
@@ -43,7 +44,13 @@ function ShootPage() {
             </Link>
           </div>
         )}
-        {q.data?.found && <Plan id={id} d={q.data} />}
+        {q.data?.found && (
+          <>
+            <FocusBanner compact />
+            <TrackPlanCard sourceVideoId={id} song={q.data.song ?? null} />
+            <Plan id={id} d={q.data} />
+          </>
+        )}
       </main>
     </>
   );

@@ -1,4 +1,5 @@
 import { newPeopleLine, reportFix, reportLines, splitSummary } from "@/lib/reportCard";
+import { focusState, focusVerdict, progressLine, smallWin, usualFromSeries, weakestMetric } from "@/lib/loop";
 import { buildStylePlan, styleLabelText, styleReachLine, styleWhyLines } from "@/lib/stylePlan";
 import { describe, expect, it } from "vitest";
 import { breakoutTarget, checkinVerdict } from "@/lib/checkin";
@@ -183,5 +184,26 @@ describe("reel report card", () => {
     const s = splitSummary({ follower: 11, non_follower: 102, days: 28 });
     expect(s?.newPct).toBe(90);
     expect(s?.headline).toBe("9 in 10 accounts you reached didn't follow you");
+  });
+});
+
+describe("post -> improve -> post loop", () => {
+  const mk = (i: number, stay: number, watch: number, spread: number, early = false) => ({
+    ig_media_id: String(i), posted_at: `2026-08-${String(i).padStart(2, "0")}`, views: 1000, reach: 800, likes: 50, comments: 5, shares: 5, saved: 5,
+    avg_watch_ms: watch, skip_rate: 100 - stay, stay_pct: stay, spread_per_1k: spread, too_early: early,
+  });
+  const usual = { stay_pct: 45, avg_watch_ms: 7000, spread_per_1k: 8, views: 1000, reels: 10 };
+  const s = [mk(1, 30, 7000, 8), mk(2, 46, 7100, 8), mk(3, 50, 7000, 9), mk(4, 45, 5000, 8), mk(5, 47, 7800, 8), mk(6, 55, 8000, 30, true)];
+  it("starts with the weakest number and turns it into a habit after 2 wins", () => {
+    expect(weakestMetric(s[0], usual)).toBe("hook");
+    expect(focusState(s, usual)).toEqual({ focus: "watch", streak: 1, habits: ["hook"], lastMet: true, lastFocus: "watch" });
+  });
+  it("shows progress, small wins and whether the focus was met", () => {
+    expect(progressLine(s, "hook")?.text).toBe("Hook: 4 in 10 → 5 in 10 stayed");
+    expect(smallWin(s[4], s)).toBe("Your best watch time in your last 5 Reels");
+    expect(focusVerdict(s[4], usual, "watch")?.met).toBe(true);
+  });
+  it("works out the usual from the creator's own Reels", () => {
+    expect(usualFromSeries(s)?.stay_pct).toBe(46);
   });
 });

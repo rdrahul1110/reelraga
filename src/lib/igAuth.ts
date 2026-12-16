@@ -329,3 +329,45 @@ export async function getMyReelCards(): Promise<MyReelCards | null> {
 }
 
 export const myReelCardsQuery = queryOptions({ queryKey: ["ig-reel-cards"], queryFn: getMyReelCards, staleTime: 10 * 60_000 });
+
+/* ---------- Post -> improve -> post loop ---------- */
+
+export interface LoopPlan {
+  id: number;
+  source_video_id: string;
+  song_title: string | null;
+  saved_at: string;
+  status: "waiting" | "suggested" | "confirmed";
+  reel: (import("./loop").SeriesReel & { permalink: string | null; thumbnail_url: string | null; caption: string | null }) | null;
+}
+
+export interface MyLoop {
+  plans: LoopPlan[];
+  recent_reels: { ig_media_id: string; caption: string | null; thumbnail_url: string | null; posted_at: string | null }[];
+  series: import("./loop").SeriesReel[];
+}
+
+export async function getMyLoop(): Promise<MyLoop | null> {
+  const { data } = await authClient.auth.getSession();
+  if (!data.session) return null;
+  const { data: r, error } = await authClient.rpc("get_my_loop");
+  if (error) throw new Error(error.message);
+  return (r as MyLoop | null) ?? null;
+}
+
+export const myLoopQuery = queryOptions({ queryKey: ["ig-loop"], queryFn: getMyLoop, staleTime: 5 * 60_000 });
+
+export async function trackMyPlan(sourceVideoId: string, song: string | null): Promise<void> {
+  const { error } = await authClient.rpc("track_my_plan", { p_source_video_id: sourceVideoId, p_song: song });
+  if (error) throw new Error(error.message);
+}
+
+export async function answerMyPlan(planId: number, yes: boolean, igMediaId?: string): Promise<void> {
+  const { error } = await authClient.rpc("answer_my_plan", { p_plan_id: planId, p_yes: yes, p_ig_media_id: igMediaId ?? null });
+  if (error) throw new Error(error.message);
+}
+
+export async function untrackMyPlan(planId: number): Promise<void> {
+  const { error } = await authClient.rpc("untrack_my_plan", { p_plan_id: planId });
+  if (error) throw new Error(error.message);
+}

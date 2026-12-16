@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FocusBanner } from "@/components/loop/LoopBits";
 import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, ExternalLink } from "lucide-react";
@@ -46,6 +47,7 @@ function PlanPage() {
       <AppHeader step={3} back />
       <main className="space-y-5 px-4 pb-40 pt-4">
         <h1 className="sr-only">Your shoot plan</h1>
+        <FocusBanner />
         <MasterPlan />
         {(q.data?.available || noLane) && <h2 className="pt-2 text-[13px] font-bold uppercase tracking-wide text-muted-foreground">More ideas for your lane</h2>}
         {noLane && (

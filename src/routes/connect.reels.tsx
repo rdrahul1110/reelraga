@@ -7,6 +7,7 @@ import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { Cover } from "@/components/reel/Cover";
 import { fmtCount } from "@/lib/format";
 import { myConnectionQuery, myReelCardsQuery, type MyReelCards } from "@/lib/igAuth";
+import { FocusBanner, PlanVerdicts, ProgressStrip, useLoop } from "@/components/loop/LoopBits";
 import { NUMBER_MEANINGS, newPeopleLine, reportFix, reportLines, splitSummary, type CardLine, type Mark } from "@/lib/reportCard";
 
 export const Route = createFileRoute("/connect/reels")({
@@ -27,10 +28,11 @@ function ReelCardsPage() {
   const q = useQuery({ ...myReelCardsQuery, enabled: connected });
   const d = q.data;
   const split = splitSummary(d?.split ?? null);
+  const { loop } = useLoop();
 
   return (
     <>
-      <AppHeader back title="Your Reel report cards" />
+      <AppHeader back title="Your Reels" />
       <main className="space-y-4 px-3 pb-24 pt-3">
         {conn.data && !connected && (
           <div className="rounded-xl border border-border bg-card p-5 text-center">
@@ -49,6 +51,10 @@ function ReelCardsPage() {
               The 3 numbers that decide how far a Reel goes, in plain words, each compared with your usual Reel
               {d.usual?.reels ? ` (your last ${d.usual.reels})` : ""}.
             </p>
+
+            <FocusBanner />
+            {loop.data && <PlanVerdicts loop={loop.data} />}
+            {loop.data && <ProgressStrip loop={loop.data} />}
 
             {split && (
               <section className="rounded-xl border border-border bg-card p-4" aria-labelledby="who-h">
