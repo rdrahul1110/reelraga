@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import type { Feedback, FeedItem } from "@/lib/api";
 import { fmtCount } from "@/lib/format";
 import { Cover } from "./Cover";
+import { ReelPlayer } from "./ReelPlayer";
 import { ReachBadge } from "./ReachBadge";
 import { ReactionRow } from "./ReactionRow";
 
@@ -24,13 +25,22 @@ export function QuickSheet({ item, onClose, onReact }: Props) {
       >
         {item && (
           <div className="space-y-4">
+            <ReelPlayer
+              key={item.video_id}
+              link={item.link}
+              handle={item.handle}
+              showOpenLink={false}
+              className="pr-8"
+              poster={
+                <div className="relative mx-auto aspect-[9/16] h-[40dvh] max-h-[380px] overflow-hidden rounded-xl bg-secondary">
+                  <Cover src={item.thumbnail_url} alt={`Cover of a Reel by @${item.handle}`} eager />
+                  <span className="absolute left-1.5 top-1.5">
+                    <ReachBadge reach={item.reach_x} tooNew={item.too_new_to_judge} climbing={item.still_climbing} />
+                  </span>
+                </div>
+              }
+            />
             <div className="flex gap-3 pr-8">
-              <div className="relative aspect-[9/16] w-[104px] shrink-0 overflow-hidden rounded-xl bg-secondary">
-                <Cover src={item.thumbnail_url} alt={`Cover of a Reel by @${item.handle}`} eager />
-                <span className="absolute left-1.5 top-1.5">
-                  <ReachBadge reach={item.reach_x} tooNew={item.too_new_to_judge} climbing={item.still_climbing} />
-                </span>
-              </div>
               <div className="min-w-0 flex-1">
                 <SheetTitle className="truncate text-[15px] font-bold">@{item.handle}</SheetTitle>
                 {item.song && (

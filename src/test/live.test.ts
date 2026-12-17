@@ -219,3 +219,14 @@ describe("bestPartLine", () => {
     expect(bestPartLine(null)).toBeNull();
   });
 });
+
+describe("igEmbedUrl", () => {
+  it("turns Reel/post links into Instagram's official embed", async () => {
+    const { igEmbedUrl, igMeasuredHeight } = await import("@/lib/igEmbed");
+    expect(igEmbedUrl("https://www.instagram.com/reel/DdEXT8gowWc/?igsh=x")).toBe("https://www.instagram.com/reel/DdEXT8gowWc/embed/");
+    expect(igEmbedUrl("https://www.instagram.com/p/DdEXT8gowWc/")).toBe("https://www.instagram.com/p/DdEXT8gowWc/embed/");
+    expect(igEmbedUrl("https://youtube.com/watch?v=1")).toBeNull();
+    expect(igMeasuredHeight('{"type":"MEASURE","details":{"height":712}}')).toBe(712);
+    expect(igMeasuredHeight("nope")).toBeNull();
+  });
+});

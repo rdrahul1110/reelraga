@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { Cover } from "@/components/reel/Cover";
+import { ReelPlayer } from "@/components/reel/ReelPlayer";
 import { styleReelQuery } from "@/lib/api";
 import { fmtCount } from "@/lib/format";
 import { checksStore, toggleCheck, useLocal } from "@/lib/local";
@@ -74,10 +75,17 @@ function StyleReelPage() {
     <>
       <AppHeader back title="Why it worked" />
       <main className="space-y-4 px-3 pb-40 pt-3">
+        <ReelPlayer
+          link={d.permalink}
+          handle={d.handle}
+          showOpenLink={false}
+          poster={
+            <div className="relative mx-auto aspect-[9/16] h-[46vh] max-h-[420px] overflow-hidden rounded-2xl border border-border bg-secondary">
+              <Cover src={d.thumb} alt={`Reel by @${d.handle}`} eager />
+            </div>
+          }
+        />
         <section className="flex gap-3">
-          <div className="relative aspect-[9/16] w-28 shrink-0 overflow-hidden rounded-xl border border-border">
-            <Cover src={d.thumb} alt={`Reel by @${d.handle}`} />
-          </div>
           <div className="min-w-0 flex-1 space-y-1.5 pt-1">
             {label && (
               <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-bold ${d.label === "breakout" ? "bg-rising-strong text-white" : "bg-rising-soft text-rising-strong"}`}>
@@ -92,7 +100,7 @@ function StyleReelPage() {
             {d.usual_views ? <p className="text-[12.5px] text-muted-foreground tabular-nums">Their usual Reel: {fmtCount(d.usual_views)} views</p> : null}
             {d.permalink && (
               <a href={d.permalink} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold text-foreground underline">
-                Watch on Instagram <ExternalLink className="size-3.5" aria-hidden />
+                Open on Instagram <ExternalLink className="size-3.5" aria-hidden />
               </a>
             )}
           </div>

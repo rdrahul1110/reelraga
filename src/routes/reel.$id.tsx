@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, Clapperboard, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, Play, Sun, Type, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, Clapperboard, Clock, Copy, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, Play, Sun, Type, type LucideIcon } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { Fold } from "@/components/app/Fold";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
+import { ReelPlayer } from "@/components/reel/ReelPlayer";
 import { BestPart } from "@/components/songs/BestPart";
 import { ReactionRow } from "@/components/reel/ReactionRow";
 import { MissedTraits, ReelVerdict, type KindInfo } from "@/components/reel/ReelVerdict";
@@ -231,22 +232,25 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
 
   return (
     <>
-      <div className="relative mx-auto aspect-[9/16] h-[52vh] max-h-[460px] overflow-hidden rounded-2xl bg-secondary">
-        <Cover src={d.thumbnail_url} alt={`Cover of the Reel by @${d.handle}`} eager />
-        {verdict && (
-          <span
-            className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-primary-foreground ${isBreakout(d.reach_x) ? "bg-opportunity-strong" : "bg-scrim"}`}
-          >
-            {verdict}
-          </span>
-        )}
-        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-3 pb-3 pt-14 text-primary-foreground">
-          <h1 className="truncate text-[15px] font-bold">@{d.handle}</h1>
+      <ReelPlayer
+        link={d.link}
+        handle={d.handle}
+        poster={
+        <div className="relative mx-auto aspect-[9/16] h-[52vh] max-h-[460px] overflow-hidden rounded-2xl bg-secondary">
+          <Cover src={d.thumbnail_url} alt={`Cover of the Reel by @${d.handle}`} eager />
+          {verdict && (
+            <span
+              className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-primary-foreground ${isBreakout(d.reach_x) ? "bg-opportunity-strong" : "bg-scrim"}`}
+            >
+              {verdict}
+            </span>
+          )}
+          <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-3 pb-3 pt-14 text-primary-foreground">
+            <h1 className="truncate text-[15px] font-bold">@{d.handle}</h1>
+          </div>
         </div>
-      </div>
-      <a href={d.link} target="_blank" rel="noreferrer" className="mx-auto flex min-h-11 w-fit items-center gap-1 text-[13px] font-semibold text-primary-strong">
-        Open on Instagram <ExternalLink className="size-3.5" aria-hidden />
-      </a>
+        }
+      />
 
       <ReachMeter d={d} />
 
