@@ -189,3 +189,35 @@ export function momentLabel(m: { name: string; days_until: number } | null | und
 export function asksLabel(n: number): string {
   return `Asked by ${n} ${n === 1 ? "follower" : "followers"}`;
 }
+
+const PART_WORD: Record<string, string> = { chorus: "the chorus", verse: "a verse", intro: "the intro", bridge: "the bridge" };
+const mmss = (n: number) => `${Math.floor(n / 60)}:${String(Math.round(n % 60)).padStart(2, "0")}`;
+
+/**
+ * "Best part to sing" for a song: what peers sing most, and where it is in the original.
+ * e.g. { line: "Sing the chorus", detail: "1:56–2:20 in the original · 5 of 5 creators sing this part" }.
+ */
+export function bestPartLine(h: {
+  start_sec: number | null;
+  end_sec: number | null;
+  part: string | null;
+  peers: { total: number; chorus: number; verse: number; intro: number } | null;
+} | null | undefined): { line: string; detail: string | null } | null {
+  if (!h) return null;
+  const p = h.peers;
+  let peerPart: string | null = null;
+  let peerN = 0;
+  if (p && p.total > 0) {
+    const best = (["chorus", "verse", "intro"] as const).map((k) => [k, p[k]] as const).sort((a, b) => b[1] - a[1])[0];
+    if (best[1] > 0) {
+      peerPart = best[0];
+      peerN = best[1];
+    }
+  }
+  const part = h.part ?? peerPart;
+  if (!part) return null;
+  const bits: string[] = [];
+  if (h.start_sec != null && h.end_sec != null && (h.part === part || !peerPart)) bits.push(`${mmss(h.start_sec)}–${mmss(h.end_sec)} in the original`);
+  if (peerPart === part && p) bits.push(`${peerN} of ${p.total} ${p.total === 1 ? "creator sings" : "creators sing"} this part`);
+  return { line: `Sing ${PART_WORD[part] ?? part}`, detail: bits.length ? bits.join(" · ") : null };
+}

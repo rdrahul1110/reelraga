@@ -7,6 +7,8 @@ import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
+import { Fold, MoreLine } from "@/components/app/Fold";
+import { BestPart } from "@/components/songs/BestPart";
 import { rateTutorial, reelQuery, tutorialsQuery, type ReelDetail, type Tutorial } from "@/lib/api";
 import { editAppStore, shotStepsStore, toggleShotStep, useLocal, useProfile } from "@/lib/local";
 import { buildEditKit, EDIT_APPS } from "@/lib/editKit";
@@ -105,7 +107,7 @@ function Plan({ id, d }: { id: string; d: ReelDetail }) {
       </section>
 
       <p className="text-[13px] leading-snug text-muted-foreground">
-        Six short steps, made for your first time. Tap <span className="font-bold text-foreground">Add</span> on anything you want to keep in your shoot plan.
+        Six short steps. Tap one to open it, and <span className="font-bold text-foreground">Add</span> what you want to keep.
       </p>
 
       {plan.cards.map((c, i) => {
@@ -113,24 +115,26 @@ function Plan({ id, d }: { id: string; d: ReelDetail }) {
         const stepsForAll = c.key === "shots" ? plan.shots.map((s) => ({ id: s.id, text: `${s.time} · ${s.title}: ${s.show}` })) : c.steps;
         const allOn = stepsForAll.length > 0 && stepsForAll.every((s) => isOn(`${id}:${c.key}:${s.id}`));
         return (
-          <section key={c.key} className="rounded-xl border border-border bg-card p-4" aria-labelledby={`card-${c.key}`}>
-            <header className="flex items-center gap-2.5">
+          <Fold
+            key={c.key}
+            defaultOpen={i === 0}
+            title={`${i + 1}. ${c.title}`}
+            summary={`${stepsForAll.length} ${stepsForAll.length === 1 ? "step" : "steps"} · about ${c.minutes} min${stepsForAll.filter((s) => isOn(`${id}:${c.key}:${s.id}`)).length ? ` · ${stepsForAll.filter((s) => isOn(`${id}:${c.key}:${s.id}`)).length} added` : ""}`}
+            icon={
               <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary-strong">
                 <Icon className="size-5" aria-hidden />
               </span>
-              <div className="min-w-0 flex-1">
-                <h2 id={`card-${c.key}`} className="text-[15px] font-bold leading-tight">
-                  {i + 1}. {c.title}
-                </h2>
-                <p className="text-[12px] text-muted-foreground">About {c.minutes} min</p>
-              </div>
+            }
+            actions={
               <button type="button" onClick={() => addAll(c.key, stepsForAll)} className="h-8 shrink-0 rounded-full px-2 text-[12px] font-bold text-primary-strong">
                 {allOn ? "Remove all" : "Add all"}
               </button>
-            </header>
+            }
+          >
 
+            {c.key === "song" && role !== "guitarist" && <BestPart hook={d.song_preview?.hook} title={d.song ?? "this song"} className="mb-3" />}
             {c.key === "shots" ? (
-              <ol className="mt-3 space-y-2.5">
+              <ol className="space-y-2.5">
                 {plan.shots.map((s) => {
                   const text = `${s.time} · ${s.title}: ${s.show}`;
                   return (
@@ -143,25 +147,25 @@ function Plan({ id, d }: { id: string; d: ReelDetail }) {
                         <AddButton on={isOn(`${id}:shots:${s.id}`)} onClick={() => toggle("shots", s.id, text)} label={s.title} />
                       </div>
                       <p className="mt-1.5 text-[13px] leading-snug">{s.show}</p>
-                      <p className="mt-1 text-[12px] leading-snug text-muted-foreground">Tip: {s.tip}</p>
+                      <MoreLine label="Tip">{s.tip}</MoreLine>
                     </li>
                   );
                 })}
               </ol>
             ) : (
-              <ul className="mt-3 divide-y divide-border">
+              <ul className="divide-y divide-border">
                 {c.steps.map((s) => (
                   <li key={s.id} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
                     <div className="min-w-0 flex-1">
                       <p className="text-[14px] leading-snug">{s.text}</p>
-                      {s.why && <p className="mt-1 text-[12px] leading-snug text-muted-foreground">Why: {s.why}</p>}
+                      {s.why && <MoreLine>{s.why}</MoreLine>}
                     </div>
                     <AddButton on={isOn(`${id}:${c.key}:${s.id}`)} onClick={() => toggle(c.key, s.id, s.text)} label={s.text} />
                   </li>
                 ))}
               </ul>
             )}
-          </section>
+          </Fold>
         );
       })}
 
@@ -214,18 +218,16 @@ function EditCard({
   const allOn = steps.length > 0 && steps.every((s) => isOn(`${id}:edit:${s.id}`));
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4" aria-labelledby="card-edit">
-      <header className="flex items-center gap-2.5">
+    <Fold
+      title={`6. Edit it${appName ? ` in ${appName}` : ""}`}
+      summary={steps.length ? `${steps.length} steps · about 15 min` : "Pick your editing app"}
+      icon={
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary-strong">
           <Scissors className="size-5" aria-hidden />
         </span>
-        <div className="min-w-0 flex-1">
-          <h2 id="card-edit" className="text-[15px] font-bold leading-tight">
-            6. Edit it{appName ? ` in ${appName}` : ""}
-          </h2>
-          <p className="text-[12px] text-muted-foreground">About 15 min</p>
-        </div>
-        {steps.length > 0 && (
+      }
+      actions={
+        steps.length > 0 && (
           <button
             type="button"
             onClick={() => {
@@ -237,10 +239,10 @@ function EditCard({
           >
             {allOn ? "Remove all" : "Add all"}
           </button>
-        )}
-      </header>
-
-      <div className="mt-3" role="radiogroup" aria-label="App you edit in">
+        )
+      }
+    >
+      <div role="radiogroup" aria-label="App you edit in">
         <p className="text-[13px] font-semibold">{app ? "Editing in" : "Which app do you edit in?"}</p>
         <div className="mt-1.5 grid grid-cols-2 gap-1.5">
           {EDIT_APPS.map((a) => {
@@ -274,11 +276,8 @@ function EditCard({
                   <AddButton on={isOn(`${id}:edit:${s.id}`)} onClick={() => toggle("edit", s.id, kitText(s.title, s.text, app!))} label={s.title} />
                 </div>
                 <p className="mt-1 text-[14px] leading-snug">{s.text}</p>
-                <p className="mt-1.5 text-[12.5px] leading-snug">
-                  <span className="font-semibold">How: </span>
-                  {s.how}
-                </p>
-                {s.why && <p className="mt-1 text-[12px] leading-snug text-muted-foreground">Why: {s.why}</p>}
+                <MoreLine label="How to do it">{s.how}</MoreLine>
+                {s.why && <MoreLine>{s.why}</MoreLine>}
                 {tutorials[s.id] && app && <WatchHow t={tutorials[s.id]} title={s.title} app={app} step={s.id} />}
                 {s.note && (
                   <p className="mt-1.5 flex gap-1.5 rounded-md bg-rising-soft px-2 py-1.5 text-[12px] leading-snug text-rising-strong">
@@ -288,10 +287,10 @@ function EditCard({
               </li>
             ))}
           </ol>
-          <p className="mt-2.5 text-[11.5px] leading-snug text-muted-foreground">Buttons can move a little between app versions and phones. If something looks different, look for the feature by its name.</p>
+          <p className="mt-2.5 text-[11.5px] leading-snug text-muted-foreground">Buttons can move a little between app versions. Look for the feature by its name.</p>
         </>
       )}
-    </section>
+    </Fold>
   );
 }
 

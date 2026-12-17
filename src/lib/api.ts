@@ -133,7 +133,7 @@ export interface ReelDetail {
   /** Hashtags from the Reel's caption, in the order used, without "#". */
   hashtags?: string[] | null;
   /** A 30-second Apple Music preview (or a YouTube video) of the original song, when we found one. */
-  song_preview?: { preview_url: string | null; artwork_url: string | null; youtube_id: string | null; apple_url: string | null } | null;
+  song_preview?: { preview_url: string | null; artwork_url: string | null; youtube_id: string | null; apple_url: string | null; hook?: SongHook | null } | null;
   counts: Counts;
   mine: Feedback[];
 }
@@ -331,6 +331,15 @@ export const rateTutorial = (app: string, step: string, videoId: string, vote: 1
     p_vote: vote,
   });
 
+/** The best part of a song to sing: the hook's time in the original video, and what peer creators sing. No lyrics. */
+export interface SongHook {
+  youtube_id: string | null;
+  start_sec: number | null;
+  end_sec: number | null;
+  part: "chorus" | "verse" | "intro" | "bridge" | null;
+  peers: { total: number; chorus: number; verse: number; intro: number } | null;
+}
+
 /** One song on the "Songs to cover" screen. Numbers come from get_trending_songs. */
 export interface TrendingSong {
   song_key: string;
@@ -357,6 +366,7 @@ export interface TrendingSong {
   artwork_url: string | null;
   apple_url: string | null;
   youtube_id: string | null;
+  hook?: SongHook | null;
   reels: { video_id: string; thumb: string | null; handle: string; breakout: boolean }[];
 }
 
@@ -433,6 +443,7 @@ export interface EarlySong {
   days_on_chart_7d: number;
   peer_reels: number;
   moment: { name: string; days_until: number } | null;
+  hook?: SongHook | null;
   preview_url: string | null;
   artwork_url: string | null;
   youtube_id: string | null;

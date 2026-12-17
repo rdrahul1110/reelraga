@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Clapperboard, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, Play, Sun, Type, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, Clapperboard, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, Play, Sun, Type, type LucideIcon } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
+import { Fold } from "@/components/app/Fold";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
+import { BestPart } from "@/components/songs/BestPart";
 import { ReactionRow } from "@/components/reel/ReactionRow";
 import { MissedTraits, ReelVerdict, type KindInfo } from "@/components/reel/ReelVerdict";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -141,6 +143,7 @@ type Fact = { Icon: LucideIcon; label: string; value: string };
 
 function WhySection({ title, Icon, facts, reasons, quote }: { title: string; Icon: LucideIcon; facts: Fact[]; reasons: Reason[]; quote?: { label: string; text: string } | null }) {
   const shown = facts.filter((f) => f.value && f.value !== "—");
+  const [more, setMore] = useState(reasons.length === 0);
   if (shown.length === 0 && reasons.length === 0 && !quote) return null;
   return (
     <article className="rounded-xl border border-border bg-card p-4">
@@ -163,13 +166,18 @@ function WhySection({ title, Icon, facts, reasons, quote }: { title: string; Ico
           ))}
         </ul>
       )}
-      {quote && (
-        <figure className="mt-3 rounded-lg bg-background p-3">
+      {(quote || shown.length > 0) && (
+        <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="mt-2.5 inline-flex min-h-9 items-center gap-1 text-[12.5px] font-semibold text-muted-foreground">
+          {more ? "Hide details" : "See details"} <ChevronDown className={`size-3.5 transition-transform ${more ? "rotate-180" : ""}`} aria-hidden />
+        </button>
+      )}
+      {more && quote && (
+        <figure className="mt-2 rounded-lg bg-background p-3">
           <figcaption className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{quote.label}</figcaption>
           <blockquote className="mt-0.5 text-[14px] font-bold leading-snug">“{quote.text}”</blockquote>
         </figure>
       )}
-      {shown.length > 0 && (
+      {more && shown.length > 0 && (
         <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border pt-3">
           {shown.map(({ Icon: I, label, value }) => (
             <div key={label} className="flex min-w-0 items-start gap-2">
@@ -188,6 +196,7 @@ function WhySection({ title, Icon, facts, reasons, quote }: { title: string; Ico
 
 function Detail({ id, d }: { id: string; d: ReelDetail }) {
   const [ytOpen, setYtOpen] = useState(false);
+  const [allTags, setAllTags] = useState(false);
   const react = useReact();
   const profile = useProfile();
   const reasons = d.reasons ?? [];
@@ -271,6 +280,7 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
             )}
           </div>
         </div>
+        <BestPart hook={d.song_preview?.hook} title={d.song ?? "this song"} className="mt-3" />
         {d.song_preview?.preview_url ? (
           <p className="mt-2 text-[11.5px] text-muted-foreground">Tap ▶ to hear the original song (30-second preview from Apple Music).</p>
         ) : null}
@@ -338,11 +348,16 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
                 </button>
               </div>
               <p className="mt-3 flex flex-wrap gap-1.5">
-                {hashtags.map((h) => (
+                {(allTags ? hashtags : hashtags.slice(0, 6)).map((h) => (
                   <span key={h} className="rounded-full bg-primary-soft px-2.5 py-1 text-[12px] font-semibold text-primary-strong">
                     #{h}
                   </span>
                 ))}
+                {hashtags.length > 6 && (
+                  <button type="button" onClick={() => setAllTags((v) => !v)} className="rounded-full bg-secondary px-2.5 py-1 text-[12px] font-semibold">
+                    {allTags ? "Show less" : `+${hashtags.length - 6} more`}
+                  </button>
+                )}
               </p>
             </article>
           )}
@@ -352,8 +367,7 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
       <MissedTraits d={k} />
 
       {beats.length > 0 && (
-        <section className="rounded-xl border border-border bg-card p-4">
-          <h2 className={H2}>How the Reel plays out</h2>
+        <Fold title="How the Reel plays out" summary={`${beats.length} moments, start to end`}>
           <Timeline beats={beats} duration={d.duration_sec} />
           <ol className="mt-2 space-y-2">
             {beats.map((b) => (
@@ -366,7 +380,7 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
               </li>
             ))}
           </ol>
-        </section>
+        </Fold>
       )}
 
       <BottomDock>

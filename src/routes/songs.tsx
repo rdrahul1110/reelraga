@@ -5,6 +5,7 @@ import { CalendarDays, Flame, MessageCircle, Music, Pause, Play, Rocket, Users, 
 import { AppHeader } from "@/components/app/AppHeader";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { Cover } from "@/components/reel/Cover";
+import { BestPart } from "@/components/songs/BestPart";
 import { earlySongsQuery, trendingSongsQuery, type EarlySong, type TrendingSong } from "@/lib/api";
 import { asksLabel, earlyReason, fmtCount, momentLabel, songFitLabels, songMoveLabel, songRole } from "@/lib/format";
 import { myConnectionQuery, mySongRequestsQuery, type SongRequest } from "@/lib/igAuth";
@@ -265,6 +266,7 @@ function EarlyRow({ pos, s, role, playing, onPlay, ytOpen }: { pos: number; s: E
           ))}
         </div>
       )}
+      {role !== "guitarist" && <BestPart hook={s.hook} title={s.title} className="ml-8 mt-2" />}
       <p className="mt-1.5 pl-8 text-[12px] text-muted-foreground">#{s.best_rank} on the charts today</p>
       {ytOpen && s.youtube_id && (
         <div className="mt-2.5 overflow-hidden rounded-lg bg-black">
@@ -349,6 +351,8 @@ function SongRow({
           ))}
         </div>
       )}
+
+      {role !== "guitarist" && <BestPart hook={s.hook} title={s.title} className="ml-8 mt-2" />}
 
       <div className="mt-2 space-y-1 pl-8 text-[12px] leading-snug text-muted-foreground">
         {s.best_rank && (

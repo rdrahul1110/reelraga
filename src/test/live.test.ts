@@ -207,3 +207,15 @@ describe("post -> improve -> post loop", () => {
     expect(usualFromSeries(s)?.stay_pct).toBe(46);
   });
 });
+
+describe("bestPartLine", () => {
+  it("joins the time in the original and what peers sing", async () => {
+    const { bestPartLine } = await import("@/lib/format");
+    expect(bestPartLine({ start_sec: 116, end_sec: 140, part: "chorus", peers: { total: 5, chorus: 5, verse: 0, intro: 0 } })).toEqual({
+      line: "Sing the chorus",
+      detail: "1:56–2:20 in the original · 5 of 5 creators sing this part",
+    });
+    expect(bestPartLine({ start_sec: null, end_sec: null, part: null, peers: { total: 3, chorus: 2, verse: 0, intro: 1 } })?.detail).toBe("2 of 3 creators sing this part");
+    expect(bestPartLine(null)).toBeNull();
+  });
+});
