@@ -80,10 +80,22 @@ export function ReelPlayer({
           )}
         </div>
       )}
-      {showOpenLink && link && (
-        <a href={link} target="_blank" rel="noreferrer" className="mx-auto mt-1 flex min-h-10 w-fit items-center gap-1 text-[12.5px] font-semibold text-muted-foreground">
-          {playing ? "Doesn't play? Open on Instagram" : "Open on Instagram"} <ExternalLink className="size-3.5" aria-hidden />
-        </a>
+      {playing && link ? (
+        <div className="mt-2 rounded-xl bg-secondary px-3 py-2.5">
+          <p className="text-[12.5px] leading-snug text-muted-foreground">
+            Only a white box with "View more on Instagram"? Instagram doesn't let some Reels play outside its app, usually ones that use a licensed song.
+          </p>
+          <a href={link} target="_blank" rel="noreferrer" className="mt-2 flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-card text-[13px] font-bold text-foreground">
+            Watch it on Instagram <ExternalLink className="size-3.5" aria-hidden />
+          </a>
+        </div>
+      ) : (
+        showOpenLink &&
+        link && (
+          <a href={link} target="_blank" rel="noreferrer" className="mx-auto mt-1 flex min-h-10 w-fit items-center gap-1 text-[12.5px] font-semibold text-muted-foreground">
+            Open on Instagram <ExternalLink className="size-3.5" aria-hidden />
+          </a>
+        )
       )}
     </div>
   );
