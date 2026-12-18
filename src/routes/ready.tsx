@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Clock, Target } from "lucide-react";
-import { AppHeader } from "@/components/app/AppHeader";
+import { TopBar } from "@/components/app/TopBar";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
 import { fmtCount, fmtReach, isBreakout } from "@/lib/format";
@@ -40,7 +40,7 @@ function Ready() {
 
   return (
     <>
-      <AppHeader back title="Saved" />
+      <TopBar title="Plan" />
       <main className="space-y-6 px-4 pb-10 pt-4">
         <section className="rounded-2xl bg-ink p-4 text-ink-foreground" aria-label="Shoot card">
           <div className="flex items-baseline justify-between gap-2">
@@ -112,10 +112,10 @@ function Ready() {
         </section>
 
         <section>
-          <h2 className={H2}>Saved Reels{saved.length > 0 && ` · ${saved.length}`}</h2>
+          <h2 className={H2}>Saved to shoot{saved.length > 0 && ` · ${saved.length}`}</h2>
           {saved.length === 0 ? (
             <p className="mt-2 rounded-xl border border-border bg-card p-5 text-center text-[13px] text-muted-foreground">
-              Reels you love or save show up here.
+              Tap 🔖 “Shoot later” on any Reel and it waits here until you're ready.
             </p>
           ) : (
             <ul className="mt-2 grid grid-cols-3 gap-2">
@@ -131,6 +131,9 @@ function Ready() {
                         {fmtReach(r.reach_x)}
                       </span>
                     )}
+                  </Link>
+                  <Link to="/shoot/$id" params={{ id: r.video_id }} className="mt-1 flex min-h-9 items-center justify-center rounded-lg bg-primary-soft text-[11.5px] font-bold text-primary-strong">
+                    Make my plan
                   </Link>
                 </li>
               ))}

@@ -3,9 +3,8 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { LogoMark } from "./Logo";
 
-const STEPS = ["Lane", "You", "Reels", "Plan"] as const;
-
 interface Props {
+  /** Kept for old call sites; the step bar is gone (onboarding happens on /start). */
   step?: number;
   back?: boolean;
   title?: string;
@@ -15,7 +14,7 @@ interface Props {
   children?: ReactNode;
 }
 
-export function AppHeader({ step, back = false, title, action, children }: Props) {
+export function AppHeader({ back = false, title, action, children }: Props) {
   const router = useRouter();
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur-md">
@@ -38,22 +37,6 @@ export function AppHeader({ step, back = false, title, action, children }: Props
         </Link>
         <div className="flex justify-end">{action}</div>
       </div>
-      {step !== undefined && (
-        <div className="flex items-center gap-1 px-4 pb-2" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
-          {STEPS.map((s, i) => (
-            <div key={s} className="flex flex-1 flex-col gap-1">
-              <div
-                className={`h-[3px] rounded-full transition-colors ${i <= step ? "bg-ig-gradient" : "bg-secondary"}`}
-              />
-              <span
-                className={`text-center text-[10px] font-medium uppercase tracking-wide ${i === step ? "text-foreground" : "text-muted-foreground"}`}
-              >
-                {s}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
       {children}
     </header>
   );

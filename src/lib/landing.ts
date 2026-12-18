@@ -74,3 +74,19 @@ export interface StartAnswers {
   done?: boolean;
 }
 export const startAnswersStore = createLocalStore<StartAnswers>("rr_start_answers", {});
+
+export type AppNiche = NonNullable<StartAnswers["niche"]>;
+
+/** The niche the app is in: the first-screen answer, else the profile (guitar / singing), else null. */
+export function appNiche(answers: StartAnswers, profile: { genre?: string; instrument?: string } | null): AppNiche | null {
+  if (answers.niche) return answers.niche;
+  if (profile?.instrument === "guitar") return "guitar";
+  if (profile?.genre) return "singing";
+  return null;
+}
+
+/** Where the Discover tab goes for this niche. */
+export function discoverPath(niche: AppNiche | null, hasGenre: boolean): "/style" | "/feed" | "/start" {
+  if (niche === "fashion" || niche === "grwm") return "/style";
+  return hasGenre ? "/feed" : "/start";
+}

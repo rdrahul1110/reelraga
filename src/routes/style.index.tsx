@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Flame, Sparkles, TrendingUp } from "lucide-react";
-import { AppHeader } from "@/components/app/AppHeader";
+import { TopBar } from "@/components/app/TopBar";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { Cover } from "@/components/reel/Cover";
 import { earlyLookQuery, styleFeedQuery, type StyleFeedReel, type StyleNiche } from "@/lib/api";
@@ -37,14 +37,14 @@ function StyleFeedPage() {
 
   return (
     <>
-      <AppHeader back title="Fashion & GRWM">
-        <div className="border-t border-border px-4 py-2">
+      <TopBar>
+        <div className="px-3 pb-2">
           <div className="flex rounded-full bg-secondary p-1" role="tablist" aria-label="Niche">
             {tabBtn("fashion", "👗 Fashion")}
             {tabBtn("grwm", "💄 GRWM")}
           </div>
         </div>
-      </AppHeader>
+      </TopBar>
 
       <main className="space-y-4 px-3 pb-28 pt-3">
         {d && (

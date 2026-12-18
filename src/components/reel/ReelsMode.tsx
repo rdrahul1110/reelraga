@@ -1,22 +1,34 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Heart, Lightbulb, Music2, X } from "lucide-react";
+import { ArrowRight, Check, ChevronUp, Heart, Lightbulb, Music2, Play, X } from "lucide-react";
 import type { Feedback, FeedItem } from "@/lib/api";
 import { fmtCount, fmtReach, isBreakout } from "@/lib/format";
+import { igEmbedUrl } from "@/lib/igEmbed";
 import { Cover } from "./Cover";
 import { REACTIONS, SAVE_REACTION } from "./reactions";
 
 interface Props {
   items: FeedItem[];
+  /** Index of the Reel to open on (the tile that was tapped). */
+  startAt?: number;
   onClose: () => void;
   onReact: (item: FeedItem, kind: Feedback) => void;
 }
 
-const RAIL = [...REACTIONS, SAVE_REACTION];
+// Watching mode keeps the rail short: love, save for later, not my style.
+const RAIL = [REACTIONS[0], { ...SAVE_REACTION, label: "Shoot later" }, REACTIONS[1]];
 
 /** Full-screen, swipe-through Reels mode. Not a modal trap, so toasts stay tappable. */
-export function ReelsMode({ items, onClose, onReact }: Props) {
+export function ReelsMode({ items, startAt = 0, onClose, onReact }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && startAt > 0) el.scrollTo({ top: startAt * el.clientHeight, behavior: "instant" as ScrollBehavior });
+    // Only on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -44,9 +56,9 @@ export function ReelsMode({ items, onClose, onReact }: Props) {
         >
           <X className="size-6" />
         </button>
-        <div className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain" data-testid="reels-scroller">
+        <div ref={scroller} className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain" data-testid="reels-scroller">
           {items.map((item, i) => (
-            <Slide key={item.video_id} item={item} eager={i < 2} onReact={(k) => onReact(item, k)} />
+            <Slide key={item.video_id} item={item} eager={Math.abs(i - startAt) < 2} onReact={(k) => onReact(item, k)} />
           ))}
           {items.length === 0 && (
             <div className="grid h-full place-items-center px-8 text-center text-[15px] font-semibold text-primary-foreground">
@@ -61,7 +73,10 @@ export function ReelsMode({ items, onClose, onReact }: Props) {
 
 function Slide({ item, eager, onReact }: { item: FeedItem; eager: boolean; onReact: (kind: Feedback) => void }) {
   const [burst, setBurst] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [more, setMore] = useState(false);
   const lastTap = useRef(0);
+  const embed = igEmbedUrl(item.link);
   const loved = item.mine.includes("love");
   const breakout = isBreakout(item.reach_x);
 
@@ -77,9 +92,26 @@ function Slide({ item, eager, onReact }: { item: FeedItem; eager: boolean; onRea
   return (
     <section className="relative h-dvh snap-start snap-always overflow-hidden" data-testid="reel-slide" aria-label={`Reel by @${item.handle}`}>
       {/* Double-tap anywhere on the cover to love it; the heart button does the same for keyboards. */}
-      <div className="absolute inset-0" onClick={tap}>
-        <Cover src={item.thumbnail_url} alt={`Cover of a Reel by @${item.handle}`} eager={eager} />
-      </div>
+      {playing && embed ? (
+        <iframe src={embed} title={`Reel by @${item.handle}`} className="absolute inset-x-0 top-12 bottom-40 h-auto w-full bg-black" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+      ) : (
+        <div className="absolute inset-0" onClick={tap}>
+          <Cover src={item.thumbnail_url} alt={`Cover of a Reel by @${item.handle}`} eager={eager} />
+          {embed && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setPlaying(true);
+              }}
+              aria-label={`Play the Reel by @${item.handle}`}
+              className="absolute left-1/2 top-[40%] grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm active:scale-95"
+            >
+              <Play className="ml-1 size-8 fill-white" aria-hidden />
+            </button>
+          )}
+        </div>
+      )}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-black/90 via-black/40 to-transparent" />
       {burst > 0 && (
         <span key={burst} className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden>
@@ -87,26 +119,51 @@ function Slide({ item, eager, onReact }: { item: FeedItem; eager: boolean; onRea
         </span>
       )}
 
-      <div className="pointer-events-none absolute bottom-[calc(20px+env(safe-area-inset-bottom))] left-4 right-[76px] text-primary-foreground">
-        {item.reach_x != null && (
-          <p className={`mb-2 inline-block origin-left -rotate-3 rounded-lg px-2.5 py-1 text-[34px] font-extrabold leading-none tabular-nums ${breakout ? "bg-opportunity-strong" : "bg-scrim"}`}>
-            {fmtReach(item.reach_x)}
-          </p>
-        )}
-        <p className="truncate text-[15px] font-bold">@{item.handle}</p>
+      <div className="absolute bottom-[calc(16px+env(safe-area-inset-bottom))] left-3 right-[72px] text-primary-foreground">
+        <p className="truncate text-[15px] font-bold drop-shadow">@{item.handle}</p>
         {item.song && (
-          <p className="flex items-center gap-1 text-[13px] font-medium" data-testid="slide-song">
+          <p className="flex items-center gap-1 text-[13px] font-medium drop-shadow" data-testid="slide-song">
             <Music2 className="size-3.5 shrink-0" aria-hidden />
             <span className="truncate">{item.song}</span>
           </p>
         )}
-        <p className="text-[12px] font-medium tabular-nums opacity-90">
-          {item.views != null && <>{fmtCount(item.views)} views</>}
-          {item.followers != null && <> · {fmtCount(item.followers)} followers</>}
-          {item.too_new_to_judge && <> · Too new to judge</>}
-          {item.still_climbing && <> · Still climbing</>}
-        </p>
-        {item.one_line && <p className="mt-1.5 line-clamp-2 text-[13px] leading-snug">{item.one_line}</p>}
+        <button
+          type="button"
+          onClick={() => setMore((m) => !m)}
+          aria-expanded={more}
+          className="mt-2 block w-full rounded-2xl bg-black/55 p-3 text-left backdrop-blur-md active:scale-[0.99]"
+        >
+          <span className="flex items-center gap-2">
+            {item.reach_x != null && (
+              <span className={`rounded-md px-1.5 py-0.5 text-[14px] font-extrabold tabular-nums ${breakout ? "bg-opportunity-strong" : "bg-scrim"}`}>{fmtReach(item.reach_x)}</span>
+            )}
+            <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold tabular-nums">
+              {item.followers != null && <>{fmtCount(item.followers)} followers</>}
+              {item.views != null && <> → {fmtCount(item.views)} views</>}
+              {item.too_new_to_judge && <> · too new to judge</>}
+            </span>
+            <ChevronUp className={`size-4 shrink-0 transition-transform ${more ? "" : "rotate-180"}`} aria-hidden />
+          </span>
+          {!more && (item.one_line || item.top_reasons[0]) && <span className="mt-1.5 line-clamp-2 block text-[13px] leading-snug">{item.one_line ?? item.top_reasons[0]}</span>}
+          {more && (
+            <span className="mt-2 block">
+              <span className="block text-[12px] font-bold uppercase tracking-wide opacity-80">Why it broke out</span>
+              <span className="mt-1 block space-y-1">
+                {(item.top_reasons.length ? item.top_reasons : item.one_line ? [item.one_line] : []).slice(0, 4).map((r) => (
+                  <span key={r} className="flex gap-1.5 text-[13px] leading-snug">
+                    <Check className="mt-0.5 size-4 shrink-0 text-opportunity" aria-hidden />
+                    {r}
+                  </span>
+                ))}
+              </span>
+            </span>
+          )}
+        </button>
+        {more && (
+          <Link to="/reel/$id" params={{ id: item.video_id }} className="mt-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-primary-foreground text-[14px] font-bold text-foreground">
+            See the full story <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        )}
       </div>
 
       <div className="absolute bottom-[calc(16px+env(safe-area-inset-bottom))] right-2 flex w-[60px] flex-col items-center gap-2 text-primary-foreground">

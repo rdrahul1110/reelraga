@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Lock, LockOpen, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { AppHeader } from "@/components/app/AppHeader";
+import { TopBar } from "@/components/app/TopBar";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtCount } from "@/lib/format";
@@ -51,7 +51,7 @@ function ConnectPage() {
   const c = conn.data;
   return (
     <>
-      <AppHeader back title="Connect Instagram" />
+      <TopBar title="You" />
       <main className="space-y-5 px-5 pb-10 pt-6">
         {conn.isPending ? (
           <Skeleton className="h-48 rounded-2xl" />

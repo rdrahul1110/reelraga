@@ -42,7 +42,8 @@ function patchCaches(qc: QueryClient, id: string, mine: Feedback[], counts: Coun
 }
 
 function syncLocalLists(reel: ReelRef, mine: Feedback[]) {
-  const keep = mine.includes("love") || mine.includes("saved");
+  // The Plan tab lists Reels saved to shoot ("Shoot later"), not every Reel someone loved.
+  const keep = mine.includes("saved");
   savedStore.update((list) => {
     const rest = list.filter((r) => r.video_id !== reel.video_id);
     if (!keep) return rest;

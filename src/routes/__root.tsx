@@ -14,6 +14,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { BottomNav } from "@/components/app/BottomNav";
+import { ProfileSheet } from "@/components/app/ProfileSheet";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { cameWithPreviewKey, checkPreviewAccess } from "@/lib/waitlist";
 
@@ -197,6 +198,7 @@ function RootComponent() {
         <Outlet />
       </div>
       <BottomNav />
+      <ProfileSheet />
       </PreviewGate>
       <Toaster position="top-center" duration={2200} />
     </QueryClientProvider>
