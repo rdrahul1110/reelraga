@@ -25,6 +25,7 @@ export function ReelPlayer({
   const src = igEmbedUrl(link);
   const [playing, setPlaying] = useState(false);
   const [height, setHeight] = useState(640);
+  const [loaded, setLoaded] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
@@ -48,9 +49,15 @@ export function ReelPlayer({
   return (
     <div className={className}>
       {playing && src ? (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-card">
+          {!loaded && (
+            <div className="absolute inset-0 z-10 grid place-items-center bg-card" aria-label="Loading the Reel">
+              <span className="size-8 animate-spin rounded-full border-[3px] border-border border-t-primary" />
+            </div>
+          )}
           <iframe
             ref={frame}
+            onLoad={() => setLoaded(true)}
             src={src}
             title={`Reel by @${handle}`}
             className="block w-full"

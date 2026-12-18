@@ -108,6 +108,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      // Reels play in Instagram's official player: open those connections early so the first play starts sooner.
+      { rel: "preconnect", href: "https://www.instagram.com" },
+      { rel: "preconnect", href: "https://static.cdninstagram.com", crossOrigin: "anonymous" },
+      { rel: "dns-prefetch", href: "https://scontent.cdninstagram.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",

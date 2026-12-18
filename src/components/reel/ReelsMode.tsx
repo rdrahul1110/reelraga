@@ -22,6 +22,21 @@ const RAIL = [REACTIONS[0], { ...SAVE_REACTION, label: "Shoot later" }, REACTION
 export function ReelsMode({ items, startAt = 0, onClose, onReact }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(startAt);
+  const [settled, setSettled] = useState(-1);
+
+  // Which Reel is on screen; after it stays ~0.5s, pre-load its player (and the next one's) behind the cover.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const onScroll = () => setActive(Math.round(el.scrollTop / Math.max(1, el.clientHeight)));
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(active), 500);
+    return () => clearTimeout(t);
+  }, [active]);
 
   useEffect(() => {
     const el = scroller.current;
@@ -58,7 +73,7 @@ export function ReelsMode({ items, startAt = 0, onClose, onReact }: Props) {
         </button>
         <div ref={scroller} className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain" data-testid="reels-scroller">
           {items.map((item, i) => (
-            <Slide key={item.video_id} item={item} eager={Math.abs(i - startAt) < 2} onReact={(k) => onReact(item, k)} />
+            <Slide key={item.video_id} item={item} eager={Math.abs(i - active) < 2} warm={settled >= 0 && (i === settled || i === settled + 1)} onReact={(k) => onReact(item, k)} />
           ))}
           {items.length === 0 && (
             <div className="grid h-full place-items-center px-8 text-center text-[15px] font-semibold text-primary-foreground">
@@ -71,9 +86,15 @@ export function ReelsMode({ items, startAt = 0, onClose, onReact }: Props) {
   );
 }
 
-function Slide({ item, eager, onReact }: { item: FeedItem; eager: boolean; onReact: (kind: Feedback) => void }) {
+function Slide({ item, eager, warm, onReact }: { item: FeedItem; eager: boolean; warm: boolean; onReact: (kind: Feedback) => void }) {
   const [burst, setBurst] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  // Once warmed, keep the player mounted so scrolling back is instant too.
+  useEffect(() => {
+    if (warm) setMounted(true);
+  }, [warm]);
   const [more, setMore] = useState(false);
   const lastTap = useRef(0);
   const embed = igEmbedUrl(item.link);
@@ -92,9 +113,19 @@ function Slide({ item, eager, onReact }: { item: FeedItem; eager: boolean; onRea
   return (
     <section className="relative h-dvh snap-start snap-always overflow-hidden" data-testid="reel-slide" aria-label={`Reel by @${item.handle}`}>
       {/* Double-tap anywhere on the cover to love it; the heart button does the same for keyboards. */}
-      {playing && embed ? (
-        <iframe src={embed} title={`Reel by @${item.handle}`} className="absolute inset-x-0 top-12 bottom-40 h-auto w-full bg-black" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
-      ) : (
+      {embed && (mounted || playing) && (
+        <iframe
+          src={embed}
+          title={`Reel by @${item.handle}`}
+          onLoad={() => setLoaded(true)}
+          className={`absolute inset-x-0 top-12 bottom-40 w-full bg-black transition-opacity ${playing && loaded ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+          tabIndex={playing ? 0 : -1}
+          aria-hidden={!playing}
+        />
+      )}
+      {!(playing && loaded) && (
         <div className="absolute inset-0" onClick={tap}>
           <Cover src={item.thumbnail_url} alt={`Cover of a Reel by @${item.handle}`} eager={eager} />
           {embed && (
@@ -105,9 +136,14 @@ function Slide({ item, eager, onReact }: { item: FeedItem; eager: boolean; onRea
                 setPlaying(true);
               }}
               aria-label={`Play the Reel by @${item.handle}`}
+              disabled={playing}
               className="absolute left-1/2 top-[40%] grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white backdrop-blur-sm active:scale-95"
             >
-              <Play className="ml-1 size-8 fill-white" aria-hidden />
+              {playing ? (
+                <span className="size-7 animate-spin rounded-full border-[3px] border-white/40 border-t-white" aria-label="Loading" />
+              ) : (
+                <Play className="ml-1 size-8 fill-white" aria-hidden />
+              )}
             </button>
           )}
         </div>
