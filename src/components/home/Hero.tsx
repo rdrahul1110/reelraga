@@ -21,7 +21,7 @@ export function HomeNav() {
       <Container className="flex h-16 items-center justify-between gap-4">
         <a href="#top" className="flex items-center gap-2 text-ink-foreground">
           <LogoMark className="size-8" />
-          <span className="text-[18px] font-extrabold tracking-tight">ReelRaga</span>
+          <span className="text-[18px] font-extrabold tracking-tight">Riyaz</span>
         </a>
         <nav aria-label="Homepage sections" className="hidden items-center gap-7 md:flex">
           {NAV.map((n) => (
@@ -89,7 +89,7 @@ export function Hero() {
             your followers.
           </h1>
           <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-ink-muted sm:text-[19px]">
-            ReelRaga finds singing Reels that got 5× or more of their creator's followers, shows you why they worked, and turns it into a
+            Riyaz finds singing Reels that got 5× or more of their creator's followers, shows you why they worked, and turns it into a
             shoot plan you can film on your phone today.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">

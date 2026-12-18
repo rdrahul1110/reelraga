@@ -11,9 +11,9 @@ import { attemptsStore, checkinsStore, planPickStore, useLocal, useProfile, type
 export const Route = createFileRoute("/checkin/$id")({
   head: () => ({
     meta: [
-      { title: "Did it work? — ReelRaga" },
+      { title: "Did it work? — Riyaz" },
       { name: "description", content: "Log the views on the Reel you made and see how close it got to a breakout." },
-      { property: "og:title", content: "Did it work? — ReelRaga" },
+      { property: "og:title", content: "Did it work? — Riyaz" },
       { property: "og:description", content: "Log the views on the Reel you made and see how close it got to a breakout." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

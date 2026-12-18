@@ -84,14 +84,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "ReelRaga — Music Reel trends to shoot-ready plans" },
+      { title: "Riyaz — Music Reel trends to shoot-ready plans" },
       {
         name: "description",
         content:
           "Find breakout singing Reels in your exact genre and turn them into a shoot-ready video plan in under 2 minutes.",
       },
-      { name: "author", content: "ReelRaga" },
-      { property: "og:title", content: "ReelRaga — Music Reel trends to shoot-ready plans" },
+      { name: "author", content: "Riyaz" },
+      { property: "og:title", content: "Riyaz — Music Reel trends to shoot-ready plans" },
       {
         property: "og:description",
         content: "Find breakout singing Reels in your exact genre and turn them into a shoot-ready video plan.",

@@ -9,9 +9,9 @@ import { attemptsStore, checkinsStore, checksStore, planPickStore, savedStore, t
 export const Route = createFileRoute("/ready")({
   head: () => ({
     meta: [
-      { title: "Saved & shoot card — ReelRaga" },
+      { title: "Saved & shoot card — Riyaz" },
       { name: "description", content: "Your shoot checklist, the Reels you saved and the ones you've tried." },
-      { property: "og:title", content: "Saved & shoot card — ReelRaga" },
+      { property: "og:title", content: "Saved & shoot card — Riyaz" },
       { property: "og:description", content: "Your shoot checklist, the Reels you saved and the ones you've tried." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

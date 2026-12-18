@@ -34,7 +34,7 @@ export function AppHeader({ step, back = false, title, action, children }: Props
         </div>
         <Link to="/" className="flex min-w-0 items-center justify-center gap-2">
           <LogoMark className="size-6 shrink-0" />
-          <span className="truncate text-[17px] font-bold tracking-tight">{title ?? "ReelRaga"}</span>
+          <span className="truncate text-[17px] font-bold tracking-tight">{title ?? "Riyaz"}</span>
         </Link>
         <div className="flex justify-end">{action}</div>
       </div>

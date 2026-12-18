@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, Clapperboard, Clock, Copy, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, Play, Sun, Type, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, Clapperboard, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, Play, Sun, Type, type LucideIcon } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { Fold } from "@/components/app/Fold";
@@ -23,9 +23,9 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/reel/$id")({
   head: () => ({
     meta: [
-      { title: "Why this Reel worked — ReelRaga" },
+      { title: "Why this Reel worked — Riyaz" },
       { name: "description", content: "What made this singing Reel break out, and what to copy in your next one." },
-      { property: "og:title", content: "Why this Reel worked — ReelRaga" },
+      { property: "og:title", content: "Why this Reel worked — Riyaz" },
       { property: "og:description", content: "What made this singing Reel break out, and what to copy in your next one." },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary" },
@@ -235,6 +235,7 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
       <ReelPlayer
         link={d.link}
         handle={d.handle}
+        showOpenLink={false}
         poster={
         <div className="relative mx-auto aspect-[9/16] h-[52vh] max-h-[460px] overflow-hidden rounded-2xl bg-secondary">
           <Cover src={d.thumbnail_url} alt={`Cover of the Reel by @${d.handle}`} eager />
@@ -385,6 +386,12 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
             ))}
           </ol>
         </Fold>
+      )}
+
+      {d.link && (
+        <a href={d.link} target="_blank" rel="noreferrer" className="mx-auto flex min-h-11 w-fit items-center gap-1 text-[13px] font-semibold text-muted-foreground">
+          Open on Instagram <ExternalLink className="size-3.5" aria-hidden />
+        </a>
       )}
 
       <BottomDock>

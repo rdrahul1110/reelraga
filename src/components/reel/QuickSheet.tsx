@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Check, ExternalLink, Music2 } from "lucide-react";
-import { igButton, secondaryButton } from "@/components/app/ui-classes";
+import { ArrowRight, Check, Music2 } from "lucide-react";
+import { igButton } from "@/components/app/ui-classes";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { Feedback, FeedItem } from "@/lib/api";
 import { fmtCount } from "@/lib/format";
@@ -65,14 +65,9 @@ export function QuickSheet({ item, onClose, onReact }: Props) {
               </div>
             </div>
             <ReactionRow mine={item.mine} counts={item.counts} onReact={(k) => onReact(item, k)} />
-            <div className="grid grid-cols-2 gap-2">
-              <Link to="/reel/$id" params={{ id: item.video_id }} className={`${igButton} whitespace-nowrap px-2 text-[13px]`}>
-                See why it worked
-              </Link>
-              <a href={item.link} target="_blank" rel="noreferrer" className={`${secondaryButton} gap-1 whitespace-nowrap px-1 text-[13px]`}>
-                Open on Instagram <ExternalLink className="size-4" aria-hidden />
-              </a>
-            </div>
+            <Link to="/reel/$id" params={{ id: item.video_id }} className={`${igButton} gap-1.5`}>
+              See why this Reel broke out <ArrowRight className="size-4" aria-hidden />
+            </Link>
           </div>
         )}
       </SheetContent>

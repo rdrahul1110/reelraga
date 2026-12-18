@@ -285,6 +285,33 @@ export const wallQuery = queryOptions({
   staleTime: 5 * 60_000,
 });
 
+/** First-screen breakout wall, filtered live by the onboarding answers. */
+export type StartNiche = "singing" | "guitar" | "fashion" | "grwm";
+export interface StartWallReel {
+  video_id: string;
+  handle: string;
+  thumb: string | null;
+  reach_x: number | null;
+  views: number | null;
+  followers: number | null;
+  song: string | null;
+  link: string | null;
+  niche: StartNiche;
+}
+export interface StartWall {
+  reels: StartWallReel[];
+  /** false when there were too few Reels at the chosen size and the size filter was dropped. */
+  sized: boolean;
+  niche: StartNiche | null;
+}
+export const startWallQuery = (niche: StartNiche | null, maxFollowers: number | null) =>
+  queryOptions({
+    queryKey: ["start-wall", niche, maxFollowers],
+    queryFn: () => rpc<StartWall>("get_start_wall", { p_niche: niche, p_max_followers: maxFollowers, p_limit: 24 }),
+    staleTime: 10 * 60_000,
+    placeholderData: (prev) => prev,
+  });
+
 export const nearSizeQuery = (followers: number) =>
   queryOptions({
     queryKey: ["near-size", followers],

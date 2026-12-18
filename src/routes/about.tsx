@@ -8,9 +8,9 @@ import { cleanProfile, profileStore, useProfile, type FilmSpot, type Instrument,
 export const Route = createFileRoute("/about")({
   head: () => ({
     meta: [
-      { title: "About you — ReelRaga" },
+      { title: "About you — Riyaz" },
       { name: "description", content: "Tell us how you sing and record, so your feed shows Reels you could actually make." },
-      { property: "og:title", content: "About you — ReelRaga" },
+      { property: "og:title", content: "About you — Riyaz" },
       { property: "og:description", content: "Tell us how you sing and record, so your feed fits you." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

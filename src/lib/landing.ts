@@ -65,3 +65,12 @@ export function openFreeApp(niche: LandingNiche): "/start" | "/style" {
   }
   return "/start";
 }
+
+/** Answers to the 3 quick questions on the app's first screen (/start). */
+export interface StartAnswers {
+  niche?: "singing" | "guitar" | "fashion" | "grwm";
+  size?: "new" | "under1k" | "1k10k" | "10kplus";
+  goal?: "ideas" | "views" | "shooting";
+  done?: boolean;
+}
+export const startAnswersStore = createLocalStore<StartAnswers>("rr_start_answers", {});

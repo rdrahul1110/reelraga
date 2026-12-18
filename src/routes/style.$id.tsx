@@ -98,11 +98,6 @@ function StyleReelPage() {
               <Eye className="size-3.5" aria-hidden /> {fmtCount(d.views)} views · {fmtCount(d.followers)} followers
             </p>
             {d.usual_views ? <p className="text-[12.5px] text-muted-foreground tabular-nums">Their usual Reel: {fmtCount(d.usual_views)} views</p> : null}
-            {d.permalink && (
-              <a href={d.permalink} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold text-foreground underline">
-                Open on Instagram <ExternalLink className="size-3.5" aria-hidden />
-              </a>
-            )}
           </div>
         </section>
 
@@ -182,6 +177,11 @@ function StyleReelPage() {
             ))}
           </div>
         </section>
+        {d.permalink && (
+          <a href={d.permalink} target="_blank" rel="noreferrer" className="mx-auto flex min-h-11 w-fit items-center gap-1 text-[13px] font-semibold text-muted-foreground">
+            Open on Instagram <ExternalLink className="size-3.5" aria-hidden />
+          </a>
+        )}
       </main>
 
       <BottomDock>

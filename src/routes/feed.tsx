@@ -21,9 +21,9 @@ export const Route = createFileRoute("/feed")({
   validateSearch: (s: Record<string, unknown>): { play?: true } => (s["play"] ? { play: true } : {}),
   head: () => ({
     meta: [
-      { title: "Your Reels — ReelRaga" },
+      { title: "Your Reels — Riyaz" },
       { name: "description", content: "Singing Reels in your lane that broke out, from creators like you." },
-      { property: "og:title", content: "Your Reels — ReelRaga" },
+      { property: "og:title", content: "Your Reels — Riyaz" },
       { property: "og:description", content: "Singing Reels in your lane that broke out, from creators like you." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -17,9 +17,9 @@ import { planPickStore, useLocal, useProfile, type PlanPick } from "@/lib/local"
 export const Route = createFileRoute("/plan")({
   head: () => ({
     meta: [
-      { title: "Your shoot plan — ReelRaga" },
+      { title: "Your shoot plan — Riyaz" },
       { name: "description", content: "Pick an opening, add one twist and follow the basics that worked for breakout Reels in your lane." },
-      { property: "og:title", content: "Your shoot plan — ReelRaga" },
+      { property: "og:title", content: "Your shoot plan — Riyaz" },
       { property: "og:description", content: "Pick an opening, add one twist and follow the basics that worked." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

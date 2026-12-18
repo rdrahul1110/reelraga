@@ -13,9 +13,9 @@ import { cleanProfile, profileStore, useProfile } from "@/lib/local";
 export const Route = createFileRoute("/lane")({
   head: () => ({
     meta: [
-      { title: "Pick your lane — ReelRaga" },
+      { title: "Pick your lane — Riyaz" },
       { name: "description", content: "Choose the genre and style of covers you sing, so we only show Reels in your lane." },
-      { property: "og:title", content: "Pick your lane — ReelRaga" },
+      { property: "og:title", content: "Pick your lane — Riyaz" },
       { property: "og:description", content: "Choose the genre and style of covers you sing." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

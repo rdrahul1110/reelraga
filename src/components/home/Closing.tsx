@@ -177,7 +177,7 @@ export function HomeFooter() {
       <Container className="flex flex-col items-center justify-between gap-4 sm:flex-row">
         <div className="flex items-center gap-2 text-ink-foreground">
           <LogoMark className="size-7" />
-          <span className="font-extrabold">ReelRaga</span>
+          <span className="font-extrabold">Riyaz</span>
         </div>
         <p className="text-[13px]">Breakout singing Reels, explained. Not affiliated with Instagram or Meta.</p>
         <Link to="/start" className="text-[13px] font-semibold text-ink-foreground hover:underline">
