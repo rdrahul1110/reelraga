@@ -568,3 +568,61 @@ export const styleReelQuery = (id: string) =>
     queryFn: () => rpc<StyleReel>("get_lifestyle_reel", { p_video_id: id }),
     staleTime: 10 * 60 * 1000,
   });
+
+/* ---------- Hooks & captions ---------- */
+
+export type HookKind = "screen" | "caption";
+export interface HookTemplate {
+  rank: number;
+  name: string;
+  template: string;
+  example_text: string | null;
+  example_video_id: string | null;
+  example_reach: number | null;
+  example_link: string | null;
+  example_thumb: string | null;
+  uses: number;
+  creators: number;
+  uses_recent: number;
+  median_reach: number | null;
+  /** Used by 2+ creators, recently. */
+  hot: boolean;
+}
+
+export const hookTemplatesQuery = (niche: string, kind: HookKind, limit = 10) =>
+  queryOptions({
+    queryKey: ["hook-templates", niche, kind, limit],
+    queryFn: () => rpc<HookTemplate[]>("get_hook_templates", { p_niche: niche, p_kind: kind, p_limit: limit }),
+    staleTime: 30 * 60 * 1000,
+  });
+
+export interface RephraseResult {
+  options?: string[];
+  left?: number;
+  error?: string;
+  message?: string;
+}
+
+/** "Make mine": 3 versions of a template for the creator's song, mood and language. Limited per device per day. */
+export async function rephraseHook(args: { niche: string; kind: HookKind; rank: number; song?: string; mood?: string; language?: string }): Promise<RephraseResult> {
+  const { data, error } = await supabase.functions.invoke("hook-rephrase", { body: { ...args, session_id: getSessionId() } });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    try {
+      if (ctx) return (await ctx.json()) as RephraseResult;
+    } catch {
+      /* fall through */
+    }
+    return { error: "ai", message: "Couldn't reach the AI. Try again." };
+  }
+  return data as RephraseResult;
+}
+
+export type ReelHook = HookTemplate & { niche: string; kind: HookKind };
+/** Hook / caption patterns this Reel follows (from the nightly template pass). */
+export const reelHooksQuery = (videoId: string) =>
+  queryOptions({
+    queryKey: ["reel-hooks", videoId],
+    queryFn: () => rpc<ReelHook[]>("get_reel_hooks", { p_video_id: videoId }),
+    staleTime: 30 * 60 * 1000,
+  });

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ChevronRight, Music, Pause, Play, Sparkles, TrendingUp, Users } from "lucide-react";
+import { CalendarDays, ChevronRight, Music, Pause, PenLine, Play, Sparkles, TrendingUp, Users } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { Cover } from "@/components/reel/Cover";
+import { HookCard, RephraseSheet } from "@/components/hooks/Hooks";
 import { WallSheet } from "@/components/start/WallSheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { earlySongsQuery, startWallQuery, trendingSongsQuery, type EarlySong, type StartWallReel, type TrendingSong } from "@/lib/api";
+import { earlySongsQuery, hookTemplatesQuery, startWallQuery, trendingSongsQuery, type EarlySong, type HookKind, type HookTemplate, type StartWallReel, type TrendingSong } from "@/lib/api";
 import { bestPartLine, fmtCount, fmtReach } from "@/lib/format";
 import { appNiche, startAnswersStore } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
@@ -30,6 +31,11 @@ function Ideas() {
   const peers = useQuery(startWallQuery(niche, size ?? 10000));
   const [open, setOpen] = useState<StartWallReel | null>(null);
   const player = usePreview();
+  const hookNiche = niche ?? "singing";
+  const [hookKind, setHookKind] = useState<HookKind>("screen");
+  const [allHooks, setAllHooks] = useState(false);
+  const hooks = useQuery(hookTemplatesQuery(hookNiche, hookKind));
+  const [making, setMaking] = useState<HookTemplate | null>(null);
 
   const covering = (songs.data?.covering.length ? songs.data.covering : (songs.data?.trending ?? [])).slice(0, 8);
   const rising = (early.data?.songs ?? []).filter((s) => !s.moment).slice(0, 3);
@@ -68,6 +74,45 @@ function Ideas() {
             )}
           </section>
         )}
+
+        <section aria-label="Hooks and captions that worked">
+          <h2 className={H2}>
+            <PenLine className="size-4.5 text-primary-strong" aria-hidden /> Hooks & captions that worked
+          </h2>
+          <div className="mt-2 flex rounded-full bg-secondary p-1" role="tablist" aria-label="Hook type">
+            {(["screen", "caption"] as HookKind[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={hookKind === k}
+                onClick={() => {
+                  setHookKind(k);
+                  setAllHooks(false);
+                }}
+                className={`min-h-9 flex-1 rounded-full text-[13px] font-semibold ${hookKind === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
+              >
+                {k === "screen" ? "Text on screen" : "Captions"}
+              </button>
+            ))}
+          </div>
+          {hooks.isPending ? (
+            <Skeleton className="mt-2 h-32 w-full rounded-xl" />
+          ) : (hooks.data ?? []).length === 0 ? (
+            <p className="mt-2 rounded-xl border border-border bg-card p-4 text-center text-[13px] text-muted-foreground">Not enough Reels yet to spot patterns here. Check back soon.</p>
+          ) : (
+            <div className="mt-2 space-y-2">
+              {(hooks.data ?? []).slice(0, allHooks ? 10 : 3).map((t) => (
+                <HookCard key={`${hookKind}-${t.rank}`} t={t} onMake={() => setMaking(t)} />
+              ))}
+              {!allHooks && (hooks.data ?? []).length > 3 && (
+                <button type="button" onClick={() => setAllHooks(true)} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-border bg-card text-[13.5px] font-semibold">
+                  Show all {(hooks.data ?? []).length}
+                </button>
+              )}
+            </div>
+          )}
+        </section>
 
         {music && rising.length > 0 && (
           <section aria-label="Be early">
@@ -151,6 +196,7 @@ function Ideas() {
         )}
       </main>
       <WallSheet reel={open} onClose={() => setOpen(null)} />
+      <RephraseSheet key={making ? `${hookKind}-${making.rank}` : "none"} niche={hookNiche} kind={hookKind} t={making} onClose={() => setMaking(null)} />
     </>
   );
 }

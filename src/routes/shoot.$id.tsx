@@ -9,6 +9,7 @@ import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
 import { Fold, MoreLine } from "@/components/app/Fold";
 import { BestPart } from "@/components/songs/BestPart";
+import { HookPicker } from "@/components/hooks/HookPicker";
 import { rateTutorial, reelQuery, tutorialsQuery, type ReelDetail, type Tutorial } from "@/lib/api";
 import { editAppStore, shotStepsStore, toggleShotStep, useLocal, useProfile } from "@/lib/local";
 import { buildEditKit, EDIT_APPS } from "@/lib/editKit";
@@ -133,6 +134,8 @@ function Plan({ id, d }: { id: string; d: ReelDetail }) {
           >
 
             {c.key === "song" && role !== "guitarist" && <BestPart hook={d.song_preview?.hook} title={d.song ?? "this song"} className="mb-3" />}
+            {c.key === "text" && <HookPicker niche={role === "guitarist" ? "guitar" : "singing"} kind="screen" song={d.song} className="mb-3" />}
+            {c.key === "post" && <HookPicker niche={role === "guitarist" ? "guitar" : "singing"} kind="caption" song={d.song} className="mb-3" />}
             {c.key === "shots" ? (
               <ol className="space-y-2.5">
                 {plan.shots.map((s) => {

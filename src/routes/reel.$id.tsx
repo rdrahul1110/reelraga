@@ -10,6 +10,7 @@ import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
 import { ReelPlayer } from "@/components/reel/ReelPlayer";
 import { BestPart } from "@/components/songs/BestPart";
+import { ReelHooks } from "@/components/hooks/ReelHooks";
 import { ReactionRow } from "@/components/reel/ReactionRow";
 import { MissedTraits, ReelVerdict, type KindInfo } from "@/components/reel/ReelVerdict";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -387,6 +388,8 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
           </ol>
         </Fold>
       )}
+
+      <ReelHooks videoId={id} song={d.song} />
 
       {d.link && (
         <a href={d.link} target="_blank" rel="noreferrer" className="mx-auto flex min-h-11 w-fit items-center gap-1 text-[13px] font-semibold text-muted-foreground">
