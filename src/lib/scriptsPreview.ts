@@ -375,6 +375,13 @@ export function buildScript(reel: PreviewReel, story: StoryBank, o: ScriptOption
   return { angle: o.angle, belief: o.belief, lines, hooks, caption, brollList: [...new Set(lines.map((l) => l.broll))], words };
 }
 
+/** What the voice reads: the spoken lines, or the on-screen text for text-only scripts. */
+export function scriptForVoice(s: Script, mode: ScriptMode): string {
+  return s.lines.map((l) => (mode === "spoken" ? l.say : l.screen)).filter(Boolean).join(" ");
+}
+
+export const voicePrefStore = createLocalStore<{ gender: "male" | "female"; energy: "intense" | "calm" | "fun" }>("rr_voice_pref", { gender: "male", energy: "intense" });
+
 /** Whole script as plain text, for the copy button. */
 export function scriptAsText(s: Script, mode: ScriptMode): string {
   const body = s.lines

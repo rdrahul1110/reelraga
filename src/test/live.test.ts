@@ -286,3 +286,15 @@ describe("scripts preview variety", () => {
     expect(a.lines[1].say).toContain("52 kg at 19");
   });
 });
+
+describe("script voice text", () => {
+  it("reads spoken lines, or screen text for text-only scripts", async () => {
+    const { buildScript, scriptForVoice, PREVIEW_REELS } = await import("@/lib/scriptsPreview");
+    const story = { start: ["skinny"], beliefs: ["discipline"], hardest: "diet", detail: "" };
+    const o = { len: 15 as const, lang: "english" as const, angle: "start" as const, belief: "discipline", variant: 0 };
+    const spoken = buildScript(PREVIEW_REELS[0], story, { ...o, mode: "spoken" });
+    const text = buildScript(PREVIEW_REELS[0], story, { ...o, mode: "text" });
+    expect(scriptForVoice(spoken, "spoken")).toContain(spoken.lines[1].say);
+    expect(scriptForVoice(text, "text")).toContain(text.lines[0].screen);
+  });
+});

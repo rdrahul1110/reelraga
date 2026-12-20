@@ -618,6 +618,31 @@ export async function rephraseHook(args: { niche: string; kind: HookKind; rank: 
   return data as RephraseResult;
 }
 
+export type VoiceProvider = "sarvam" | "gemini";
+export type VoiceEnergy = "intense" | "calm" | "fun";
+export interface SpeakResult {
+  url?: string;
+  voice?: string;
+  cached?: boolean;
+  error?: string;
+  message?: string;
+}
+
+/** "Hear it": reads a script aloud in a voice that fits the niche, gender and energy. Cached per text; capped per device per day. */
+export async function speakScript(args: { text: string; niche: string; gender: "male" | "female"; energy: VoiceEnergy; provider: VoiceProvider }): Promise<SpeakResult> {
+  const { data, error } = await supabase.functions.invoke("script-voice", { body: { ...args, session_id: getSessionId() } });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    try {
+      if (ctx) return (await ctx.json()) as SpeakResult;
+    } catch {
+      /* fall through */
+    }
+    return { error: "tts", message: "Couldn't load the voice. Try again." };
+  }
+  return data as SpeakResult;
+}
+
 export type ReelHook = HookTemplate & { niche: string; kind: HookKind };
 /** Hook / caption patterns this Reel follows (from the nightly template pass). */
 export const reelHooksQuery = (videoId: string) =>

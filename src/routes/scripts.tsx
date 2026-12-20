@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, useHydrated } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ArrowLeft, Check, ChevronRight, Copy, FlaskConical, Mic, Sparkles, Type, Users } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Copy, FlaskConical, Mic, Play, Sparkles, Type, Users, Volume2 } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { ReelPlayer } from "@/components/reel/ReelPlayer";
@@ -9,6 +9,7 @@ import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { fmtCount, fmtDuration, fmtReach } from "@/lib/format";
 import { useLocal } from "@/lib/local";
+import { speakScript, type VoiceEnergy, type VoiceProvider } from "@/lib/api";
 import {
   ANGLES,
   BEAT_LABEL,
@@ -22,12 +23,14 @@ import {
   freshBelief,
   reachOf,
   scriptAsText,
+  scriptForVoice,
   scriptHistoryStore,
   scriptUsesStore,
   scriptsLeft,
   storyBankStore,
   targetWords,
   todayKey,
+  voicePrefStore,
   type Angle,
   type PreviewReel,
   type Script,
@@ -425,6 +428,90 @@ function VoiceButton({ onText }: { onText: (t: string) => void }) {
   );
 }
 
+const ENERGIES: { id: VoiceEnergy; label: string }[] = [
+  { id: "intense", label: "Intense" },
+  { id: "calm", label: "Calm" },
+  { id: "fun", label: "Fun" },
+];
+
+/** 🔊 Hear it: the script read aloud, so the creator copies the pace, pauses and emphasis. Two voices to compare (A = Sarvam, B = Gemini). */
+function HearIt({ text }: { text: string }) {
+  const pref = useLocal(voicePrefStore);
+  const [provider, setProvider] = useState<VoiceProvider>("sarvam");
+  const [busy, setBusy] = useState(false);
+  const [url, setUrl] = useState<string | null>(null);
+  const [rate, setRate] = useState(1);
+  const audio = useRef<HTMLAudioElement>(null);
+  const setPref = (p: Partial<typeof pref>) => {
+    voicePrefStore.set({ ...pref, ...p });
+    setUrl(null);
+  };
+  const play = async () => {
+    setBusy(true);
+    const r = await speakScript({ text, niche: "fitness", gender: pref.gender, energy: pref.energy, provider });
+    setBusy(false);
+    if (r.url) setUrl(r.url);
+    else toast(r.message ?? "Couldn't load the voice. Try again.");
+  };
+  useEffect(() => {
+    if (audio.current) audio.current.playbackRate = rate;
+  }, [rate, url]);
+  const chip = (on: boolean) => `${chipBase} min-h-9 text-[13px] ${on ? chipOn : chipOff}`;
+  return (
+    <section className="space-y-2.5 rounded-xl border border-border bg-background p-3">
+      <h3 className="flex items-center gap-1.5 text-[14px] font-extrabold">
+        <Volume2 className="size-4 text-primary-strong" aria-hidden /> Hear how to say it
+      </h3>
+      <div className="flex flex-wrap gap-2">
+        {(["male", "female"] as const).map((g) => (
+          <button key={g} type="button" aria-pressed={pref.gender === g} onClick={() => setPref({ gender: g })} className={chip(pref.gender === g)}>
+            {g === "male" ? "Male" : "Female"}
+          </button>
+        ))}
+        {ENERGIES.map((e) => (
+          <button key={e.id} type="button" aria-pressed={pref.energy === e.id} onClick={() => setPref({ energy: e.id })} className={chip(pref.energy === e.id)}>
+            {e.label}
+          </button>
+        ))}
+      </div>
+      <div className="flex rounded-full bg-secondary p-1" role="tablist" aria-label="Voice to compare">
+        {(["sarvam", "gemini"] as const).map((p) => (
+          <button
+            key={p}
+            type="button"
+            role="tab"
+            aria-selected={provider === p}
+            onClick={() => {
+              setProvider(p);
+              setUrl(null);
+            }}
+            className={`min-h-9 flex-1 rounded-full text-[13px] font-semibold ${provider === p ? "bg-card shadow-sm" : "text-muted-foreground"}`}
+          >
+            {p === "sarvam" ? "Voice A · Sarvam" : "Voice B · Gemini"}
+          </button>
+        ))}
+      </div>
+      {url ? (
+        <>
+          <audio ref={audio} src={url} controls autoPlay className="w-full" />
+          <div className="flex gap-2">
+            {[0.8, 1].map((r) => (
+              <button key={r} type="button" aria-pressed={rate === r} onClick={() => setRate(r)} className={chip(rate === r)}>
+                {r === 1 ? "Normal speed" : "Slow (0.8×) to practise"}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <button type="button" onClick={() => void play()} disabled={busy} className={`${igButton} gap-1.5 disabled:opacity-60`}>
+          {busy ? <span className="size-5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-label="Loading voice" /> : <><Play className="size-4" aria-hidden /> Play my script</>}
+        </button>
+      )}
+      <p className="text-[11.5px] leading-snug text-muted-foreground">Listen once, then say it yourself. Copy the pauses, not the voice.</p>
+    </section>
+  );
+}
+
 function ScriptView({ script, mode, lang, onAgain, left }: { script: Script; mode: ScriptMode; lang: ScriptLang; onAgain: () => void; left: number }) {
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async (id: string, text: string) => {
@@ -446,6 +533,8 @@ function ScriptView({ script, mode, lang, onAgain, left }: { script: Script; mod
       <p className="text-[12.5px] text-muted-foreground tabular-nums">
         {ANGLES.find((x) => x.id === script.angle)?.label} · {mode === "spoken" ? "Spoken" : "Text on screen"} · {lang === "hinglish" ? "Hinglish" : "English"} · {script.words} words
       </p>
+
+      <HearIt text={scriptForVoice(script, mode)} />
 
       <section>
         <div className="flex items-center justify-between">
