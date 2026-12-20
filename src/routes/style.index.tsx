@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Flame, Sparkles, TrendingUp } from "lucide-react";
+import { ChevronRight, Flame, PenLine, Sparkles, TrendingUp } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { Cover } from "@/components/reel/Cover";
@@ -68,6 +68,19 @@ function StyleFeedPage() {
               ))}
             </ul>
           </section>
+        )}
+
+        {niche === "fitness" && (
+          <Link to="/scripts" className="flex items-center gap-3 rounded-xl border border-border bg-card p-3.5 active:scale-[0.99]">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10">
+              <PenLine className="size-5 text-primary-strong" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-bold">Scripts that broke out</span>
+              <span className="block text-[12.5px] text-muted-foreground">Preview · why the words worked, then write yours</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+          </Link>
         )}
 
         {feed.isError && !d && <ErrorState what="these Reels" onRetry={() => void feed.refetch()} />}

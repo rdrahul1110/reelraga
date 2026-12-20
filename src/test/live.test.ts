@@ -263,3 +263,11 @@ describe("fitness niche", () => {
     expect(discoverPath("fitness", false)).toBe("/style");
   });
 });
+
+describe("style reach line", () => {
+  it("switches to followers when 'their usual' explodes", async () => {
+    const { styleReachLine } = await import("@/lib/stylePlan");
+    expect(styleReachLine({ own_x: 5191, reach_x: 42.55 })).toBe("43× their followers");
+    expect(styleReachLine({ own_x: 3.2, reach_x: 1.1 })).toBe("3.2× their usual views");
+  });
+});

@@ -24,6 +24,9 @@ export function styleLabelText(label: StyleLabel): string | null {
 /** "8.5× their usual" or "4.0× followers": the fairer of the two numbers for this creator. */
 export function styleReachLine(r: { own_x: number | null; reach_x: number | null }): string | null {
   const fmt = (x: number) => `${x < 10 ? x.toFixed(1) : Math.round(x).toLocaleString("en-US")}×`;
+  // A creator whose usual Reels get almost no views makes "N× their usual" explode into the thousands; past 50× the
+  // followers comparison is the more believable and more useful number.
+  if (r.own_x != null && r.own_x >= 50 && r.reach_x != null) return `${fmt(r.reach_x)} their followers`;
   if (r.own_x != null && r.own_x >= 1.5) return `${fmt(r.own_x)} their usual views`;
   if (r.reach_x != null) return `${fmt(r.reach_x)} their followers`;
   if (r.own_x != null) return `${fmt(r.own_x)} their usual views`;
