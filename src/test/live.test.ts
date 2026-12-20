@@ -248,3 +248,18 @@ describe("scripts preview", () => {
     }
   });
 });
+
+describe("fitness niche", () => {
+  it("names the niche and reads fitness findings", async () => {
+    const { styleNicheWord, lifestyleFinding } = await import("@/lib/format");
+    expect(styleNicheWord("fitness")).toBe("fitness");
+    expect(styleNicheWord("grwm")).toBe("GRWM");
+    expect(lifestyleFinding({ field: "format", value: "text_over_broll", n: 3, total: 5 })).toBe("3 of 5 are text or a quote over gym footage, no voice");
+    expect(lifestyleFinding({ field: "quote_source", value: "own_words", n: 1, total: 5 })).toBe("1 of 5 use the creator's own words");
+  });
+  it("sends fitness to the style feed", async () => {
+    const { discoverPath, isStyleNiche } = await import("@/lib/landing");
+    expect(isStyleNiche("fitness")).toBe(true);
+    expect(discoverPath("fitness", false)).toBe("/style");
+  });
+});

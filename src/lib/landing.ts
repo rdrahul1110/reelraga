@@ -27,7 +27,7 @@ export const NICHES: NicheOption[] = [
 
 export const nicheById = (id: LandingNiche | null | undefined) => NICHES.find((n) => n.id === id) ?? null;
 
-export const landingNicheStore = createLocalStore<LandingNiche | null>("rr_landing_niche", null);
+export const landingNicheStore = createLocalStore<LandingNiche | "fitness" | null>("rr_landing_niche", null);
 export const useLandingNiche = () => useLocal(landingNicheStore);
 
 export type PageEvent =
@@ -68,7 +68,7 @@ export function openFreeApp(niche: LandingNiche): "/start" | "/style" {
 
 /** Answers to the 3 quick questions on the app's first screen (/start). */
 export interface StartAnswers {
-  niche?: "singing" | "guitar" | "fashion" | "grwm";
+  niche?: "singing" | "guitar" | "fashion" | "grwm" | "fitness";
   size?: "new" | "under1k" | "1k10k" | "10kplus";
   goal?: "ideas" | "views" | "shooting";
   done?: boolean;
@@ -85,8 +85,11 @@ export function appNiche(answers: StartAnswers, profile: { genre?: string; instr
   return null;
 }
 
+/** Niches whose Discover tab is the /style feed (no songs). */
+export const isStyleNiche = (n: string | null | undefined): n is "fashion" | "grwm" | "fitness" => n === "fashion" || n === "grwm" || n === "fitness";
+
 /** Where the Discover tab goes for this niche. */
 export function discoverPath(niche: AppNiche | null, hasGenre: boolean): "/style" | "/feed" | "/start" {
-  if (niche === "fashion" || niche === "grwm") return "/style";
+  if (isStyleNiche(niche)) return "/style";
   return hasGenre ? "/feed" : "/start";
 }

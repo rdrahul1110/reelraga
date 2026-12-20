@@ -5,23 +5,23 @@ import { TopBar } from "@/components/app/TopBar";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { Cover } from "@/components/reel/Cover";
 import { earlyLookQuery, styleFeedQuery, type StyleFeedReel, type StyleNiche } from "@/lib/api";
-import { fmtCount, lifestyleFinding } from "@/lib/format";
+import { fmtCount, lifestyleFinding, styleNicheWord } from "@/lib/format";
 import { landingNicheStore, useLandingNiche } from "@/lib/landing";
 import { styleLabelText, styleReachLine } from "@/lib/stylePlan";
 
 export const Route = createFileRoute("/style/")({
-  head: () => ({ meta: [{ title: "Fashion & GRWM Reels that work · Riyaz" }] }),
+  head: () => ({ meta: [{ title: "Fashion, GRWM & fitness Reels that work · Riyaz" }] }),
   component: StyleFeedPage,
 });
 
 function StyleFeedPage() {
   const picked = useLandingNiche();
-  const niche: StyleNiche = picked === "grwm" ? "grwm" : "fashion";
+  const niche: StyleNiche = picked === "grwm" || picked === "fitness" ? picked : "fashion";
   const feed = useQuery(styleFeedQuery(niche));
   const look = useQuery(earlyLookQuery(niche));
   const d = feed.data;
   const findings = (look.data?.findings ?? []).map(lifestyleFinding).filter((x): x is string => Boolean(x)).slice(0, 3);
-  const word = niche === "grwm" ? "GRWM" : "fashion";
+  const word = styleNicheWord(niche);
 
   const tabBtn = (n: StyleNiche, label: string) => (
     <button
@@ -42,6 +42,7 @@ function StyleFeedPage() {
           <div className="flex rounded-full bg-secondary p-1" role="tablist" aria-label="Niche">
             {tabBtn("fashion", "👗 Fashion")}
             {tabBtn("grwm", "💄 GRWM")}
+            {tabBtn("fitness", "🏋️ Fitness")}
           </div>
         </div>
       </TopBar>

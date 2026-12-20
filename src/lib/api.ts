@@ -286,7 +286,7 @@ export const wallQuery = queryOptions({
 });
 
 /** First-screen breakout wall, filtered live by the onboarding answers. */
-export type StartNiche = "singing" | "guitar" | "fashion" | "grwm";
+export type StartNiche = "singing" | "guitar" | "fashion" | "grwm" | "fitness";
 export interface StartWallReel {
   video_id: string;
   handle: string;
@@ -422,7 +422,7 @@ export interface EarlyLookReel {
 }
 
 export interface EarlyLook {
-  niche: "fashion" | "grwm";
+  niche: "fashion" | "grwm" | "fitness";
   reels_studied: number;
   creators: number;
   findings: { field: string; value: string; n: number; total: number }[];
@@ -493,7 +493,7 @@ export const earlySongsQuery = (role: "singer" | "guitarist", limit = 15) =>
 
 /* ---------- Fashion & GRWM ---------- */
 
-export type StyleNiche = "fashion" | "grwm";
+export type StyleNiche = "fashion" | "grwm" | "fitness";
 /** breakout = 5x+ followers or 3x+ the creator's usual; above_usual = 1.5x+ usual or 2x+ followers; new = under 72 hours old. */
 export type StyleLabel = "breakout" | "above_usual" | "new" | null;
 

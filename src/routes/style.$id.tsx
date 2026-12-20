@@ -8,7 +8,7 @@ import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { Cover } from "@/components/reel/Cover";
 import { ReelPlayer } from "@/components/reel/ReelPlayer";
 import { styleReelQuery } from "@/lib/api";
-import { fmtCount } from "@/lib/format";
+import { fmtCount, styleNicheWord } from "@/lib/format";
 import { checksStore, toggleCheck, useLocal } from "@/lib/local";
 import { buildStylePlan, styleLabelText, styleReachLine, styleWhyLines, type WhyLine } from "@/lib/stylePlan";
 
@@ -59,7 +59,7 @@ function StyleReelPage() {
   const total = plan.reduce((n, s) => n + s.steps.length, 0);
   const label = styleLabelText(d.label);
   const reach = styleReachLine(d);
-  const word = d.niche === "grwm" ? "GRWM" : "fashion";
+  const word = styleNicheWord(d.niche);
 
   const copyPlan = async () => {
     const text = plan.map((s) => `${s.title}\n${s.steps.map((x) => `- ${x.title}: ${x.detail}`).join("\n")}`).join("\n\n");

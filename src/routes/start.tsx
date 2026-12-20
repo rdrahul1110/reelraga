@@ -9,7 +9,7 @@ import { WallSheet } from "@/components/start/WallSheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { lanesQuery, startWallQuery, type StartNiche, type StartWallReel } from "@/lib/api";
 import { fmtCount, fmtReach } from "@/lib/format";
-import { landingNicheStore, logEvent, startAnswersStore, type StartAnswers } from "@/lib/landing";
+import { isStyleNiche, landingNicheStore, logEvent, startAnswersStore, type StartAnswers } from "@/lib/landing";
 import { cleanProfile, profileStore, useLocal } from "@/lib/local";
 
 export const Route = createFileRoute("/start")({
@@ -35,6 +35,7 @@ const NICHE_OPTS: { id: StartNiche; label: string }[] = [
   { id: "guitar", label: "🎸 Guitar" },
   { id: "fashion", label: "👗 Fashion" },
   { id: "grwm", label: "💄 GRWM" },
+  { id: "fitness", label: "🏋️ Fitness" },
 ];
 const SIZE_OPTS: { id: Size; label: string; followers: number; max: number | null }[] = [
   { id: "new", label: "Just starting", followers: 50, max: 1000 },
@@ -48,7 +49,7 @@ const GOAL_OPTS: { id: Goal; label: string }[] = [
   { id: "shooting", label: "Help shooting" },
 ];
 
-const nicheWord: Record<StartNiche, string> = { singing: "singing", guitar: "guitar", fashion: "fashion", grwm: "GRWM" };
+const nicheWord: Record<StartNiche, string> = { singing: "singing", guitar: "guitar", fashion: "fashion", grwm: "GRWM", fitness: "fitness" };
 
 function Start() {
   const answers = useLocal(startAnswersStore);
@@ -73,7 +74,7 @@ function Start() {
       profileStore.set(
         cleanProfile({ ...prev, genre, followers: sz?.followers ?? prev.followers, instrument: next.niche === "guitar" ? "guitar" : prev.instrument === "guitar" ? undefined : prev.instrument }),
       );
-    } else if (next.niche === "fashion" || next.niche === "grwm") {
+    } else if (isStyleNiche(next.niche)) {
       landingNicheStore.set(next.niche);
       if (sz) profileStore.set(cleanProfile({ ...prev, followers: sz.followers }));
     }
@@ -82,7 +83,7 @@ function Start() {
 
   const openFeed = () => {
     logEvent("try_click", { niche: answers.niche ?? "none", screen: "start" });
-    if (answers.niche === "fashion" || answers.niche === "grwm") void navigate({ to: "/style" });
+    if (isStyleNiche(answers.niche)) void navigate({ to: "/style" });
     else void navigate({ to: profileStore.get()?.genre ? "/feed" : "/lane" });
   };
 

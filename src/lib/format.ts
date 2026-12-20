@@ -22,6 +22,9 @@ export function fmtReach(x: number | null | undefined): string {
 export const BREAKOUT_REACH = 5;
 export const isBreakout = (x: number | null | undefined) => x != null && x >= BREAKOUT_REACH;
 
+/** How a style niche is named in a sentence: "GRWM", "fashion", "fitness". */
+export const styleNicheWord = (n: string | null | undefined) => (n === "grwm" ? "GRWM" : n === "fitness" ? "fitness" : "fashion");
+
 export const fmtPct = (rate: number) => `${Math.round(rate * 100)}%`;
 
 const LABELS: Record<string, string> = {
@@ -150,6 +153,12 @@ export function lifestyleFinding(f: { field: string; value: string; n: number; t
         relatable_moment: "open with a relatable moment",
         question: "open with a question",
         bold_text_claim: "open with a bold text claim",
+        quote: "open with a quote on screen",
+        bold_claim: "open with a bold claim",
+        confession: "open with a confession",
+        pain_point: "open by naming a pain point",
+        number_list: "open with a number list",
+        visual_action: "open on a strong visual, no words",
       };
       return `${of} ${hooks[v] ?? `open with ${humanise(v).toLowerCase()}`}`;
     }
@@ -160,11 +169,31 @@ export function lifestyleFinding(f: { field: string; value: string; n: number; t
         talking: "are talked through on camera",
         voiceover: "use a voiceover",
         asmr_natural: "use natural, ASMR-style sound",
+        gym_natural: "keep the natural gym sound",
       };
       return `${of} ${a[v] ?? `use ${humanise(v).toLowerCase()}`}`;
     }
     case "setting":
       return `${of} are shot in a ${humanise(v).toLowerCase()}`;
+    case "format": {
+      const f: Record<string, string> = {
+        text_over_broll: "are text or a quote over gym footage, no voice",
+        voiceover_broll: "are a voiceover over gym footage",
+        talking_head: "are talked to the camera",
+        journey_story: "tell the creator's own journey",
+        workout_demo: "are workout demos",
+      };
+      return f[v] ? `${of} ${f[v]}` : null;
+    }
+    case "quote_source": {
+      const q: Record<string, string> = {
+        own_words: "use the creator's own words",
+        famous_quote: "use a famous quote",
+        borrowed_audio: "use someone else's speech as the audio",
+        none: "have no words at all",
+      };
+      return q[v] ? `${of} ${q[v]}` : null;
+    }
     default:
       return null;
   }

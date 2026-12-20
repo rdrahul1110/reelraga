@@ -1,4 +1,5 @@
 import type { StyleLabel, StyleReel, StyleTag } from "./api";
+import { styleNicheWord } from "./format";
 
 /**
  * Fashion & GRWM: turns one Reel's tags into
@@ -44,7 +45,7 @@ const share = (t: StyleTag | undefined, nicheWord: string) =>
 
 /** What this Reel does, in plain words, most telling first. */
 export function styleWhyLines(r: Pick<StyleReel, "tags" | "niche" | "first_3s_text" | "audio_name">): WhyLine[] {
-  const w = r.niche === "grwm" ? "GRWM" : "fashion";
+  const w = styleNicheWord(r.niche);
   const out: WhyLine[] = [];
   const hook = tag(r, "hook_type");
   if (hook) out.push({ group: "Opening", text: `Opens with: ${hook.value_label.toLowerCase()}`, share: share(hook, w) });
@@ -98,6 +99,7 @@ export function buildStylePlan(r: Pick<StyleReel, "tags" | "niche" | "first_3s_t
   const cta = val(r, "cta");
   const products = val(r, "products_named") === "true";
   const price = val(r, "price_shown") === "true";
+  const fit = r.niche === "fitness";
 
   const setupSteps: StyleStep[] = [];
   const where: Record<string, string> = {
@@ -107,8 +109,16 @@ export function buildStylePlan(r: Pick<StyleReel, "tags" | "niche" | "first_3s_t
     outdoor_street: "Shoot outside on a quiet street or terrace, with the light coming from in front of you.",
     store_trial_room: "Shoot in a trial room or store, keeping other shoppers out of frame.",
     event: "Shoot at the event or venue, before the crowd fills in.",
+    ...(fit && {
+      gym: "Shoot at your gym at a quiet hour, so you're not waiting for equipment or filming strangers.",
+      home: "Shoot at home: a clear floor, a mat or a few weights is enough.",
+      outdoor: "Shoot outside (a park, terrace or ground) in the morning or evening light.",
+      car: "Sit in your parked car, phone on the dashboard: quiet and well lit for talking.",
+      studio: "Sit at a desk or plain wall with the phone at eye level, like a mini podcast.",
+      mixed: "Mix 2–3 places: training clips at the gym, plus one talking shot somewhere quiet.",
+    }),
   };
-  setupSteps.push({ id: "setup:place", title: "Pick your spot", detail: where[setting ?? ""] ?? "Pick a clean, uncluttered corner. A plain wall works best." });
+  setupSteps.push({ id: "setup:place", title: "Pick your spot", detail: where[setting ?? ""] ?? (fit ? "Your usual gym is enough. Go at a quiet hour." : "Pick a clean, uncluttered corner. A plain wall works best.") });
   const lights: Record<string, string> = {
     daylight_window: "Face a window in the daytime. Soft daylight on your face and outfit is what most of these Reels use.",
     ring_light: "Put a ring light straight in front of you, at eye level.",
@@ -124,6 +134,12 @@ export function buildStylePlan(r: Pick<StyleReel, "tags" | "niche" | "first_3s_t
     closeups: "Plan close-ups: hold the phone near the product or detail, then step back for the full look.",
     pov: "Film from your own point of view, phone at chest height, hands in frame.",
     mixed: "Mix shots: one full-length on a tripod, plus 2–3 close-ups of details.",
+    ...(fit && {
+      tripod_wide: "Phone on a tripod or a water bottle stand, 3–4 steps away, so your whole body and the lift fit.",
+      mirror: "Film yourself in the gym mirror, phone at chest height.",
+      cinematic_broll: "Film short clips from low and side angles: hands on the bar, chalk, a slow rep, walking in.",
+      mixed: "Mix a wide tripod shot of the lift with 2–3 close-ups (hands, face, feet).",
+    }),
   };
   setupSteps.push({ id: "setup:camera", title: "Camera", detail: cams[shot ?? ""] ?? "Phone on a tripod at chest height, vertical (9:16), with your full look in frame." });
 
@@ -137,9 +153,19 @@ export function buildStylePlan(r: Pick<StyleReel, "tags" | "niche" | "first_3s_t
     question: "Put a question on screen in the first second ('Which one would you wear?').",
     bold_text_claim: "Put a bold line on screen in the first second ('3 outfits from 1 kurta').",
     problem: "Show the problem first (a messy wardrobe, a bare face), then the fix.",
+    ...(fit && {
+      quote: "Put one short line on screen in the first second: a quote or belief, under 10 words.",
+      bold_claim: "Open with a bold line, said or on screen ('Motivation is a lie').",
+      question: "Ask the viewer something in the first second ('Are you ready for next year?').",
+      confession: "Open with something honest about you ('I used to hate the mirror').",
+      result_first: "Show where you are now first, then where you started.",
+      pain_point: "Name the viewer's problem in the first line ('Still stuck where you were last year?').",
+      number_list: "Promise a number up front ('3 habits that changed my body').",
+      visual_action: "Open on your strongest visual: a heavy lift, a fast rep, a dramatic angle.",
+    }),
   };
-  opening.push({ id: "opening:hook", title: "First 2 seconds", detail: hooks[hook ?? ""] ?? "Show the best moment first: the final look, or the most striking item." });
-  if (face === "true") opening.push({ id: "opening:face", title: "Face early", detail: "Be on screen in the first second. Viewers stay for a person more than for clothes alone." });
+  opening.push({ id: "opening:hook", title: "First 2 seconds", detail: hooks[hook ?? ""] ?? (fit ? "Open with your strongest line or your strongest lift." : "Show the best moment first: the final look, or the most striking item.") });
+  if (face === "true") opening.push({ id: "opening:face", title: "Face early", detail: fit ? "Be on screen in the first second. People follow a person, not a workout." : "Be on screen in the first second. Viewers stay for a person more than for clothes alone." });
   if (r.first_3s_text) opening.push({ id: "opening:text", title: "Opening text idea", detail: `This Reel opened with: "${r.first_3s_text}". Write your own line in the same style.` });
 
   const film: StyleStep[] = [];
@@ -155,8 +181,18 @@ export function buildStylePlan(r: Pick<StyleReel, "tags" | "niche" | "first_3s_t
     skincare_routine: "Film each product being used, in order, with its name on screen.",
     before_after: "Film the 'before' first, then the 'after' from the same angle and light.",
     review: "Show the product, use it on camera, then give a clear verdict.",
+    ...(fit && {
+      talking_head: "Sit or stand facing the camera and say your script in one take. Short sentences, one idea each.",
+      voiceover_broll: "Film 5–8 short gym clips first. Then record your words as a voiceover over them.",
+      text_over_broll: "Film 4–6 short training clips. You'll put your words on screen as text, no talking needed.",
+      journey_story: "Find an old photo or clip of where you started, then film today's version of the same thing.",
+      workout_demo: "Film each exercise from the side, full body in frame, 2–3 clean reps each.",
+      pov_relatable: "Act out one relatable gym moment, then the punchline. Keep it under 10 seconds.",
+      day_in_life: "Film short clips through your day (meal, training, rest), 2–3 seconds each.",
+      podcast_clip: "Sit at a desk, phone at eye level, and answer one question in under 30 seconds.",
+    }),
   };
-  film.push({ id: "film:format", title: "What to film", detail: formats[format ?? ""] ?? "Film the look in 4–6 short clips: full look first, then details." });
+  film.push({ id: "film:format", title: "What to film", detail: formats[format ?? ""] ?? (fit ? "Film 4–6 short training clips, each 2–3 seconds." : "Film the look in 4–6 short clips: full look first, then details.") });
   film.push({ id: "film:extra", title: "Extra clips", detail: "Film every clip a second time. Spare clips make editing much easier." });
 
   const edit: StyleStep[] = [];
@@ -173,6 +209,7 @@ export function buildStylePlan(r: Pick<StyleReel, "tags" | "niche" | "first_3s_t
     talking: "Talk to the camera. Add auto-captions so people watching on mute can follow.",
     voiceover: "Record a voiceover after filming, with short sentences and one tip per clip.",
     asmr_natural: "Keep the natural sound (fabric, makeup, packaging). Record in a quiet room.",
+    gym_natural: "Keep the real gym sound: the clank of weights works as the soundtrack.",
   };
   edit.push({ id: "edit:sound", title: "Sound", detail: sounds[audio ?? ""] ?? "Add a trending audio from Instagram's library." });
   const texts: Record<string, string> = {
@@ -180,6 +217,7 @@ export function buildStylePlan(r: Pick<StyleReel, "tags" | "niche" | "first_3s_t
     item_labels: products || price ? `Label each item on screen${price ? " with its price" : ""}, as this Reel does.` : "Label each item on screen (top, bottom, shoes).",
     tips_list: "Number each step or tip on screen (1, 2, 3…).",
     subtitles: "Turn on auto-captions for everything you say.",
+    quote_card: "Put your line on screen in big, simple text, one sentence per clip.",
   };
   if (text && text !== "none") edit.push({ id: "edit:text", title: "Text on screen", detail: texts[text] ?? "Add short text on screen." });
   const len = r.duration_sec ? Math.round(r.duration_sec) : null;
@@ -189,7 +227,7 @@ export function buildStylePlan(r: Pick<StyleReel, "tags" | "niche" | "first_3s_t
   const ctas: Record<string, string> = {
     comment_keyword: "End with 'Comment LINK and I'll send it to you'. Comments push the Reel to more people.",
     save: "End with 'Save this for later'. Saves tell Instagram the Reel is useful.",
-    follow: "End with 'Follow for more looks'.",
+    follow: fit ? "End with 'Follow for more'." : "End with 'Follow for more looks'.",
     link_in_bio: "Say the links are in your bio.",
     shop_links: "Add the shopping links in your caption or bio.",
   };
@@ -200,7 +238,7 @@ export function buildStylePlan(r: Pick<StyleReel, "tags" | "niche" | "first_3s_t
     title: "Hashtags",
     detail: tags.length ? `Use 3–5 niche hashtags. This Reel used: ${tags.map((t) => `#${t}`).join(" ")}` : "Use 3–5 niche hashtags, not generic ones like #reels.",
   });
-  post.push({ id: "post:cover", title: "Cover", detail: "Pick the frame of your final look as the cover, so your grid looks good." });
+  post.push({ id: "post:cover", title: "Cover", detail: fit ? "Pick a frame with your opening line on screen as the cover." : "Pick the frame of your final look as the cover, so your grid looks good." });
 
   return [
     { id: "setup", title: "Set up", steps: setupSteps },

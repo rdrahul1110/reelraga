@@ -6,13 +6,14 @@ import { ReelPlayer } from "@/components/reel/ReelPlayer";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { StartWallReel } from "@/lib/api";
 import { fmtCount, fmtReach } from "@/lib/format";
+import { isStyleNiche } from "@/lib/landing";
 
 /**
  * Quick view for a Reel on the first-screen wall: play it here, then ONE way forward - "See why this Reel broke out".
  * No "Open on Instagram" here on purpose (it lives on the Why-it-worked page), so people stay in Riyaz.
  */
 export function WallSheet({ reel, onClose }: { reel: StartWallReel | null; onClose: () => void }) {
-  const style = reel?.niche === "fashion" || reel?.niche === "grwm";
+  const style = isStyleNiche(reel?.niche);
   return (
     <Sheet open={reel !== null} onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="bottom" className="mx-auto max-h-[92dvh] w-full max-w-[430px] gap-0 overflow-y-auto rounded-t-2xl border-border bg-card p-4 pb-[calc(16px+env(safe-area-inset-bottom))]">

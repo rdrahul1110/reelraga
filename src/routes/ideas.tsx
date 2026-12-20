@@ -8,8 +8,8 @@ import { HookCard, RephraseSheet } from "@/components/hooks/Hooks";
 import { WallSheet } from "@/components/start/WallSheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { earlySongsQuery, hookTemplatesQuery, startWallQuery, trendingSongsQuery, type EarlySong, type HookKind, type HookTemplate, type StartWallReel, type TrendingSong } from "@/lib/api";
-import { bestPartLine, fmtCount, fmtReach } from "@/lib/format";
-import { appNiche, startAnswersStore } from "@/lib/landing";
+import { bestPartLine, fmtCount, fmtReach, styleNicheWord } from "@/lib/format";
+import { appNiche, isStyleNiche, startAnswersStore } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
 
 export const Route = createFileRoute("/ideas")({
@@ -23,7 +23,7 @@ function Ideas() {
   const answers = useLocal(startAnswersStore);
   const profile = useProfile();
   const niche = appNiche(answers, profile);
-  const music = niche !== "fashion" && niche !== "grwm";
+  const music = !isStyleNiche(niche);
   const role = niche === "guitar" ? "guitarist" : "singer";
   const songs = useQuery({ ...trendingSongsQuery(role, 10), enabled: music });
   const early = useQuery({ ...earlySongsQuery(role, 10), enabled: music });
@@ -199,7 +199,7 @@ function Ideas() {
               <Sparkles className="size-5" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-bold">What {niche === "grwm" ? "GRWM" : "fashion"} Reels do in the first 3 seconds</span>
+              <span className="block text-[14px] font-bold">What {styleNicheWord(niche)} Reels do in the first 3 seconds</span>
               <span className="block text-[12.5px] text-muted-foreground">Patterns from Reels that beat their usual</span>
             </span>
             <ChevronRight className="size-5 text-muted-foreground" aria-hidden />

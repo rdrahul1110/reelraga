@@ -6,7 +6,7 @@ import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { lanesQuery } from "@/lib/api";
 import { humanise } from "@/lib/format";
-import { appNiche, discoverPath, landingNicheStore, startAnswersStore, type AppNiche, type StartAnswers } from "@/lib/landing";
+import { appNiche, discoverPath, isStyleNiche, landingNicheStore, startAnswersStore, type AppNiche, type StartAnswers } from "@/lib/landing";
 import { cleanProfile, profileStore, useLocal, useProfile, type Instrument, type Profile, type Setup, type TimeWindow } from "@/lib/local";
 
 // Open/close state for the one profile sheet mounted in the root layout.
@@ -33,6 +33,7 @@ const NICHES: { id: AppNiche; label: string }[] = [
   { id: "guitar", label: "🎸 Guitar" },
   { id: "fashion", label: "👗 Fashion" },
   { id: "grwm", label: "💄 GRWM" },
+  { id: "fitness", label: "🏋️ Fitness" },
 ];
 const SIZES: { id: NonNullable<StartAnswers["size"]>; label: string; followers: number }[] = [
   { id: "new", label: "Just starting", followers: 50 },
@@ -55,7 +56,7 @@ export function ProfileSheet() {
   const setProfile = (patch: Partial<Profile>) => profileStore.set(cleanProfile({ ...(profileStore.get() ?? {}), ...patch }));
   const setNiche = (n: AppNiche) => {
     startAnswersStore.set({ ...startAnswersStore.get(), niche: n, done: true });
-    if (n === "fashion" || n === "grwm") landingNicheStore.set(n);
+    if (isStyleNiche(n)) landingNicheStore.set(n);
     else {
       const genre = profileStore.get()?.genre ?? lanes.data?.genres.find((g) => g.ready)?.genre;
       const prev = profileStore.get()?.instrument;
