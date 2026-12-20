@@ -306,3 +306,13 @@ describe("coming-soon page", () => {
     expect(nicheById("fitness")?.mode).toBe("app");
   });
 });
+
+describe("landing niche switch", () => {
+  it("the landing pick overrides the niche saved earlier", async () => {
+    const { openFreeApp, startAnswersStore } = await import("@/lib/landing");
+    startAnswersStore.set({ niche: "fitness", size: "1k10k", goal: "views", done: true });
+    expect(openFreeApp("singing")).toBe("/start");
+    expect(startAnswersStore.get().niche).toBe("singing");
+    expect(startAnswersStore.get().size).toBe("1k10k");
+  });
+});

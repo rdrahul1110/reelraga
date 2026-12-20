@@ -56,6 +56,8 @@ export function logEvent(event: PageEvent, props?: Record<string, string | numbe
 /** Opens the free app: music niches go to onboarding (singer vs guitarist pre-set), fashion / GRWM / fitness straight to their feed. */
 export function openFreeApp(niche: LandingNiche): "/start" | "/style" {
   unlockPreview();
+  // The niche picked on the landing page wins over whatever this phone picked before (e.g. Fitness last week -> Singing now).
+  if (niche !== "other") startAnswersStore.set({ ...startAnswersStore.get(), niche });
   if (niche === "fashion" || niche === "grwm" || niche === "fitness") {
     landingNicheStore.set(niche);
     return "/style";
