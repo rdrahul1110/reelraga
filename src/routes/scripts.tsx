@@ -10,17 +10,25 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { fmtCount, fmtDuration, fmtReach } from "@/lib/format";
 import { useLocal } from "@/lib/local";
 import {
+  ANGLES,
   BEAT_LABEL,
+  BELIEF_CHIPS,
+  HARDEST_CHIPS,
   PREVIEW_REELS,
   SCRIPTS_PER_DAY,
+  START_CHIPS,
   buildScript,
+  freshAngle,
+  freshBelief,
   reachOf,
   scriptAsText,
+  scriptHistoryStore,
   scriptUsesStore,
   scriptsLeft,
   storyBankStore,
   targetWords,
   todayKey,
+  type Angle,
   type PreviewReel,
   type Script,
   type ScriptLang,
@@ -196,23 +204,30 @@ function MakeItMine({ reel, onClose }: { reel: PreviewReel | null; onClose: () =
   const hydrated = useHydrated();
   const story = useLocal(storyBankStore);
   const uses = useLocal(scriptUsesStore);
+  const history = useLocal(scriptHistoryStore);
   const left = hydrated ? scriptsLeft(uses) : SCRIPTS_PER_DAY;
   const [editing, setEditing] = useState(false);
   const [len, setLen] = useState<ScriptLength>(30);
   const [lang, setLang] = useState<ScriptLang>("hinglish");
   const [mode, setMode] = useState<ScriptMode | null>(null);
+  const [angle, setAngle] = useState<Angle | null>(null);
   const [busy, setBusy] = useState(false);
   const [script, setScript] = useState<Script | null>(null);
   const m: ScriptMode = mode ?? reel?.mode ?? "spoken";
+  const a: Angle = angle ?? freshAngle(history);
+  const usedAngles = new Set(history.map((h) => h.angle));
   const needStory = hydrated && (!story || editing);
 
   const write = () => {
     if (!reel || !story || left <= 0) return;
     setBusy(true);
     setTimeout(() => {
-      setScript(buildScript(reel, story, len, lang, m));
+      const belief = freshBelief(story, history);
+      setScript(buildScript(reel, story, { len, lang, mode: m, angle: a, belief, variant: history.length }));
+      scriptHistoryStore.update((h) => [...h.slice(-49), { reel: reel.id, angle: a, belief, at: new Date().toISOString() }]);
       const today = todayKey();
       scriptUsesStore.update((u) => (u.day === today ? { day: today, used: u.used + 1 } : { day: today, used: 1 }));
+      setAngle(null);
       setBusy(false);
     }, 1200);
   };
@@ -224,6 +239,7 @@ function MakeItMine({ reel, onClose }: { reel: PreviewReel | null; onClose: () =
         if (!o) {
           setScript(null);
           setMode(null);
+          setAngle(null);
           setEditing(false);
           onClose();
         }
@@ -249,14 +265,24 @@ function MakeItMine({ reel, onClose }: { reel: PreviewReel | null; onClose: () =
               <ScriptView script={script} mode={m} lang={lang} onAgain={() => setScript(null)} left={left} />
             ) : (
               <>
-                <div className="flex items-start justify-between gap-2 rounded-xl bg-secondary p-3">
-                  <p className="min-w-0 text-[13px] leading-snug">
-                    <b>Your story:</b> {story?.journey}
-                  </p>
-                  <button type="button" onClick={() => setEditing(true)} className="shrink-0 text-[13px] font-semibold text-primary-strong">
-                    Edit
-                  </button>
-                </div>
+                {story && (
+                  <div className="flex items-start justify-between gap-2 rounded-xl bg-secondary p-3">
+                    <p className="min-w-0 text-[13px] leading-snug">
+                      <b>Your story:</b> {storyLine(story)}
+                    </p>
+                    <button type="button" onClick={() => setEditing(true)} className="shrink-0 text-[13px] font-semibold text-primary-strong">
+                      Edit
+                    </button>
+                  </div>
+                )}
+                <Chips legend="What's this one about?">
+                  {ANGLES.map((x) => (
+                    <button key={x.id} type="button" aria-pressed={a === x.id} onClick={() => setAngle(x.id)} className={`${chipBase} min-h-9 gap-1 text-[13px] ${a === x.id ? chipOn : chipOff}`}>
+                      {x.label}
+                      {hydrated && !usedAngles.has(x.id) && <span className={`rounded-full px-1.5 text-[10.5px] font-bold ${a === x.id ? "bg-white/25" : "bg-opportunity-strong text-white"}`}>new</span>}
+                    </button>
+                  ))}
+                </Chips>
                 <Chips legend="Length">
                   {LENGTHS.map((l) => (
                     <button key={l} type="button" aria-pressed={len === l} onClick={() => setLen(l)} className={`${chipBase} min-h-9 text-[13px] tabular-nums ${len === l ? chipOn : chipOff}`}>
@@ -292,45 +318,110 @@ function MakeItMine({ reel, onClose }: { reel: PreviewReel | null; onClose: () =
   );
 }
 
-function Chips({ legend, children }: { legend: string; children: ReactNode }) {
+/** "Very skinny · discipline > motivation · body image" */
+function storyLine(s: StoryBank): string {
+  return [
+    s.start.map((id) => START_CHIPS[id]?.label).filter(Boolean).join(", "),
+    s.beliefs.map((id) => BELIEF_CHIPS[id]?.label).filter(Boolean).join(", "),
+    HARDEST_CHIPS[s.hardest]?.label,
+    s.detail.trim() || null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function Chips({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
   return (
     <fieldset>
-      <legend className="text-[13px] font-bold">{legend}</legend>
+      <legend className="text-[13px] font-bold">
+        {legend} {hint && <span className="font-normal text-muted-foreground">{hint}</span>}
+      </legend>
       <div className="mt-1.5 flex flex-wrap gap-2">{children}</div>
     </fieldset>
   );
 }
 
-const QUESTIONS: { key: keyof StoryBank; label: string; hint: string }[] = [
-  { key: "journey", label: "Your journey in 2 lines", hint: "e.g. very skinny, scared of the mirror, 3 years of training" },
-  { key: "beliefs", label: "3 beliefs you live by", hint: "e.g. discipline beats motivation, eat like an adult, sleep is training" },
-  { key: "struggle", label: "One struggle you overcame", hint: "e.g. body dysmorphia" },
-];
-
+/** Tap, don't type: 3 quick chip questions + one optional line (typed or spoken). */
 function StoryForm({ initial, onSave }: { initial: StoryBank | null; onSave: (s: StoryBank) => void }) {
-  const [s, setS] = useState<StoryBank>(initial ?? { journey: "", beliefs: "", struggle: "" });
-  const ok = s.journey.trim() && s.beliefs.trim() && s.struggle.trim();
+  const [s, setS] = useState<StoryBank>(initial ?? { start: [], beliefs: [], hardest: "", detail: "" });
+  const toggle = (key: "start" | "beliefs", id: string, max: number) =>
+    setS((p) => ({ ...p, [key]: p[key].includes(id) ? p[key].filter((x) => x !== id) : p[key].length >= max ? [...p[key].slice(1), id] : [...p[key], id] }));
+  const ok = s.start.length > 0 && s.beliefs.length > 0 && s.hardest;
+  const chip = (on: boolean) => `${chipBase} min-h-9 text-[13px] ${on ? chipOn : chipOff}`;
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <p className="flex items-start gap-2 text-[13px] leading-snug text-muted-foreground">
-        <Users className="mt-0.5 size-4 shrink-0" aria-hidden /> Answer once. Every script uses only your real story — nothing made up. Saved on this phone.
+        <Users className="mt-0.5 size-4 shrink-0" aria-hidden /> Just tap. Every script uses only your real story, nothing made up. Saved on this phone.
       </p>
-      {QUESTIONS.map((q) => (
-        <label key={q.key} className="block">
-          <span className="text-[13px] font-bold">{q.label}</span>
-          <textarea
-            value={s[q.key]}
-            onChange={(e) => setS({ ...s, [q.key]: e.target.value.slice(0, 200) })}
-            placeholder={q.hint}
-            rows={2}
-            className="mt-1.5 w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-[15px] outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/30"
+      <Chips legend="Where did you start?" hint="(1–2)">
+        {Object.entries(START_CHIPS).map(([id, c]) => (
+          <button key={id} type="button" aria-pressed={s.start.includes(id)} onClick={() => toggle("start", id, 2)} className={chip(s.start.includes(id))}>
+            {c.label}
+          </button>
+        ))}
+      </Chips>
+      <Chips legend="What do you believe?" hint="(up to 3)">
+        {Object.entries(BELIEF_CHIPS).map(([id, c]) => (
+          <button key={id} type="button" aria-pressed={s.beliefs.includes(id)} onClick={() => toggle("beliefs", id, 3)} className={chip(s.beliefs.includes(id))}>
+            {c.label}
+          </button>
+        ))}
+      </Chips>
+      <Chips legend="What was the hardest part?">
+        {Object.entries(HARDEST_CHIPS).map(([id, c]) => (
+          <button key={id} type="button" aria-pressed={s.hardest === id} onClick={() => setS({ ...s, hardest: id })} className={chip(s.hardest === id)}>
+            {c.label}
+          </button>
+        ))}
+      </Chips>
+      <label className="block">
+        <span className="text-[13px] font-bold">
+          One detail only you would say <span className="font-normal text-muted-foreground">(optional)</span>
+        </span>
+        <div className="mt-1.5 flex gap-2">
+          <input
+            value={s.detail}
+            onChange={(e) => setS({ ...s, detail: e.target.value.slice(0, 60) })}
+            placeholder='e.g. "52 kg at 19"'
+            className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-[15px] outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/30"
           />
-        </label>
-      ))}
-      <button type="button" disabled={!ok} onClick={() => onSave({ journey: s.journey.trim(), beliefs: s.beliefs.trim(), struggle: s.struggle.trim() })} className={`${igButton} disabled:opacity-50`}>
-        Save my story
+          <VoiceButton onText={(t) => setS((p) => ({ ...p, detail: t.slice(0, 60) }))} />
+        </div>
+        <span className="mt-1 block text-[12px] text-muted-foreground">A number or fact makes the script sound like you.</span>
+      </label>
+      <button type="button" disabled={!ok} onClick={() => onSave({ ...s, detail: s.detail.trim() })} className={`${igButton} disabled:opacity-50`}>
+        {ok ? "Save my story" : "Tap one in each row"}
       </button>
     </div>
+  );
+}
+
+type SpeechRec = { lang: string; interimResults: boolean; maxAlternatives: number; start: () => void; stop: () => void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+
+/** Speak instead of typing, with the phone's own speech-to-text (Chrome / Android). Hidden where it isn't supported. */
+function VoiceButton({ onText }: { onText: (t: string) => void }) {
+  const hydrated = useHydrated();
+  const [on, setOn] = useState(false);
+  const Ctor = hydrated ? ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) : undefined;
+  if (!Ctor) return null;
+  const listen = () => {
+    const rec = new (Ctor as new () => SpeechRec)();
+    rec.lang = "en-IN";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e) => onText(e.results[0]?.[0]?.transcript ?? "");
+    rec.onend = () => setOn(false);
+    rec.onerror = () => {
+      setOn(false);
+      toast("Couldn't hear that. Try again or type it.");
+    };
+    setOn(true);
+    rec.start();
+  };
+  return (
+    <button type="button" onClick={listen} aria-label="Say it instead" className={`grid size-11 shrink-0 place-items-center rounded-lg border ${on ? "animate-pulse border-primary bg-primary text-primary-foreground" : "border-border"}`}>
+      <Mic className="size-5" aria-hidden />
+    </button>
   );
 }
 
@@ -353,7 +444,7 @@ function ScriptView({ script, mode, lang, onAgain, left }: { script: Script; mod
   return (
     <div className="space-y-4">
       <p className="text-[12.5px] text-muted-foreground tabular-nums">
-        {mode === "spoken" ? "Spoken" : "Text on screen"} · {lang === "hinglish" ? "Hinglish" : "English"} · {script.words} words
+        {ANGLES.find((x) => x.id === script.angle)?.label} · {mode === "spoken" ? "Spoken" : "Text on screen"} · {lang === "hinglish" ? "Hinglish" : "English"} · {script.words} words
       </p>
 
       <section>
@@ -409,7 +500,7 @@ function ScriptView({ script, mode, lang, onAgain, left }: { script: Script; mod
       </section>
 
       <button type="button" onClick={onAgain} disabled={left <= 0} className="w-full rounded-xl border border-border py-3 text-[14px] font-semibold disabled:opacity-50">
-        {left > 0 ? "Try another length or language" : "No scripts left today"}
+        {left > 0 ? "Write another (new angle)" : "No scripts left today"}
       </button>
     </div>
   );

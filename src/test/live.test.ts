@@ -242,7 +242,7 @@ describe("scripts preview", () => {
     const { beatPlan, buildScript, PREVIEW_REELS } = await import("@/lib/scriptsPreview");
     for (const len of [15, 30, 60] as const) {
       expect(beatPlan(len).reduce((a, b) => a + b.share, 0)).toBeCloseTo(1, 5);
-      const s = buildScript(PREVIEW_REELS[0], { journey: "skinny", beliefs: "a, b, c", struggle: "doubt" }, len, "english", "spoken");
+      const s = buildScript(PREVIEW_REELS[0], { start: ["skinny"], beliefs: ["discipline"], hardest: "diet", detail: "" }, { len, lang: "english", mode: "spoken", angle: "start", belief: "discipline", variant: 0 });
       expect(s.lines[0].kind).toBe("hook");
       expect(s.lines.at(-1)!.end).toBe(len);
     }
@@ -269,5 +269,20 @@ describe("style reach line", () => {
     const { styleReachLine } = await import("@/lib/stylePlan");
     expect(styleReachLine({ own_x: 5191, reach_x: 42.55 })).toBe("43× their followers");
     expect(styleReachLine({ own_x: 3.2, reach_x: 1.1 })).toBe("3.2× their usual views");
+  });
+});
+
+describe("scripts preview variety", () => {
+  it("picks an unused angle and belief next, so scripts from the same answers differ", async () => {
+    const { freshAngle, freshBelief, buildScript, PREVIEW_REELS } = await import("@/lib/scriptsPreview");
+    const story = { start: ["skinny"], beliefs: ["discipline", "sleep"], hardest: "diet", detail: "52 kg at 19" };
+    const h = [{ reel: "x", angle: "start" as const, belief: "discipline", at: "" }];
+    expect(freshAngle([])).toBe("start");
+    expect(freshAngle(h)).not.toBe("start");
+    expect(freshBelief(story, h)).toBe("sleep");
+    const a = buildScript(PREVIEW_REELS[0], story, { len: 30, lang: "english", mode: "spoken", angle: "start", belief: "discipline", variant: 0 });
+    const b = buildScript(PREVIEW_REELS[0], story, { len: 30, lang: "english", mode: "spoken", angle: "belief", belief: "sleep", variant: 1 });
+    expect(a.lines.map((l) => l.say).join()).not.toBe(b.lines.map((l) => l.say).join());
+    expect(a.lines[1].say).toContain("52 kg at 19");
   });
 });

@@ -35,6 +35,8 @@ export interface PreviewReel {
   /** Spoken words per second (null for text-on-screen Reels). */
   pace: number | null;
   pattern: string;
+  /** How this Reel opens, so "Make it mine" copies the shape of the hook, not the words. */
+  hookStyle: "command" | "question" | "assumption";
   why: string[];
   matchReasons: string[];
   beats: Beat[];
@@ -53,6 +55,7 @@ export const PREVIEW_REELS: PreviewReel[] = [
     excerpt: "Find a way to win.",
     pace: 2.7,
     pattern: "One command, repeated as the ending",
+    hookStyle: "command",
     why: [
       "Opens with a 5-word command — no intro, no face, no context needed",
       "Two 'You want X → then win' lines make the viewer picture their own goal",
@@ -80,6 +83,7 @@ export const PREVIEW_REELS: PreviewReel[] = [
     excerpt: "2027 is coming. Are you ready?",
     pace: null,
     pattern: "Timely question + silent montage",
+    hookStyle: "question",
     why: [
       "Rides a moment everyone is thinking about (the new year)",
       "The question puts the viewer on the spot in the first 3 seconds",
@@ -104,6 +108,7 @@ export const PREVIEW_REELS: PreviewReel[] = [
     excerpt: "But that trauma made you strong right?",
     pace: null,
     pattern: "What people assume → the honest truth",
+    hookStyle: "assumption",
     why: [
       "Card 1 says what people usually say about pain",
       "Card 2 flips it with a vulnerable, honest answer — that's what gets shared",
@@ -123,14 +128,83 @@ export const reachOf = (r: Pick<PreviewReel, "views" | "followers">) => r.views 
 
 export const BEAT_LABEL: Record<BeatKind, string> = { hook: "Hook", stakes: "Stakes", point: "Point", twist: "Twist", cta: "Close" };
 
-/* ---------- device stores ---------- */
+/* ---------- the creator's story: tapped chips, plus one optional line ---------- */
+
+type Phrase = { label: string; en: string; hi: string };
+
+export const START_CHIPS: Record<string, Phrase> = {
+  skinny: { label: "Very skinny", en: "very skinny", hi: "bahut patla" },
+  overweight: { label: "Overweight", en: "overweight", hi: "overweight" },
+  beginner: { label: "Total beginner", en: "a total beginner", hi: "total beginner" },
+  low_conf: { label: "Low confidence", en: "someone who avoided the mirror", hi: "mirror se bachne wala" },
+  injury: { label: "Coming back from injury", en: "coming back from an injury", hi: "injury se wapas aa raha" },
+  no_time: { label: "Busy job, no time", en: "working 10-hour days with no time", hi: "10 ghante ki job mein, bina time ke" },
+};
+
+export const BELIEF_CHIPS: Record<string, Phrase & { cmdEn: string; cmdHi: string }> = {
+  discipline: { label: "Discipline > motivation", en: "discipline beats motivation", hi: "discipline motivation se bada hai", cmdEn: "Choose discipline.", cmdHi: "Discipline choose karo." },
+  consistency: { label: "Show up > go hard once", en: "showing up beats going hard once", hi: "roz aana, ek din zor lagane se better hai", cmdEn: "Just show up.", cmdHi: "Bas roz aao." },
+  sleep: { label: "Sleep is training", en: "sleep is part of training", hi: "neend bhi training hai", cmdEn: "Go to sleep.", cmdHi: "Time pe so jao." },
+  eat: { label: "Eat like an adult", en: "eating like an adult, not a dieter", hi: "dieting nahi, samajh ke khana", cmdEn: "Eat like an adult.", cmdHi: "Samajh ke khao." },
+  small_steps: { label: "Small steps daily", en: "small steps, every single day", hi: "roz chhote steps", cmdEn: "Take the small step.", cmdHi: "Chhota step lo." },
+  no_one: { label: "Nobody's coming to save you", en: "nobody is coming to save you", hi: "koi bachane nahi aayega", cmdEn: "Save yourself.", cmdHi: "Khud ko bachao." },
+  mind: { label: "Body follows the mind", en: "the body follows the mind", hi: "body mind ke peeche chalti hai", cmdEn: "Fix the mind first.", cmdHi: "Pehle mind theek karo." },
+  yesterday: { label: "Compete with yesterday", en: "the only competition is yesterday's you", hi: "competition sirf kal wale khud se hai", cmdEn: "Beat yesterday.", cmdHi: "Kal wale khud ko haraao." },
+};
+
+export const HARDEST_CHIPS: Record<string, Phrase> = {
+  body_image: { label: "Body image", en: "how I saw my own body", hi: "apni body ko dekhne ka nazariya" },
+  consistency: { label: "Staying consistent", en: "showing up when I didn't feel like it", hi: "mann na ho tab bhi aana" },
+  diet: { label: "Diet", en: "fixing what I ate", hi: "khana theek karna" },
+  motivation: { label: "Motivation dips", en: "the weeks my motivation disappeared", hi: "jab motivation gayab ho jaata tha" },
+  comments: { label: "People's comments", en: "what people said about me", hi: "logon ki baatein" },
+  no_results: { label: "No results for months", en: "months with no visible results", hi: "mahino tak koi result nahi" },
+};
 
 export interface StoryBank {
-  journey: string;
-  beliefs: string;
-  struggle: string;
+  start: string[];
+  beliefs: string[];
+  hardest: string;
+  /** Optional: one detail only this creator would say, e.g. "52 kg at 19". */
+  detail: string;
 }
-export const storyBankStore = createLocalStore<StoryBank | null>("rr_story_bank", null);
+export const storyBankStore = createLocalStore<StoryBank | null>("rr_story_bank_v2", null);
+
+/** What this script is about. Picking a different angle is the main source of variety. */
+export type Angle = "start" | "belief" | "hardest" | "advice" | "timely";
+export const ANGLES: { id: Angle; label: string }[] = [
+  { id: "start", label: "Where I started" },
+  { id: "belief", label: "One belief" },
+  { id: "hardest", label: "The hardest part" },
+  { id: "advice", label: "Advice to a beginner" },
+  { id: "timely", label: "New-year push" },
+];
+
+/** Every script written on this phone: which Reel, angle and belief, so the next one can avoid repeating them. */
+export interface ScriptHistoryItem {
+  reel: string;
+  angle: Angle;
+  belief: string;
+  at: string;
+}
+export const scriptHistoryStore = createLocalStore<ScriptHistoryItem[]>("rr_script_history", []);
+
+/** The angle used least recently (never-used first), so "Write my script" defaults to something new. */
+export function freshAngle(history: ScriptHistoryItem[]): Angle {
+  const last = new Map<Angle, number>();
+  history.forEach((h, i) => last.set(h.angle, i));
+  return [...ANGLES].sort((a, b) => (last.get(a.id) ?? -1) - (last.get(b.id) ?? -1))[0].id;
+}
+
+/** The creator's belief used least recently, so two scripts in a row don't lean on the same idea. */
+export function freshBelief(story: StoryBank, history: ScriptHistoryItem[]): string {
+  const last = new Map<string, number>();
+  history.forEach((h, i) => last.set(h.belief, i));
+  const pool = story.beliefs.length ? story.beliefs : ["discipline"];
+  return [...pool].sort((a, b) => (last.get(a) ?? -1) - (last.get(b) ?? -1))[0];
+}
+
+/* ---------- daily limit ---------- */
 
 export const SCRIPTS_PER_DAY = 3;
 export const scriptUsesStore = createLocalStore<{ day: string; used: number }>("rr_script_uses", { day: "", used: 0 });
@@ -153,6 +227,8 @@ export interface ScriptLine {
   broll: string;
 }
 export interface Script {
+  angle: Angle;
+  belief: string;
   lines: ScriptLine[];
   hooks: string[];
   caption: string;
@@ -161,16 +237,6 @@ export interface Script {
 }
 
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-const firstOf = (s: string, fallback: string) =>
-  s
-    .split(/[\n,.;]+/)
-    .map((x) => x.trim())
-    .filter(Boolean)[0] ?? fallback;
-const listOf = (s: string) =>
-  s
-    .split(/[\n,;]+/)
-    .map((x) => x.trim())
-    .filter(Boolean);
 const countWords = (s: string) => s.split(/\s+/).filter(Boolean).length;
 
 /** Beat plan for a length: which beats, in what order, and how long each runs. */
@@ -189,70 +255,124 @@ export function beatPlan(len: ScriptLength): { kind: BeatKind; share: number }[]
   ];
 }
 
-export function buildScript(reel: PreviewReel, story: StoryBank, len: ScriptLength, lang: ScriptLang, mode: ScriptMode): Script {
-  const journey = firstOf(story.journey, "[where you started]");
-  const struggle = firstOf(story.struggle, "[the struggle you beat]");
-  const beliefs = listOf(story.beliefs);
-  const belief = (i: number) => beliefs[i] ?? "[one belief you live by]";
-  const hi = lang === "hinglish";
+interface Slots {
+  hook: string;
+  stakes: string;
+  points: string[];
+  twist: string;
+  cta: string;
+  screenHook: string;
+}
 
-  const say: Record<BeatKind, (i: number) => string> = {
-    hook: () => (hi ? `Sach bataun? Main ${journey} tha.` : `Truth? I was ${journey}.`),
-    stakes: () =>
-      hi
-        ? `Aur sabko laga ${struggle} ne mujhe strong bana diya.${len === 60 ? " Kisi ne nahi poocha ki andar kya chal raha tha." : ""}`
-        : `Everyone said ${struggle} made me strong.${len === 60 ? " Nobody asked what it felt like on the inside." : ""}`,
-    point: (i) =>
-      hi
-        ? [`Jo cheez mujhe bachaati rahi: ${belief(i)}.`, `Roz, chhote steps mein.`, `Isliye nahi ki aasaan tha, balki purane mujhe iski zaroorat thi.`].slice(0, len === 15 ? 1 : len === 30 ? 2 : 3).join(" ")
-        : [`What actually saved me: ${belief(i)}.`, `Every day, in small steps.`, `Not because it was easy, but because the old me needed it.`].slice(0, len === 15 ? 1 : len === 30 ? 2 : 3).join(" "),
-    twist: () =>
-      hi
-        ? `Sach ye hai, strong hona goal kabhi tha hi nahi. Bas mirror mein khud ko dekh ke theek feel karna tha.`
-        : `Here's the truth: strength was never the goal. I just wanted to look in the mirror and feel okay.`,
-    cta: () => (hi ? `Agar tum bhi wahi ho jahan main tha, ise save kar lo.` : `If you're where I was, save this for the hard days.`),
+export interface ScriptOptions {
+  len: ScriptLength;
+  lang: ScriptLang;
+  mode: ScriptMode;
+  angle: Angle;
+  /** The belief to lean on (use freshBelief). */
+  belief: string;
+  /** How many scripts this phone has written before: rotates the wording. */
+  variant: number;
+}
+
+export function buildScript(reel: PreviewReel, story: StoryBank, o: ScriptOptions): Script {
+  const hi = o.lang === "hinglish";
+  const pick = <T,>(xs: T[]) => xs[o.variant % xs.length];
+  const startP = START_CHIPS[story.start[0]] ?? START_CHIPS.beginner;
+  const start = hi ? startP.hi : startP.en;
+  const hardP = HARDEST_CHIPS[story.hardest] ?? HARDEST_CHIPS.consistency;
+  const hard = hi ? hardP.hi : hardP.en;
+  const bel = BELIEF_CHIPS[o.belief] ?? BELIEF_CHIPS.discipline;
+  const belief = hi ? bel.hi : bel.en;
+  const cmd = hi ? bel.cmdHi : bel.cmdEn;
+  const others = story.beliefs.filter((b) => b !== o.belief).map((b) => BELIEF_CHIPS[b]).filter(Boolean);
+  const other = (i: number) => (others[i] ? (hi ? others[i].hi : others[i].en) : belief);
+  const detail = story.detail.trim();
+  const withDetail = detail ? (hi ? ` (${detail})` : ` (${detail})`) : "";
+
+  // The hook copies the SHAPE of the source Reel's opening: a command, a question, or "what people assume".
+  const hookByStyle: Record<PreviewReel["hookStyle"], string> = {
+    command: cmd,
+    question: hi
+      ? pick([`Sach mein ready ho badalne ke liye?`, `Kab tak "kal se" bologe?`])
+      : pick([`Are you actually ready to change?`, `How long will you keep saying "from Monday"?`]),
+    assumption: hi
+      ? pick([`"Pain ne tumhe strong banaya na?"`, `"Tum toh naturally fit ho na?"`])
+      : pick([`"That pain made you strong, right?"`, `"You're just naturally fit, right?"`]),
   };
-  const screen: Record<BeatKind, (i: number) => string> = {
-    hook: () => (hi ? `Main ${journey} tha.` : `I was ${journey}.`),
-    stakes: () => (hi ? `“Pain ne strong banaya na?”` : `“That pain made you strong, right?”`),
-    point: (i) => belief(i),
-    twist: () => (hi ? `Mujhe strong nahi, accept hona tha.` : `I didn't want strong. I wanted enough.`),
-    cta: () => (hi ? `Save karo. Kisi din kaam aayega.` : `Save this for your hard day.`),
+
+  const byAngle: Record<Angle, Omit<Slots, "hook" | "screenHook">> = {
+    start: {
+      stakes: hi ? `Main ${start} tha${withDetail}. Mirror dekhna bhi mushkil lagta tha.` : `I was ${start}${withDetail}. Even the mirror felt heavy.`,
+      points: hi
+        ? [`Pehla din sabse bura tha. Par main aaya.`, `Phir ek cheez pakdi: ${belief}.`, `Aaj bhi wahi karta hoon, bas thoda zyada.`]
+        : [`Day one was the worst. I still showed up.`, `Then I held on to one thing: ${belief}.`, `I still do the same thing today, just a little more.`],
+      twist: hi ? `Badla body nahi, pehle main badla.` : `My body didn't change first. I did.`,
+      cta: hi ? `Agar tum abhi wahan ho jahan main tha, save kar lo.` : `If you're where I was, save this for later.`,
+    },
+    belief: {
+      stakes: hi ? `Ek line jisne mera ${pick(["saal", "game"])} badal diya: ${belief}.` : `One line changed my ${pick(["year", "training"])}: ${belief}.`,
+      points: hi
+        ? [`Mann nahi tha, tab bhi kiya. Wahi asli rep tha.`, `Jab result nahi dikha, tab bhi kiya.`, `Aur saath mein: ${other(0)}.`]
+        : [`I did it on days I didn't want to. Those were the real reps.`, `I did it when nothing showed in the mirror.`, `And alongside it: ${other(0)}.`],
+      twist: hi ? `Motivation aata-jaata hai. Ye nahi.` : `Motivation comes and goes. This doesn't.`,
+      cta: hi ? `${cmd} Kal nahi, aaj.` : `${cmd} Not tomorrow. Today.`,
+    },
+    hardest: {
+      stakes: hi ? `Sabse mushkil part training nahi tha. ${cap(hard)} tha${withDetail}.` : `The hardest part wasn't training. It was ${hard}${withDetail}.`,
+      points: hi
+        ? [`Kisi ko dikhta nahi tha andar kya chal raha hai.`, `Jo bacha gaya: ${belief}.`, `Ab wahi cheez meri strength hai.`]
+        : [`Nobody could see what was going on inside.`, `What got me through: ${belief}.`, `Now that same thing is my strength.`],
+      twist: hi ? `Strong hona goal nahi tha. Theek feel karna tha.` : `Being strong was never the goal. Feeling okay was.`,
+      cta: hi ? `Agar tum bhi isse guzar rahe ho, comment mein "ME" likho.` : `If you're going through this too, comment "ME".`,
+    },
+    advice: {
+      stakes: hi ? `Agar main ${start} wale khud ko 3 cheezein bata sakta:` : `If I could tell the ${start} version of me 3 things:`,
+      points: hi ? [`Ek: ${belief}.`, `Do: ${other(0)}.`, `Teen: ${other(1)}.`] : [`One: ${belief}.`, `Two: ${other(0)}.`, `Three: ${other(1)}.`],
+      twist: hi ? `Baaki sab noise hai.` : `Everything else is noise.`,
+      cta: hi ? `Kisi beginner ko bhejo jise iski zaroorat hai.` : `Send this to a beginner who needs it.`,
+    },
+    timely: {
+      stakes: hi ? `Naya saal aa raha hai. Wahi resolutions, wahi "kal se".` : `New year is coming. Same resolutions, same "from tomorrow".`,
+      points: hi
+        ? [`Is baar bas ek cheez: ${belief}.`, `Bade plan nahi. Roz ek chhota kaam.`, `31 December ka wait mat karo.`]
+        : [`This time, just one thing: ${belief}.`, `No big plan. One small thing daily.`, `Don't wait for the 31st.`],
+      twist: hi ? `Saal nahi badalta. Tum badalte ho.` : `The year doesn't change you. You do.`,
+      cta: hi ? `Save karo aur 1 January ko khud ko yaad dilao.` : `Save this and remind yourself on January 1st.`,
+    },
   };
+
+  const a = byAngle[o.angle];
+  const slots: Slots = { ...a, hook: hookByStyle[reel.hookStyle], screenHook: hookByStyle[reel.hookStyle] };
   const broll: Record<BeatKind, string> = {
-    hook: "Close-up, you looking into the camera (or an old photo of you)",
-    stakes: "Slow walk into the gym, back to camera",
-    point: "One clean set — a single lift, steady pace",
-    twist: "Mirror check, calm face, no flexing",
-    cta: "Rack the weight, look back at the camera",
+    hook: pick(["Close-up, looking straight into the camera", "Walking into the gym, back to the camera"]),
+    stakes: o.angle === "start" || o.angle === "hardest" ? "An old photo or clip of you (or a dark, empty shot)" : "Slow shot of your hands chalking up or gripping the bar",
+    point: pick(["One clean set, side angle, steady pace", "Wide tripod shot of a full set"]),
+    twist: "Mirror check: calm face, no flexing",
+    cta: "Rack the weight and look back at the camera",
   };
 
-  const plan = beatPlan(len);
+  const plan = beatPlan(o.len);
   let t = 0;
-  let pointIdx = 0;
+  let pi = 0;
   const lines: ScriptLine[] = plan.map((p) => {
-    const i = p.kind === "point" ? pointIdx++ : 0;
     const start = Math.round(t * 10) / 10;
-    t += p.share * len;
-    return {
-      kind: p.kind,
-      start,
-      end: Math.round(t * 10) / 10,
-      say: mode === "spoken" ? say[p.kind](i) : "",
-      screen: screen[p.kind](i),
-      broll: broll[p.kind],
-    };
+    t += p.share * o.len;
+    const say =
+      p.kind === "hook" ? slots.hook : p.kind === "stakes" ? slots.stakes : p.kind === "twist" ? slots.twist : p.kind === "cta" ? slots.cta : slots.points[pi++ % slots.points.length];
+    const screen = p.kind === "hook" ? slots.screenHook : say.length > 60 ? `${say.split(/[.?!]/)[0]}.` : say;
+    return { kind: p.kind, start, end: Math.round(t * 10) / 10, say: o.mode === "spoken" ? say : "", screen, broll: broll[p.kind] };
   });
 
-  const hooks = hi
-    ? [`Main ${journey} tha. Ab nahi.`, `${cap(struggle)}? Haan, mere saath bhi hua.`, `Ye video us ladke ke liye hai jo mirror se darta hai.`]
-    : [`I was ${journey}. Not anymore.`, `${cap(struggle)}? Yeah, me too.`, `This is for the guy who avoids the mirror.`];
-  const caption = hi
-    ? `${journey} se yahan tak. Agar tum abhi wahi ho, ruk jao — ye tumhare liye hai. 🤍\n\n#fitnessjourney #selfgrowth #gymmotivation`
-    : `From ${journey} to here. If you're still there, this one's for you. 🤍\n\n#fitnessjourney #selfgrowth #gymmotivation`;
-
-  const words = lines.reduce((n, l) => n + countWords(mode === "spoken" ? l.say : l.screen), 0);
-  return { lines, hooks, caption, brollList: [...new Set(lines.map((l) => l.broll))], words };
+  const hooks = [
+    slots.hook,
+    hi ? `Main ${start} tha. Ab nahi.` : `I was ${start}. Not anymore.`,
+    hi ? `${cap(hard)}? Haan, mere saath bhi hua.` : `${cap(hard)}? Yeah, me too.`,
+  ];
+  const tags = o.angle === "timely" ? "#newyear #fitnessjourney #discipline" : "#fitnessjourney #selfgrowth #gymmotivation";
+  const caption = hi ? `${cap(belief)}. ${detail ? `${detail} se yahan tak. ` : ""}Agar ye tumhare liye hai, save karo 🤍\n\n${tags}` : `${cap(belief)}. ${detail ? `From ${detail} to here. ` : ""}If this is for you, save it 🤍\n\n${tags}`;
+  const words = lines.reduce((n, l) => n + countWords(o.mode === "spoken" ? l.say : l.screen), 0);
+  return { angle: o.angle, belief: o.belief, lines, hooks, caption, brollList: [...new Set(lines.map((l) => l.broll))], words };
 }
 
 /** Whole script as plain text, for the copy button. */
