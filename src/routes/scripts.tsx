@@ -9,7 +9,7 @@ import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { fmtCount, fmtDuration, fmtReach } from "@/lib/format";
 import { useLocal } from "@/lib/local";
-import { speakScript, type VoiceEnergy, type VoiceProvider } from "@/lib/api";
+import { speakScript, type VoiceEnergy } from "@/lib/api";
 import {
   ANGLES,
   BEAT_LABEL,
@@ -434,10 +434,9 @@ const ENERGIES: { id: VoiceEnergy; label: string }[] = [
   { id: "fun", label: "Fun" },
 ];
 
-/** 🔊 Hear it: the script read aloud, so the creator copies the pace, pauses and emphasis. Two voices to compare (A = Sarvam, B = Gemini). */
+/** 🔊 Hear it: the script read aloud (Sarvam voices; Gemini only as the backend fallback), so the creator copies the pace, pauses and emphasis. */
 function HearIt({ text }: { text: string }) {
   const pref = useLocal(voicePrefStore);
-  const [provider, setProvider] = useState<VoiceProvider>("sarvam");
   const [busy, setBusy] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [rate, setRate] = useState(1);
@@ -448,7 +447,7 @@ function HearIt({ text }: { text: string }) {
   };
   const play = async () => {
     setBusy(true);
-    const r = await speakScript({ text, niche: "fitness", gender: pref.gender, energy: pref.energy, provider });
+    const r = await speakScript({ text, niche: "fitness", gender: pref.gender, energy: pref.energy, provider: "sarvam" });
     setBusy(false);
     if (r.url) setUrl(r.url);
     else toast(r.message ?? "Couldn't load the voice. Try again.");
@@ -471,23 +470,6 @@ function HearIt({ text }: { text: string }) {
         {ENERGIES.map((e) => (
           <button key={e.id} type="button" aria-pressed={pref.energy === e.id} onClick={() => setPref({ energy: e.id })} className={chip(pref.energy === e.id)}>
             {e.label}
-          </button>
-        ))}
-      </div>
-      <div className="flex rounded-full bg-secondary p-1" role="tablist" aria-label="Voice to compare">
-        {(["sarvam", "gemini"] as const).map((p) => (
-          <button
-            key={p}
-            type="button"
-            role="tab"
-            aria-selected={provider === p}
-            onClick={() => {
-              setProvider(p);
-              setUrl(null);
-            }}
-            className={`min-h-9 flex-1 rounded-full text-[13px] font-semibold ${provider === p ? "bg-card shadow-sm" : "text-muted-foreground"}`}
-          >
-            {p === "sarvam" ? "Voice A · Sarvam" : "Voice B · Gemini"}
           </button>
         ))}
       </div>
