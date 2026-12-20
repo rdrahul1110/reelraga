@@ -230,3 +230,21 @@ describe("igEmbedUrl", () => {
     expect(igMeasuredHeight("nope")).toBeNull();
   });
 });
+
+describe("scripts preview", () => {
+  it("counts scripts left per day and resets the next day", async () => {
+    const { scriptsLeft, SCRIPTS_PER_DAY } = await import("@/lib/scriptsPreview");
+    expect(scriptsLeft({ day: "2026-12-20", used: 2 }, "2026-12-20")).toBe(SCRIPTS_PER_DAY - 2);
+    expect(scriptsLeft({ day: "2026-12-20", used: 9 }, "2026-12-20")).toBe(0);
+    expect(scriptsLeft({ day: "2026-12-19", used: 3 }, "2026-12-20")).toBe(SCRIPTS_PER_DAY);
+  });
+  it("beat plans fill the whole length and scripts end on time", async () => {
+    const { beatPlan, buildScript, PREVIEW_REELS } = await import("@/lib/scriptsPreview");
+    for (const len of [15, 30, 60] as const) {
+      expect(beatPlan(len).reduce((a, b) => a + b.share, 0)).toBeCloseTo(1, 5);
+      const s = buildScript(PREVIEW_REELS[0], { journey: "skinny", beliefs: "a, b, c", struggle: "doubt" }, len, "english", "spoken");
+      expect(s.lines[0].kind).toBe("hook");
+      expect(s.lines.at(-1)!.end).toBe(len);
+    }
+  });
+});

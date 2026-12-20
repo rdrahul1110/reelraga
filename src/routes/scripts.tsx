@@ -1,0 +1,416 @@
+import { useState, type ReactNode } from "react";
+import { createFileRoute, useHydrated } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { ArrowLeft, Check, ChevronRight, Copy, FlaskConical, Mic, Sparkles, Type, Users } from "lucide-react";
+import { AppHeader } from "@/components/app/AppHeader";
+import { BottomDock } from "@/components/app/BottomDock";
+import { ReelPlayer } from "@/components/reel/ReelPlayer";
+import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { fmtCount, fmtDuration, fmtReach } from "@/lib/format";
+import { useLocal } from "@/lib/local";
+import {
+  BEAT_LABEL,
+  PREVIEW_REELS,
+  SCRIPTS_PER_DAY,
+  buildScript,
+  reachOf,
+  scriptAsText,
+  scriptUsesStore,
+  scriptsLeft,
+  storyBankStore,
+  targetWords,
+  todayKey,
+  type PreviewReel,
+  type Script,
+  type ScriptLang,
+  type ScriptLength,
+  type ScriptMode,
+  type StoryBank,
+} from "@/lib/scriptsPreview";
+
+export const Route = createFileRoute("/scripts")({
+  head: () => ({ meta: [{ title: "Scripts that broke out (preview) — Riyaz" }, { name: "description", content: "Preview: see why a breakout Reel's words worked and write your own version." }] }),
+  component: Scripts,
+});
+
+const H2 = "text-[16px] font-extrabold tracking-tight";
+
+function Scripts() {
+  const [open, setOpen] = useState<PreviewReel | null>(null);
+  const [making, setMaking] = useState<PreviewReel | null>(null);
+
+  if (open) return <Breakdown reel={open} onBack={() => setOpen(null)} onMake={() => setMaking(open)} making={making} onCloseMake={() => setMaking(null)} />;
+
+  return (
+    <>
+      <AppHeader back title="Scripts" />
+      <main className="space-y-4 px-3 pb-28 pt-3">
+        <PreviewBanner />
+        <div>
+          <h1 className="text-[20px] font-extrabold tracking-tight">Scripts that broke out</h1>
+          <p className="mt-0.5 text-[13.5px] text-muted-foreground">Fitness Reels where the words did the work. Tap one to see why, then make your own.</p>
+        </div>
+        <ul className="space-y-3">
+          {PREVIEW_REELS.map((r) => (
+            <li key={r.id}>
+              <button type="button" onClick={() => setOpen(r)} className="w-full rounded-2xl border border-border bg-card p-3.5 text-left active:scale-[0.99]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-[13px] font-bold">@{r.handle}</span>
+                  <span className="shrink-0 rounded-full bg-opportunity-strong px-2 py-0.5 text-[12px] font-bold text-white tabular-nums">{fmtReach(reachOf(r))}</span>
+                </div>
+                <p className="mt-2 text-[17px] font-extrabold leading-snug">“{r.excerpt}”</p>
+                <p className="mt-1.5 text-[12.5px] text-muted-foreground tabular-nums">
+                  {fmtCount(r.followers)} followers → {fmtCount(r.views)} views · {r.format}
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {r.matchReasons.map((m) => (
+                    <span key={m} className="rounded-full bg-secondary px-2.5 py-1 text-[12px] font-semibold">
+                      {m}
+                    </span>
+                  ))}
+                </div>
+                <span className="mt-2.5 inline-flex items-center text-[13px] font-semibold text-primary-strong">
+                  See why the words worked <ChevronRight className="size-4" aria-hidden />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </main>
+    </>
+  );
+}
+
+function PreviewBanner() {
+  return (
+    <p className="flex items-start gap-2 rounded-xl border border-dashed border-border bg-secondary/60 p-2.5 text-[12.5px] leading-snug text-muted-foreground">
+      <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span>
+        <b className="text-foreground">Preview.</b> Real Reels and numbers, frozen on 20 Dec. Scripts are written by a sample template, not AI yet.
+      </span>
+    </p>
+  );
+}
+
+function Breakdown({ reel, onBack, onMake, making, onCloseMake }: { reel: PreviewReel; onBack: () => void; onMake: () => void; making: PreviewReel | null; onCloseMake: () => void }) {
+  return (
+    <>
+      <AppHeader
+        title="Why the words worked"
+        action={
+          <button type="button" onClick={onBack} aria-label="Back to scripts" className="grid size-9 place-items-center rounded-full active:scale-95">
+            <ArrowLeft className="size-5" />
+          </button>
+        }
+      />
+      <main className="space-y-5 px-3 pb-40 pt-3">
+        <ReelPlayer
+          link={reel.link}
+          handle={reel.handle}
+          poster={
+            <div className="grid aspect-[9/12] place-items-center rounded-2xl bg-linear-to-br from-zinc-800 to-zinc-950 p-6 text-center text-white">
+              <div>
+                <p className="text-[20px] font-extrabold leading-snug">“{reel.excerpt}”</p>
+                <p className="mt-2 text-[13px] opacity-80">@{reel.handle} · tap to play</p>
+              </div>
+            </div>
+          }
+        />
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <Stat label="Followers" value={fmtCount(reel.followers)} />
+          <Stat label="Views" value={fmtCount(reel.views)} />
+          <Stat label="Reach" value={fmtReach(reachOf(reel))} strong />
+        </div>
+
+        <section>
+          <h2 className={H2}>The pattern</h2>
+          <p className="mt-1 text-[15px] font-bold">{reel.pattern}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5 text-[12px] font-semibold">
+            <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1">
+              {reel.mode === "spoken" ? <Mic className="size-3.5" aria-hidden /> : <Type className="size-3.5" aria-hidden />}
+              {reel.mode === "spoken" ? "Spoken script" : "Text-on-screen script"}
+            </span>
+            <span className="rounded-full bg-secondary px-2.5 py-1 tabular-nums">{fmtDuration(reel.durationSec)}</span>
+            {reel.pace != null && <span className="rounded-full bg-secondary px-2.5 py-1 tabular-nums">{reel.pace} words/sec</span>}
+          </div>
+        </section>
+
+        <section>
+          <h2 className={H2}>Beat by beat</h2>
+          <ol className="mt-2 space-y-2">
+            {reel.beats.map((b, i) => (
+              <li key={i} className="flex gap-3 rounded-xl border border-border bg-card p-3">
+                <div className="w-14 shrink-0">
+                  <p className="text-[12px] font-extrabold uppercase text-primary-strong">{BEAT_LABEL[b.kind]}</p>
+                  <p className="text-[11.5px] text-muted-foreground tabular-nums">
+                    {b.start}–{b.end}s
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[14px] font-semibold leading-snug">{b.does}</p>
+                  <p className="mt-0.5 text-[12.5px] text-muted-foreground">🎥 {b.shot}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section>
+          <h2 className={H2}>Why it worked</h2>
+          <ul className="mt-2 space-y-1.5">
+            {reel.why.map((w) => (
+              <li key={w} className="flex gap-2 text-[14px] leading-snug">
+                <Check className="mt-0.5 size-4 shrink-0 text-opportunity-strong" aria-hidden /> {w}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+      <BottomDock>
+        <button type="button" onClick={onMake} className={`${igButton} gap-1.5`}>
+          <Sparkles className="size-4" aria-hidden /> Make it mine
+        </button>
+      </BottomDock>
+      <MakeItMine reel={making} onClose={onCloseMake} />
+    </>
+  );
+}
+
+function Stat({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className="rounded-xl border border-border bg-card px-2 py-2">
+      <p className={`text-[17px] font-extrabold tabular-nums ${strong ? "text-opportunity-strong" : ""}`}>{value}</p>
+      <p className="text-[11.5px] text-muted-foreground">{label}</p>
+    </div>
+  );
+}
+
+const LENGTHS: ScriptLength[] = [15, 30, 60];
+const LANGS: { id: ScriptLang; label: string }[] = [
+  { id: "hinglish", label: "Hinglish" },
+  { id: "english", label: "English" },
+];
+
+function MakeItMine({ reel, onClose }: { reel: PreviewReel | null; onClose: () => void }) {
+  const hydrated = useHydrated();
+  const story = useLocal(storyBankStore);
+  const uses = useLocal(scriptUsesStore);
+  const left = hydrated ? scriptsLeft(uses) : SCRIPTS_PER_DAY;
+  const [editing, setEditing] = useState(false);
+  const [len, setLen] = useState<ScriptLength>(30);
+  const [lang, setLang] = useState<ScriptLang>("hinglish");
+  const [mode, setMode] = useState<ScriptMode | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [script, setScript] = useState<Script | null>(null);
+  const m: ScriptMode = mode ?? reel?.mode ?? "spoken";
+  const needStory = hydrated && (!story || editing);
+
+  const write = () => {
+    if (!reel || !story || left <= 0) return;
+    setBusy(true);
+    setTimeout(() => {
+      setScript(buildScript(reel, story, len, lang, m));
+      const today = todayKey();
+      scriptUsesStore.update((u) => (u.day === today ? { day: today, used: u.used + 1 } : { day: today, used: 1 }));
+      setBusy(false);
+    }, 1200);
+  };
+
+  return (
+    <Sheet
+      open={reel !== null}
+      onOpenChange={(o) => {
+        if (!o) {
+          setScript(null);
+          setMode(null);
+          setEditing(false);
+          onClose();
+        }
+      }}
+    >
+      <SheetContent side="bottom" className="mx-auto max-h-[92dvh] w-full max-w-[430px] gap-0 overflow-y-auto rounded-t-2xl border-border bg-card p-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
+        {reel && (
+          <div className="space-y-4">
+            <div className="pr-8">
+              <SheetTitle className="text-[17px] font-extrabold">✨ Make it mine</SheetTitle>
+              <SheetDescription className="text-[13px] text-muted-foreground">Pattern: {reel.pattern}</SheetDescription>
+            </div>
+
+            {needStory ? (
+              <StoryForm
+                initial={story}
+                onSave={(s) => {
+                  storyBankStore.set(s);
+                  setEditing(false);
+                }}
+              />
+            ) : script ? (
+              <ScriptView script={script} mode={m} lang={lang} onAgain={() => setScript(null)} left={left} />
+            ) : (
+              <>
+                <div className="flex items-start justify-between gap-2 rounded-xl bg-secondary p-3">
+                  <p className="min-w-0 text-[13px] leading-snug">
+                    <b>Your story:</b> {story?.journey}
+                  </p>
+                  <button type="button" onClick={() => setEditing(true)} className="shrink-0 text-[13px] font-semibold text-primary-strong">
+                    Edit
+                  </button>
+                </div>
+                <Chips legend="Length">
+                  {LENGTHS.map((l) => (
+                    <button key={l} type="button" aria-pressed={len === l} onClick={() => setLen(l)} className={`${chipBase} min-h-9 text-[13px] tabular-nums ${len === l ? chipOn : chipOff}`}>
+                      {l}s · ~{targetWords(l)} words
+                    </button>
+                  ))}
+                </Chips>
+                <Chips legend="Language">
+                  {LANGS.map((l) => (
+                    <button key={l.id} type="button" aria-pressed={lang === l.id} onClick={() => setLang(l.id)} className={`${chipBase} min-h-9 text-[13px] ${lang === l.id ? chipOn : chipOff}`}>
+                      {l.label}
+                    </button>
+                  ))}
+                </Chips>
+                <Chips legend="How you'll say it">
+                  {(["spoken", "text"] as ScriptMode[]).map((x) => (
+                    <button key={x} type="button" aria-pressed={m === x} onClick={() => setMode(x)} className={`${chipBase} min-h-9 gap-1 text-[13px] ${m === x ? chipOn : chipOff}`}>
+                      {x === "spoken" ? <Mic className="size-3.5" aria-hidden /> : <Type className="size-3.5" aria-hidden />}
+                      {x === "spoken" ? "Talk / voiceover" : "Text on screen"}
+                    </button>
+                  ))}
+                </Chips>
+                <button type="button" onClick={write} disabled={busy || left <= 0} className={`${igButton} gap-1.5 disabled:opacity-50`}>
+                  {busy ? <span className="size-5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-label="Writing" /> : <><Sparkles className="size-4" aria-hidden /> Write my script</>}
+                </button>
+                <p className="text-center text-[12px] text-muted-foreground tabular-nums">{left > 0 ? `${left} of ${SCRIPTS_PER_DAY} scripts left today` : "No scripts left today. Come back tomorrow."}</p>
+              </>
+            )}
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function Chips({ legend, children }: { legend: string; children: ReactNode }) {
+  return (
+    <fieldset>
+      <legend className="text-[13px] font-bold">{legend}</legend>
+      <div className="mt-1.5 flex flex-wrap gap-2">{children}</div>
+    </fieldset>
+  );
+}
+
+const QUESTIONS: { key: keyof StoryBank; label: string; hint: string }[] = [
+  { key: "journey", label: "Your journey in 2 lines", hint: "e.g. very skinny, scared of the mirror, 3 years of training" },
+  { key: "beliefs", label: "3 beliefs you live by", hint: "e.g. discipline beats motivation, eat like an adult, sleep is training" },
+  { key: "struggle", label: "One struggle you overcame", hint: "e.g. body dysmorphia" },
+];
+
+function StoryForm({ initial, onSave }: { initial: StoryBank | null; onSave: (s: StoryBank) => void }) {
+  const [s, setS] = useState<StoryBank>(initial ?? { journey: "", beliefs: "", struggle: "" });
+  const ok = s.journey.trim() && s.beliefs.trim() && s.struggle.trim();
+  return (
+    <div className="space-y-3">
+      <p className="flex items-start gap-2 text-[13px] leading-snug text-muted-foreground">
+        <Users className="mt-0.5 size-4 shrink-0" aria-hidden /> Answer once. Every script uses only your real story — nothing made up. Saved on this phone.
+      </p>
+      {QUESTIONS.map((q) => (
+        <label key={q.key} className="block">
+          <span className="text-[13px] font-bold">{q.label}</span>
+          <textarea
+            value={s[q.key]}
+            onChange={(e) => setS({ ...s, [q.key]: e.target.value.slice(0, 200) })}
+            placeholder={q.hint}
+            rows={2}
+            className="mt-1.5 w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-[15px] outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/30"
+          />
+        </label>
+      ))}
+      <button type="button" disabled={!ok} onClick={() => onSave({ journey: s.journey.trim(), beliefs: s.beliefs.trim(), struggle: s.struggle.trim() })} className={`${igButton} disabled:opacity-50`}>
+        Save my story
+      </button>
+    </div>
+  );
+}
+
+function ScriptView({ script, mode, lang, onAgain, left }: { script: Script; mode: ScriptMode; lang: ScriptLang; onAgain: () => void; left: number }) {
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(id);
+      toast("Copied.");
+    } catch {
+      toast("Couldn't copy. Press and hold the text to copy it.");
+    }
+  };
+  const CopyBtn = ({ id, text }: { id: string; text: string }) => (
+    <button type="button" onClick={() => void copy(id, text)} aria-label="Copy" className="grid size-9 shrink-0 place-items-center rounded-lg border border-border">
+      {copied === id ? <Check className="size-4 text-opportunity-strong" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+    </button>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-[12.5px] text-muted-foreground tabular-nums">
+        {mode === "spoken" ? "Spoken" : "Text on screen"} · {lang === "hinglish" ? "Hinglish" : "English"} · {script.words} words
+      </p>
+
+      <section>
+        <div className="flex items-center justify-between">
+          <h3 className="text-[14px] font-extrabold">Pick your hook</h3>
+        </div>
+        <ul className="mt-1.5 space-y-1.5">
+          {script.hooks.map((h, i) => (
+            <li key={h} className="flex items-center gap-2 rounded-xl border border-border bg-background p-2.5">
+              <p className="min-w-0 flex-1 text-[14px] font-semibold leading-snug">{h}</p>
+              <CopyBtn id={`h${i}`} text={h} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <div className="flex items-center justify-between">
+          <h3 className="text-[14px] font-extrabold">Your script</h3>
+          <CopyBtn id="all" text={scriptAsText(script, mode)} />
+        </div>
+        <ol className="mt-1.5 space-y-2">
+          {script.lines.map((l, i) => (
+            <li key={i} className="rounded-xl border border-border bg-background p-3">
+              <p className="text-[11.5px] font-extrabold uppercase text-primary-strong tabular-nums">
+                {BEAT_LABEL[l.kind]} · {l.start}–{l.end}s
+              </p>
+              {mode === "spoken" && <p className="mt-1 text-[15px] font-semibold leading-snug">🎙️ {l.say}</p>}
+              <p className="mt-1 text-[13.5px] leading-snug">🔤 {l.screen}</p>
+              <p className="mt-1 text-[12.5px] text-muted-foreground">🎥 {l.broll}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section>
+        <h3 className="text-[14px] font-extrabold">B-roll to film</h3>
+        <ul className="mt-1.5 space-y-1">
+          {script.brollList.map((b) => (
+            <li key={b} className="flex gap-2 text-[13.5px]">
+              <span aria-hidden>☐</span> {b}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <div className="flex items-center justify-between">
+          <h3 className="text-[14px] font-extrabold">Caption</h3>
+          <CopyBtn id="cap" text={script.caption} />
+        </div>
+        <p className="mt-1.5 whitespace-pre-line rounded-xl border border-border bg-background p-3 text-[13.5px] leading-snug">{script.caption}</p>
+      </section>
+
+      <button type="button" onClick={onAgain} disabled={left <= 0} className="w-full rounded-xl border border-border py-3 text-[14px] font-semibold disabled:opacity-50">
+        {left > 0 ? "Try another length or language" : "No scripts left today"}
+      </button>
+    </div>
+  );
+}

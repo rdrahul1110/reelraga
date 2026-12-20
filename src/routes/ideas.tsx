@@ -75,6 +75,17 @@ function Ideas() {
           </section>
         )}
 
+        <Link to="/scripts" className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 active:scale-[0.99]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10">
+            <PenLine className="size-5 text-primary-strong" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-extrabold">Scripts that broke out</span>
+            <span className="block text-[12.5px] text-muted-foreground">Preview · see why the words worked, then write yours</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
+
         <section aria-label="Hooks and captions that worked">
           <h2 className={H2}>
             <PenLine className="size-4.5 text-primary-strong" aria-hidden /> Hooks & captions that worked
