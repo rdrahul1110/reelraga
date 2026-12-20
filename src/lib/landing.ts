@@ -3,7 +3,7 @@ import { cleanProfile, createLocalStore, getSessionId, profileStore, useLocal } 
 import { unlockPreview } from "./waitlist";
 
 /** The niche picked on the waitlist page. It decides the proof strip, the "Try it" target and the sign-up category. */
-export type LandingNiche = "singing" | "guitar" | "fashion" | "grwm" | "other";
+export type LandingNiche = "singing" | "guitar" | "fashion" | "grwm" | "fitness" | "other";
 
 export interface NicheOption {
   id: LandingNiche;
@@ -22,12 +22,13 @@ export const NICHES: NicheOption[] = [
   { id: "guitar", label: "Guitar", emoji: "🎸", category: "Guitar / instrument", line: "Songs with riffs that work on Reels, and guitar Reels that broke out.", mode: "app" },
   { id: "fashion", label: "Fashion", emoji: "👗", category: "Fashion / outfits", line: "Outfit Reels that beat their usual, what each one did, and a plan to shoot yours.", mode: "app" },
   { id: "grwm", label: "GRWM", emoji: "💄", category: "Beauty / GRWM", line: "GRWM Reels that broke out, what they do in the first 3 seconds, and a plan to shoot yours.", mode: "app" },
+  { id: "fitness", label: "Fitness", emoji: "🏋️", category: "Fitness", line: "Fitness and mindset Reels that broke out, the opening line that hooked people, and a plan to shoot yours.", mode: "app" },
   { id: "other", label: "Something else", emoji: "✨", category: "Something else", line: "We're adding niches by demand. Tell us yours and the most-asked niche comes next.", mode: "waitlist" },
 ];
 
 export const nicheById = (id: LandingNiche | null | undefined) => NICHES.find((n) => n.id === id) ?? null;
 
-export const landingNicheStore = createLocalStore<LandingNiche | "fitness" | null>("rr_landing_niche", null);
+export const landingNicheStore = createLocalStore<LandingNiche | null>("rr_landing_niche", null);
 export const useLandingNiche = () => useLocal(landingNicheStore);
 
 export type PageEvent =
@@ -52,10 +53,10 @@ export function logEvent(event: PageEvent, props?: Record<string, string | numbe
     );
 }
 
-/** Opens the free app: music niches go to onboarding (singer vs guitarist pre-set), fashion / GRWM straight to their feed. */
+/** Opens the free app: music niches go to onboarding (singer vs guitarist pre-set), fashion / GRWM / fitness straight to their feed. */
 export function openFreeApp(niche: LandingNiche): "/start" | "/style" {
   unlockPreview();
-  if (niche === "fashion" || niche === "grwm") {
+  if (niche === "fashion" || niche === "grwm" || niche === "fitness") {
     landingNicheStore.set(niche);
     return "/style";
   }

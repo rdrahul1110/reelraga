@@ -275,6 +275,7 @@ const FOR_YOU = [
   "You sing 🎤",
   "You play guitar 🎸",
   "You make fashion or GRWM Reels 👗",
+  "You make fitness or mindset Reels 🏋️",
   "You want more people to see your work",
   "You post in Hindi, Urdu, Punjabi or English",
 ];
@@ -292,8 +293,8 @@ function ForYou() {
           ))}
         </div>
         <p className="mx-auto mt-8 max-w-xl text-[15px] text-muted-foreground">
-          We're starting with singers and guitarists, with fashion and GRWM creators joining early access soon. Dancers, comedy, food and
-          fitness are next. Tell us what you create when you join.
+          We're starting with singers, guitarists, fashion, GRWM and fitness creators. Dancers, comedy and food are next. Tell us what you
+          create when you join.
         </p>
       </div>
     </section>

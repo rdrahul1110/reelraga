@@ -298,3 +298,11 @@ describe("script voice text", () => {
     expect(scriptForVoice(text, "text")).toContain(text.lines[0].screen);
   });
 });
+
+describe("coming-soon page", () => {
+  it("offers Fitness and opens its feed", async () => {
+    const { NICHES, nicheById } = await import("@/lib/landing");
+    expect(NICHES.map((n) => n.id)).toContain("fitness");
+    expect(nicheById("fitness")?.mode).toBe("app");
+  });
+});
