@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Laugh, Mic, ScanEye, Smile, Sparkles } from "lucide-react";
 import type { DeepWatch as DW } from "@/lib/api";
-import { clockFromSec, humourLabel } from "@/lib/format";
+import { answerLabel, clockFromSec, humourLabel } from "@/lib/format";
 import { Fold } from "@/components/app/Fold";
 
 /** Frame-by-frame + word-by-word breakdown. Shown only when a deep-watch result exists for this Reel. */
@@ -37,6 +37,24 @@ export function DeepWatch({ dw }: { dw: DW }) {
       {dw.speech?.longest_pause && (
         <p className="mt-1 text-[13px] text-muted-foreground">⏸️ She goes quiet for {dw.speech.longest_pause.sec}s at {clockFromSec(dw.speech.longest_pause.at_sec)}, right before a joke lands</p>
       )}
+
+      {dw.checklist?.length ? (
+        <div className="mt-4">
+          <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Key checks</p>
+          <ul className="mt-1.5 divide-y divide-border rounded-lg border border-border">
+            {dw.checklist.filter((c) => c.priority === 1).map((c) => (
+              <li key={c.key} className="p-2.5">
+                <p className="text-[12px] text-muted-foreground">{c.question}</p>
+                <p className="text-[14px] font-bold leading-snug">
+                  {c.t && <span className="mr-1.5 rounded bg-pink-soft px-1.5 py-0.5 text-[11.5px] text-pink-strong tabular-nums">{c.t}</span>}
+                  {answerLabel(c.answer)}
+                </p>
+                {c.evidence && <p className="text-[12.5px] text-muted-foreground">{c.evidence}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {dw.why?.length ? (
         <div className="mt-4">

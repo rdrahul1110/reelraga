@@ -382,3 +382,12 @@ describe("moments from deep watch", () => {
     expect(buildMoments({ tags: [], duration_sec: 20, first_3s_text: null, deep_watch: null }).source).toBe("tags");
   });
 });
+
+describe("deep watch checklist answers", () => {
+  it("turns answer keys into plain words and leaves free text alone", async () => {
+    const { answerLabel } = await import("@/lib/format");
+    expect(answerLabel("starts_mid_action")).toBe("Starts mid action");
+    expect(answerLabel("0:22 she hits the high note")).toBe("0:22 she hits the high note");
+    expect(answerLabel("yes")).toBe("yes");
+  });
+});

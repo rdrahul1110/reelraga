@@ -259,3 +259,6 @@ const HUMOUR: Record<string, string> = {
 export const humourLabel = (k: string) => HUMOUR[k] ?? k.replace(/_/g, " ");
 /** "0:30" from seconds. */
 export const clockFromSec = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+
+/** Checklist answers come as keys like "starts_mid_action"; show them as plain words. */
+export const answerLabel = (a: string) => (/^[a-z0-9]+(_[a-z0-9]+)+$/.test(a) ? a.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : a);
