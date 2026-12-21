@@ -250,3 +250,12 @@ export function bestPartLine(h: {
   if (peerPart === part && p) bits.push(`${peerN} of ${p.total} ${p.total === 1 ? "creator sings" : "creators sing"} this part`);
   return { line: `Sing ${PART_WORD[part] ?? part}`, detail: bits.length ? bits.join(" · ") : null };
 }
+
+const HUMOUR: Record<string, string> = {
+  self_roast: "Roasts herself", exaggeration: "Exaggeration", sarcasm: "Sarcasm", character_voice: "Character voices",
+  deadpan: "Deadpan", relatable_struggle: "Relatable struggle", absurd: "Absurd", none: "No humour",
+};
+/** Plain label for a deep-watch humour style key. */
+export const humourLabel = (k: string) => HUMOUR[k] ?? k.replace(/_/g, " ");
+/** "0:30" from seconds. */
+export const clockFromSec = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;

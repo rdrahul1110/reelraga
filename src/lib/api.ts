@@ -557,6 +557,7 @@ export interface StyleReel {
   licensed_audio?: boolean | null;
   /** Beat-by-beat log from the capture job, when this Reel has one (short on-screen text only). */
   timeline?: { start: number; end: number; beat: string; shot: string | null; text: string | null }[] | null;
+  deep_watch?: DeepWatch | null;
 }
 
 export const styleFeedQuery = (niche: StyleNiche) =>
@@ -655,3 +656,22 @@ export const reelHooksQuery = (videoId: string) =>
     queryFn: () => rpc<ReelHook[]>("get_reel_hooks", { p_video_id: videoId }),
     staleTime: 30 * 60 * 1000,
   });
+
+/** Frame-by-frame + word-by-word analysis of one Reel (Gemini at high detail + Sarvam speech numbers). Test rollout. */
+export type DeepWatch = {
+  model: string;
+  summary: string | null;
+  why: { reason: string; moment_t: string; evidence: string }[] | null;
+  devices: {
+    emoji_sticker_count?: number;
+    meme_inserts?: { t: string; what: string; joke: string }[];
+    humour_style?: string[];
+    language_mix?: { hindi_pct?: number; english_pct?: number; how?: string };
+    comic_beats?: { t: string; setup: string; punchline: string }[];
+    relatable_moments?: { t: string; what: string }[];
+    editing_rhythm?: string;
+    persona?: string;
+  } | null;
+  timeline: { t: string; screen_text: string | null; emojis: string[] | null; meme: string | null; visual: string | null; spoken: string | null; delivery: string | null; sound: string | null }[] | null;
+  speech: { words: number; words_per_sec: number; english_pct: number; longest_pause?: { at_sec: number; sec: number } } | null;
+};

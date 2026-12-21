@@ -12,6 +12,7 @@ import { fmtCount, styleNicheWord } from "@/lib/format";
 import { checksStore, toggleCheck, useLocal } from "@/lib/local";
 import { RecipeChips, MomentsList } from "@/components/style/Moments";
 import { Fold } from "@/components/app/Fold";
+import { DeepWatch } from "@/components/style/DeepWatch";
 import { buildMoments, recipeChips } from "@/lib/moments";
 import { buildStylePlan, styleLabelText, styleReachLine, styleWhyLines, type WhyLine } from "@/lib/stylePlan";
 
@@ -106,6 +107,8 @@ function StyleReelPage() {
             {d.usual_views ? <p className="text-[12.5px] text-muted-foreground tabular-nums">Their usual Reel: {fmtCount(d.usual_views)} views</p> : null}
           </div>
         </section>
+
+        {d.deep_watch ? <DeepWatch dw={d.deep_watch} /> : null}
 
         {moments ? (
           <>

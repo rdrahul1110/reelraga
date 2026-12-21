@@ -351,3 +351,13 @@ describe("moment wording", () => {
     expect(m.title).toBe("Looks straight into the camera");
   });
 });
+
+describe("deep watch labels", () => {
+  it("formats humour keys and clock", async () => {
+    const { humourLabel, clockFromSec } = await import("@/lib/format");
+    expect(humourLabel("self_roast")).toBe("Roasts herself");
+    expect(humourLabel("new_style")).toBe("new style");
+    expect(clockFromSec(30)).toBe("0:30");
+    expect(clockFromSec(84)).toBe("1:24");
+  });
+});
