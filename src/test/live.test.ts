@@ -391,3 +391,16 @@ describe("deep watch checklist answers", () => {
     expect(answerLabel("yes")).toBe("yes");
   });
 });
+
+describe("deep-watch shoot plan", () => {
+  it("keeps the setup stage, then opening, beats with fill-ins, delivery, edit and checks", async () => {
+    const { deepStylePlan } = await import("@/lib/stylePlan");
+    const setup = { id: "setup" as const, title: "Set up", steps: [{ id: "setup:place", title: "Pick your spot", detail: "x" }] };
+    const p = { idea: "i", length: "15s", opening: [{ title: "o", detail: "d" }], beats: [{ t: "0:00-0:03", title: "Hook", detail: "d", fill: "your move" }],
+      edit: [{ title: "e", detail: "d" }], delivery: [{ title: "v", detail: "d" }], before_post: ["Is the feat in the first 12s?"] };
+    const out = deepStylePlan(p, [setup, { id: "opening", title: "old", steps: [] }]);
+    expect(out.map((s) => s.id)).toEqual(["setup", "opening", "film", "deliver", "edit", "post"]);
+    expect(out[2].steps[0].fill).toBe("your move");
+    expect(out[2].steps[0].title).toBe("0:00-0:03 · Hook");
+  });
+});

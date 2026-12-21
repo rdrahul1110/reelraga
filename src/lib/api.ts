@@ -673,7 +673,19 @@ export type DeepWatch = {
     persona?: string;
   } | null;
   timeline: { t: string; screen_text: string | null; emojis: string[] | null; meme: string | null; visual: string | null; spoken: string | null; delivery: string | null; sound: string | null }[] | null;
+  plan?: DeepPlan | null;
   checklist?: { key: string; priority: number; question: string; answer: string; t: string | null; evidence: string | null }[] | null;
   top_moments?: { start_sec?: number; t: string; title: string; notice: string; why: string; try_it: string }[] | null;
   speech: { words: number; words_per_sec: number; english_pct: number; longest_pause?: { at_sec: number; sec: number } } | null;
+};
+
+/** Fill-in-the-blanks shoot plan made from a deep watch. */
+export type DeepPlan = {
+  idea: string;
+  length: string;
+  opening: { title: string; detail: string }[];
+  beats: { t: string; title: string; detail: string; fill: string }[];
+  edit: { title: string; detail: string }[];
+  delivery: { title: string; detail: string }[];
+  before_post: string[];
 };

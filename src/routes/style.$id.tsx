@@ -14,7 +14,7 @@ import { RecipeChips, MomentsList } from "@/components/style/Moments";
 import { Fold } from "@/components/app/Fold";
 import { DeepWatch } from "@/components/style/DeepWatch";
 import { buildMoments, recipeChips } from "@/lib/moments";
-import { buildStylePlan, styleLabelText, styleReachLine, styleWhyLines, type WhyLine } from "@/lib/stylePlan";
+import { buildStylePlan, deepStylePlan, styleLabelText, styleReachLine, styleWhyLines, type WhyLine } from "@/lib/stylePlan";
 
 export const Route = createFileRoute("/style/$id")({
   head: () => ({ meta: [{ title: "Why it worked · Riyaz" }] }),
@@ -58,7 +58,8 @@ function StyleReelPage() {
     );
 
   const why = styleWhyLines(d);
-  const plan = buildStylePlan(d);
+  const tagPlan = buildStylePlan(d);
+  const plan = d.deep_watch?.plan ? deepStylePlan(d.deep_watch.plan, tagPlan) : tagPlan;
   const done = checks[`style:${id}`] ?? [];
   const total = plan.reduce((n, s) => n + s.steps.length, 0);
   const label = styleLabelText(d.label);
@@ -68,7 +69,8 @@ function StyleReelPage() {
   const moments = d.niche === "fashion" || d.niche === "grwm" || (d.niche === "fitness" && d.deep_watch?.top_moments?.length) ? buildMoments(d) : null;
 
   const copyPlan = async () => {
-    const text = plan.map((s) => `${s.title}\n${s.steps.map((x) => `- ${x.title}: ${x.detail}`).join("\n")}`).join("\n\n");
+    const idea = d.deep_watch?.plan?.idea ? `Idea: ${d.deep_watch.plan.idea}\n\n` : "";
+    const text = idea + plan.map((s) => `${s.title}\n${s.steps.map((x) => `- ${x.title}${x.detail ? `: ${x.detail}` : ""}${x.fill ? ` (Your version: ${x.fill})` : ""}`).join("\n")}`).join("\n\n");
     try {
       await navigator.clipboard.writeText(`My shot plan (from @${d.handle}'s Reel)\n\n${text}`);
       toast("Plan copied");
@@ -209,6 +211,12 @@ function StyleReelPage() {
               {done.length}/{total} done
             </p>
           </div>
+          {d.deep_watch?.plan?.idea && (
+            <p className="mt-1.5 rounded-xl bg-pink-soft p-3 text-[14px] font-semibold leading-snug">
+              <span className="block text-[11.5px] font-bold uppercase tracking-[0.1em] text-pink-strong">The recipe</span>
+              {d.deep_watch.plan.idea}
+            </p>
+          )}
           <div className="mt-2 space-y-3">
             {plan.map((stage, si) => (
               <div key={stage.id} className="rounded-xl border border-border bg-card p-3.5">
@@ -226,7 +234,13 @@ function StyleReelPage() {
                           </span>
                           <span>
                             <span className={`block text-[14px] font-semibold ${on ? "text-muted-foreground line-through" : ""}`}>{s.title}</span>
-                            <span className="block text-[13px] leading-snug text-muted-foreground">{s.detail}</span>
+                            {s.detail && <span className="block text-[13px] leading-snug text-muted-foreground">{s.detail}</span>}
+                            {s.fill && (
+                              <span className="mt-1 block rounded-md border border-violet-200 bg-violet-50 px-2 py-1 text-[12.5px] leading-snug">
+                                <b className="text-violet-700">Your version: </b>
+                                {s.fill}
+                              </span>
+                            )}
                           </span>
                         </button>
                       </li>
