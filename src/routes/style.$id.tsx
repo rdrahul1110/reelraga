@@ -213,6 +213,12 @@ function StyleReelPage() {
             <span className="block text-[12.5px] text-muted-foreground">Your own version of this recipe: fitted to where and how you film, with your script.</span>
           </button>
         )}
+        {d.deep_watch?.plan && d.deep_watch.script_questions?.length ? (
+          <Link to="/script/$id" params={{ id: d.video_id }} className="block w-full rounded-xl border-[1.5px] border-violet-300 bg-violet-50 p-3.5 text-left">
+            <span className="block text-[15px] font-extrabold">🎬 Write my script</span>
+            <span className="block text-[12.5px] text-muted-foreground">A word-for-word script timed to this breakout, with a storyboard, preview and teleprompter.</span>
+          </Link>
+        ) : null}
         {d.deep_watch?.plan && <MakeItMine open={mine} onClose={() => setMine(false)} videoId={d.video_id} dw={d.deep_watch} />}
 
         <section aria-labelledby="plan-h">

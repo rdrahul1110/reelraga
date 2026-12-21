@@ -415,3 +415,14 @@ describe("make it mine labels", () => {
     expect(beatBudgetLine(1)).toBe("1 word");
   });
 });
+
+describe("script writer helpers", () => {
+  it("formats reel clock and checks if a beat's words fit its time", async () => {
+    const { reelClock, beatWordFit } = await import("@/lib/format");
+    expect(reelClock(7)).toBe("0:07");
+    expect(reelClock(75)).toBe("1:15");
+    const fit = beatWordFit([{ text: "Diwali sale mein raat do baje", pause_after: 0.5 }, { text: "Myntra pe scroll", pause_after: 0 }], 4, 4.1);
+    expect(fit.words).toBe(9);
+    expect(fit.max).toBe(16);
+  });
+});

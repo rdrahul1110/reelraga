@@ -107,7 +107,7 @@ export function MakeItMine({ open, onClose, videoId, dw }: { open: boolean; onCl
   );
 }
 
-function ProfileForm({ initial, onSave }: { initial: MineProfile | null; onSave: (p: MineProfile) => void }) {
+export function ProfileForm({ initial, onSave }: { initial: MineProfile | null; onSave: (p: MineProfile) => void }) {
   const [p, setP] = useState<MineProfile>(initial ?? { on_camera: "face_talking", places: [], gear: ["phone_only"], language: "hinglish", vibe: "relatable", time: "1_hour" });
   const toggle = (k: "places" | "gear", v: string) => setP((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
   const Row = ({ title, children }: { title: string; children: ReactNode }) => (

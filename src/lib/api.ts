@@ -675,6 +675,7 @@ export type DeepWatch = {
   timeline: { t: string; screen_text: string | null; emojis: string[] | null; meme: string | null; visual: string | null; spoken: string | null; delivery: string | null; sound: string | null }[] | null;
   plan?: DeepPlan | null;
   mine_questions?: { key: string; question: string; example: string }[] | null;
+  script_questions?: { key: string; question: string; example: string }[] | null;
   checklist?: { key: string; priority: number; question: string; answer: string; t: string | null; evidence: string | null }[] | null;
   top_moments?: { start_sec?: number; t: string; title: string; notice: string; why: string; try_it: string }[] | null;
   speech: { words: number; words_per_sec: number; english_pct: number; longest_pause?: { at_sec: number; sec: number } } | null;
@@ -725,3 +726,55 @@ export async function makeItMine(args: { video_id: string; profile: MineProfile;
   }
   return data as MineResult;
 }
+
+/** One spoken line of a written script. */
+export interface ScriptLine {
+  text: string;
+  stress: string[];
+  pause_after: number;
+}
+export interface ScriptBeat {
+  name: string;
+  t0: number;
+  t1: number;
+  lines: ScriptLine[];
+  on_screen: string;
+  film: string[];
+}
+export interface WrittenScript {
+  title: string;
+  hooks: string[];
+  beats: ScriptBeat[];
+}
+export interface ScriptResult {
+  script?: WrittenScript;
+  scores?: { hook: number; specific: number; spoken: number; one_point: number; ask: number } | null;
+  fixes?: string[];
+  wps?: number;
+  total?: number;
+  left?: number;
+  error?: string;
+  message?: string;
+}
+export type TweakStyle = "shorter" | "funnier" | "hindi" | "emotional";
+
+async function invokeScript<T extends { error?: string; message?: string }>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke("script-writer", { body: { ...body, session_id: getSessionId() } });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    try {
+      if (ctx) return (await ctx.json()) as T;
+    } catch {
+      /* fall through */
+    }
+    return { error: "ai", message: "Couldn't reach the AI. Try again." } as T;
+  }
+  return data as T;
+}
+
+/** Writes a full, timed, word-for-word script from a deep-watched Reel's recipe + the creator's answers. Limited per device per day. */
+export const writeScript = (args: { video_id: string; profile: MineProfile; answers: Record<string, string> }) => invokeScript<ScriptResult>(args);
+
+/** Rewrites one beat of a script (shorter / funnier / more Hindi / more emotional). */
+export const tweakBeat = (args: { video_id: string; profile: MineProfile; script: WrittenScript; beat: number; style: TweakStyle }) =>
+  invokeScript<{ beat?: ScriptBeat; left?: number; error?: string; message?: string }>({ ...args, mode: "tweak" });

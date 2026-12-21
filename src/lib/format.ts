@@ -275,3 +275,14 @@ const MINE_LABELS: Record<string, string> = {
 export const mineLabel = (k: string) => MINE_LABELS[k] ?? k.replace(/_/g, " ");
 /** "~12 words · 4s" for a beat line. */
 export const beatBudgetLine = (words: number, seconds?: number) => `${words} word${words === 1 ? "" : "s"}${seconds ? ` · ${seconds}s` : ""}`;
+
+/** "0:07" for a second count inside a Reel. */
+export const reelClock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+/** Words in a script beat and how many fit its time at a given pace. */
+export function beatWordFit(lines: { text: string; pause_after: number }[], seconds: number, wps: number) {
+  const words = lines.reduce((n, l) => n + l.text.split(/\s+/).filter(Boolean).length, 0);
+  const pauses = lines.reduce((n, l) => n + (l.pause_after || 0), 0);
+  return { words, max: Math.max(3, Math.round((seconds - pauses) * wps * 1.1)) };
+}
+/** Plain names for the editor's scores. */
+export const SCRIPT_SCORE_LABELS: Record<string, string> = { hook: "Hook", specific: "Specific", spoken: "Sounds natural", one_point: "One clear point", ask: "Clear ask" };
