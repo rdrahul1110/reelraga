@@ -553,6 +553,8 @@ export interface StyleReel {
   first_3s_text: string | null;
   audio_name: string | null;
   tags: StyleTag[];
+  /** Beat-by-beat log from the capture job, when this Reel has one (short on-screen text only). */
+  timeline?: { start: number; end: number; beat: string; shot: string | null; text: string | null }[] | null;
 }
 
 export const styleFeedQuery = (niche: StyleNiche) =>

@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, Clock, Target } from "lucide-react";
+import { Check, Clock, Target, X } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
 import { fmtCount, fmtReach, isBreakout } from "@/lib/format";
+import { fmtClock, savedMomentsStore } from "@/lib/moments";
 import { attemptsStore, checkinsStore, checksStore, planPickStore, savedStore, toggleCheck, useLocal } from "@/lib/local";
 
 export const Route = createFileRoute("/ready")({
@@ -26,6 +27,7 @@ function Ready() {
   const pick = useLocal(planPickStore);
   const saved = useLocal(savedStore);
   const attempts = useLocal(attemptsStore);
+  const notes = useLocal(savedMomentsStore);
   const checkins = useLocal(checkinsStore);
   const ticked = useLocal(checksStore)["ready"] ?? [];
 
@@ -140,6 +142,33 @@ function Ready() {
             </ul>
           )}
         </section>
+
+        {notes.length > 0 && (
+          <section>
+            <h2 className={H2}>Your notes · {notes.length}</h2>
+            <ul className="mt-2 space-y-2">
+              {[...notes].reverse().map((n) => (
+                <li key={n.id} className="flex items-start gap-2.5 rounded-xl border border-border bg-card p-3">
+                  <Link to="/style/$id" params={{ id: n.videoId }} className="min-w-0 flex-1">
+                    <span className="block text-[13.5px] font-bold leading-snug">⭐ {n.title}</span>
+                    <span className="block text-[12.5px] leading-snug text-muted-foreground">{n.copy}</span>
+                    <span className="mt-0.5 block text-[11.5px] text-muted-foreground tabular-nums">
+                      @{n.handle} · {fmtClock(n.start)}
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    aria-label="Remove note"
+                    onClick={() => savedMomentsStore.update((xs) => xs.filter((x) => x.id !== n.id))}
+                    className="grid size-9 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground"
+                  >
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section>
           <h2 className={H2}>Your attempts{attempts.length > 0 && ` · ${attempts.length}`}</h2>

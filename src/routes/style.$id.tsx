@@ -10,6 +10,9 @@ import { ReelPlayer } from "@/components/reel/ReelPlayer";
 import { styleReelQuery } from "@/lib/api";
 import { fmtCount, styleNicheWord } from "@/lib/format";
 import { checksStore, toggleCheck, useLocal } from "@/lib/local";
+import { RecipeChips, MomentsList } from "@/components/style/Moments";
+import { Fold } from "@/components/app/Fold";
+import { buildMoments, recipeChips } from "@/lib/moments";
 import { buildStylePlan, styleLabelText, styleReachLine, styleWhyLines, type WhyLine } from "@/lib/stylePlan";
 
 export const Route = createFileRoute("/style/$id")({
@@ -60,6 +63,8 @@ function StyleReelPage() {
   const label = styleLabelText(d.label);
   const reach = styleReachLine(d);
   const word = styleNicheWord(d.niche);
+  // Fashion and GRWM get the watch-first layout (recipe + 3 moments); fitness keeps the full text for now.
+  const moments = d.niche === "fashion" || d.niche === "grwm" ? buildMoments(d) : null;
 
   const copyPlan = async () => {
     const text = plan.map((s) => `${s.title}\n${s.steps.map((x) => `- ${x.title}: ${x.detail}`).join("\n")}`).join("\n\n");
@@ -101,6 +106,54 @@ function StyleReelPage() {
           </div>
         </section>
 
+        {moments ? (
+          <>
+            <RecipeChips chips={recipeChips(d)} />
+            <MomentsList moments={moments.moments} source={moments.source} videoId={d.video_id} handle={d.handle} />
+            <Fold title="Full breakdown" summary="Every detail we noted, for the curious">
+        <section className="rounded-xl border border-border bg-card p-4">
+            <h2 className="flex items-center gap-1.5 text-[16px] font-bold">
+              <Sparkles className="size-4 text-pink-strong" aria-hidden /> What this Reel does
+            </h2>
+            <div className="mt-2 space-y-3">
+              {GROUPS.map((g) => {
+                const lines = why.filter((w) => w.group === g);
+                if (!lines.length) return null;
+                return (
+                  <div key={g}>
+                    <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">{g}</p>
+                    <ul className="mt-1 space-y-1.5">
+                      {lines.map((l) => (
+                        <li key={l.text} className="text-[14px] leading-snug">
+                          {l.text}
+                          {l.share && <span className="block text-[12px] text-muted-foreground">{l.share}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-[11.5px] leading-snug text-muted-foreground">Early data from recent {word} Reels: patterns, not guarantees.</p>
+          </section>
+        {d.hashtags.length > 0 && (
+            <section className="rounded-xl border border-border bg-card p-4">
+              <h2 className="flex items-center gap-1.5 text-[15px] font-bold">
+                <Hash className="size-4" aria-hidden /> Hashtags used
+              </h2>
+              <p className="mt-1.5 flex flex-wrap gap-1.5">
+                {d.hashtags.slice(0, 20).map((h) => (
+                  <span key={h} className="rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold">
+                    #{h}
+                  </span>
+                ))}
+              </p>
+            </section>
+          )}
+            </Fold>
+          </>
+        ) : (
+          <>
         <section className="rounded-xl border border-border bg-card p-4">
           <h2 className="flex items-center gap-1.5 text-[16px] font-bold">
             <Sparkles className="size-4 text-pink-strong" aria-hidden /> What this Reel does
@@ -140,6 +193,9 @@ function StyleReelPage() {
               ))}
             </p>
           </section>
+        )}
+
+          </>
         )}
 
         <section aria-labelledby="plan-h">

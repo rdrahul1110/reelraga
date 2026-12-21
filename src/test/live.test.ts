@@ -316,3 +316,29 @@ describe("landing niche switch", () => {
     expect(startAnswersStore.get().size).toBe("1k10k");
   });
 });
+
+describe("watch-first moments", () => {
+  const tag = (key: string, value: string) => ({ key, label: key, group: "what" as const, value, value_label: value, same_n: 1, total: 1 });
+  it("builds 3 moments from tags: hook, middle, end", async () => {
+    const { buildMoments, recipeChips } = await import("@/lib/moments");
+    const r = { duration_sec: 15, first_3s_text: "MEESHO FINDS", tags: [tag("hook_type", "result_first"), tag("format", "try_on_haul"), tag("cta", "comment_keyword"), tag("shot_type", "tripod_full_body")] };
+    const b = buildMoments(r);
+    expect(b.source).toBe("tags");
+    expect(b.moments.map((m) => m.key)).toEqual(["hook", "middle", "end"]);
+    expect(b.moments[0].frame).toBe("fullbody");
+    expect(recipeChips(r).map((c) => c.key)).toContain("cta");
+  });
+  it("prefers the saved timeline and keeps the hook first", async () => {
+    const { buildMoments } = await import("@/lib/moments");
+    const tl = [
+      { start: 0, end: 2, beat: "hook", shot: "Holding up the product", text: "Tell me this isn't" },
+      { start: 2, end: 6, beat: "setup", shot: "Applying it", text: null },
+      { start: 6, end: 13, beat: "demo", shot: "Showing her lips", text: null },
+      { start: 13, end: 20, beat: "cta", shot: "Clipping it to a bag", text: null },
+    ];
+    const b = buildMoments({ duration_sec: 20, first_3s_text: null, tags: [], timeline: tl });
+    expect(b.source).toBe("timeline");
+    expect(b.moments[0].start).toBe(0);
+    expect(b.moments.map((m) => m.start)).toEqual([0, 6, 13]);
+  });
+});
