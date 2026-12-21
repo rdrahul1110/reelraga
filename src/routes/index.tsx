@@ -22,6 +22,7 @@ import { AccountDemo } from "@/components/waitlist/AccountDemo";
 import { MainAction, NicheHero } from "@/components/waitlist/NicheHero";
 import { logEvent, nicheById, useLandingNiche } from "@/lib/landing";
 import { getCount } from "@/lib/waitlist";
+import { NicheFinderTest, useNicheTestFlag } from "@/components/waitlist/NicheFinderTest";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -481,10 +482,12 @@ function StickyJoin() {
 }
 
 function Waitlist() {
+  const nicheTest = useNicheTestFlag();
   return (
     <div className="min-h-screen bg-background pb-[76px] text-foreground md:pb-0">
       <Nav />
       <main>
+        {nicheTest && <NicheFinderTest initialJob={nicheTest.job} />}
         <Hero />
         <StudiedStrip />
         <Pains />
