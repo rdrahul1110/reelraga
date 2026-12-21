@@ -153,7 +153,7 @@ function ScriptPage() {
             <button type="button" onClick={() => void copy()} className={igButton}><Copy className="size-4" aria-hidden /> Copy my script</button>
           ) : (
             <button type="button" disabled={busy || filled < 3} onClick={() => void write()} className={igButton}>
-              <Sparkles className="size-4" aria-hidden /> {busy ? "Writing and editing your script… (about 20s)" : filled < 3 ? `Answer ${3 - filled} more` : "Write my script"}
+              <Sparkles className="size-4" aria-hidden /> {busy ? "Writing, editing and checking your script… (about 1 minute)" : filled < 3 ? `Answer ${3 - filled} more` : "Write my script"}
             </button>
           )}
         </BottomDock>
