@@ -16,14 +16,14 @@ export function DeepWatch({ dw }: { dw: DW }) {
         <ScanEye className="size-4 text-pink-strong" aria-hidden /> Deep watch
         <span className="rounded-full bg-pink-soft px-2 py-0.5 text-[10.5px] font-bold text-pink-strong">Test</span>
       </h2>
-      <p className="text-[12px] text-muted-foreground">Watched frame by frame and listened word by word.</p>
+      <p className="text-[12px] text-muted-foreground">We watched every frame and heard every word.</p>
       {dw.summary && <p className="mt-2 text-[14px] font-semibold leading-snug">{dw.summary}</p>}
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Stat icon={<Smile className="size-3.5" />} label="Emojis & stickers" value={dv.emoji_sticker_count != null ? String(dv.emoji_sticker_count) : "–"} />
         <Stat icon={<Laugh className="size-3.5" />} label="Meme inserts" value={String(dv.meme_inserts?.length ?? 0)} />
-        {dw.speech && <Stat icon={<Mic className="size-3.5" />} label="Speaking speed" value={`${dw.speech.words_per_sec} words/sec`} />}
-        {dw.speech && <Stat icon={<Mic className="size-3.5" />} label="English words" value={`${dw.speech.english_pct}%`} />}
+        {dw.speech && <Stat icon={<Mic className="size-3.5" />} label="How fast she talks" value={`${dw.speech.words_per_sec} words/sec`} />}
+        {dw.speech && <Stat icon={<Mic className="size-3.5" />} label="English words used" value={`${dw.speech.english_pct}%`} />}
       </div>
 
       {dv.humour_style?.length ? (
@@ -35,7 +35,7 @@ export function DeepWatch({ dw }: { dw: DW }) {
       ) : null}
       {dv.language_mix?.how && <p className="mt-2 text-[13px] text-muted-foreground">🗣️ {dv.language_mix.how}</p>}
       {dw.speech?.longest_pause && (
-        <p className="mt-1 text-[13px] text-muted-foreground">⏸️ Longest pause: {dw.speech.longest_pause.sec}s at {clockFromSec(dw.speech.longest_pause.at_sec)}, a comic beat before the punchline</p>
+        <p className="mt-1 text-[13px] text-muted-foreground">⏸️ She goes quiet for {dw.speech.longest_pause.sec}s at {clockFromSec(dw.speech.longest_pause.at_sec)}, right before a joke lands</p>
       )}
 
       {dw.why?.length ? (
@@ -57,7 +57,7 @@ export function DeepWatch({ dw }: { dw: DW }) {
 
       {dv.comic_beats?.length ? (
         <div className="mt-4">
-          <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Jokes (setup → punchline)</p>
+          <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Her jokes</p>
           <ul className="mt-1.5 space-y-1.5">
             {dv.comic_beats.map((c, i) => (
               <li key={i} className="text-[13.5px] leading-snug">
@@ -83,7 +83,7 @@ export function DeepWatch({ dw }: { dw: DW }) {
       ) : null}
 
       {rows.length ? (
-        <Fold className="mt-4" title="Second by second" summary={`${rows.length} slices: screen, words, how it's said`} icon={<Sparkles className="size-4 text-pink-strong" aria-hidden />}>
+        <Fold className="mt-4" title="Second by second" summary="What she shows and says, every few seconds" icon={<Sparkles className="size-4 text-pink-strong" aria-hidden />}>
           <ol className="space-y-2.5">
             {shown.map((r, i) => (
               <li key={i} className="border-l-2 border-pink-strong/40 pl-2.5">
@@ -92,7 +92,7 @@ export function DeepWatch({ dw }: { dw: DW }) {
                 {r.emojis?.length ? <p className="text-[13px]"><b>Emojis/stickers:</b> {r.emojis.join(", ")}</p> : null}
                 {r.meme && <p className="text-[13px]"><b>Meme:</b> {r.meme}</p>}
                 {r.spoken && <p className="text-[13px]"><b>Says:</b> “{r.spoken}”</p>}
-                {r.delivery && <p className="text-[13px] text-muted-foreground"><b>How:</b> {r.delivery}</p>}
+                {r.delivery && <p className="text-[13px] text-muted-foreground"><b>Tone:</b> {r.delivery}</p>}
                 {r.visual && <p className="text-[13px] text-muted-foreground"><b>Shows:</b> {r.visual}</p>}
                 {r.sound && <p className="text-[13px] text-muted-foreground"><b>Sound:</b> {r.sound}</p>}
               </li>

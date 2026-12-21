@@ -361,3 +361,24 @@ describe("deep watch labels", () => {
     expect(clockFromSec(84)).toBe("1:24");
   });
 });
+
+describe("moments from deep watch", () => {
+  it("uses the 3 deep-watch moments when present, else falls back", async () => {
+    const { buildMoments, clockToSec } = await import("@/lib/moments");
+    expect(clockToSec("1:03-1:06")).toBe(63);
+    const dw: any = {
+      top_moments: [
+        { start_sec: 22, t: "0:22", title: "Guitar joke", notice: "n1", why: "w1", try_it: "t1" },
+        { start_sec: 40, t: "0:40", title: "Dry skin", notice: "n2", why: "w2", try_it: "t2" },
+        { t: "1:03", title: "Broken camera", notice: "n3", why: "w3", try_it: "t3" },
+      ],
+      timeline: [{ t: "0:19-0:22", visual: "holds guitar", spoken: "Next", screen_text: "Guitar" }, { t: "0:22-0:25", visual: "hugs guitar", spoken: "Bilkul bhi nahi", screen_text: null }],
+    };
+    const b = buildMoments({ tags: [], duration_sec: 84, first_3s_text: null, deep_watch: dw });
+    expect(b.source).toBe("deep");
+    expect(b.moments.map((m) => m.start)).toEqual([22, 40, 63]);
+    expect(b.moments[0].shot).toBe("hugs guitar");
+    expect(b.moments[0].why).toBe("w1");
+    expect(buildMoments({ tags: [], duration_sec: 20, first_3s_text: null, deep_watch: null }).source).toBe("tags");
+  });
+});

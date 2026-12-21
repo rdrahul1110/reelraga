@@ -34,6 +34,8 @@ export interface Moment {
   screen: string;
   say: string;
   copy: string;
+  /** Why viewers love it (deep-watch moments only). */
+  why?: string;
 }
 
 export interface RecipeChip {
@@ -285,7 +287,11 @@ function fromTags(r: Pick<StyleReel, "tags" | "duration_sec" | "first_3s_text">)
   return out.slice(0, 3);
 }
 
-export function buildMoments(r: Pick<StyleReel, "tags" | "duration_sec" | "first_3s_text"> & { timeline?: TimelineBeat[] | null }): { source: "timeline" | "tags"; moments: Moment[] } {
+export function buildMoments(
+  r: Pick<StyleReel, "tags" | "duration_sec" | "first_3s_text"> & { timeline?: TimelineBeat[] | null; deep_watch?: StyleReel["deep_watch"] },
+): { source: "deep" | "timeline" | "tags"; moments: Moment[] } {
+  const dm = fromDeepWatch(r.deep_watch);
+  if (dm.length >= 2) return { source: "deep", moments: dm };
   if (r.timeline && r.timeline.length >= 2) return { source: "timeline", moments: fromTimeline(r, r.timeline) };
   return { source: "tags", moments: fromTags(r) };
 }
@@ -305,3 +311,37 @@ export interface SavedMoment {
   at: string;
 }
 export const savedMomentsStore = createLocalStore<SavedMoment[]>("rr_saved_moments", []);
+
+/* ---------- moments from a deep watch (Gemini frame-by-frame) ---------- */
+
+/** "1:05" or "1:05-1:08" -> 65 */
+export function clockToSec(t: string | null | undefined): number | null {
+  const m = /^(\d+):(\d{1,2})/.exec((t ?? "").trim());
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+export function fromDeepWatch(dw: StyleReel["deep_watch"] | null | undefined): Moment[] {
+  const top = dw?.top_moments ?? [];
+  const slices = (dw?.timeline ?? []).map((x) => ({ ...x, s: clockToSec(x.t) ?? 0 }));
+  return top.slice(0, 3).map((m, i) => {
+    const start = typeof m.start_sec === "number" ? m.start_sec : clockToSec(m.t) ?? 0;
+    // the slice that covers this moment (last slice starting at or before it)
+    const sl = [...slices].reverse().find((x) => x.s <= start) ?? slices[0];
+    const shot = sl?.visual ?? "";
+    return {
+      key: `deep-${i}`,
+      start,
+      end: null,
+      icon: i === 0 ? "🎬" : i === 1 ? "😂" : "💡",
+      title: m.title,
+      sub: m.notice,
+      frame: frameFor(shot, null, null),
+      frameText: sl?.screen_text ?? null,
+      shot: shot || "—",
+      screen: sl?.screen_text || "No text on screen",
+      say: sl?.spoken ? `“${sl.spoken}”` : sl?.sound || "No words here",
+      copy: m.try_it,
+      why: m.why,
+    };
+  });
+}

@@ -24,7 +24,7 @@ export function RecipeChips({ chips }: { chips: RecipeChip[] }) {
 }
 
 /** Three timed moments to watch for; each opens a storyboard. ✓ = noticed, ☆ = save to my notes (Plan tab). */
-export function MomentsList({ moments, videoId, handle, source }: { moments: Moment[]; videoId: string; handle: string; source: "timeline" | "tags" }) {
+export function MomentsList({ moments, videoId, handle, source }: { moments: Moment[]; videoId: string; handle: string; source: "deep" | "timeline" | "tags" }) {
   const [open, setOpen] = useState<string | null>(null);
   const [seen, setSeen] = useState<string[]>([]);
   const saved = useLocal(savedMomentsStore);
@@ -99,6 +99,12 @@ export function MomentsList({ moments, videoId, handle, source }: { moments: Mom
                       </div>
                     </dl>
                   </div>
+                  {m.why && (
+                    <p className="mt-2 text-[12.5px] leading-snug">
+                      <b>Why people love it: </b>
+                      {m.why}
+                    </p>
+                  )}
                   <p className="mt-2 rounded-lg border border-violet-200 bg-violet-50 p-2 text-[12.5px] leading-snug">
                     <b className="text-violet-700">Copy this: </b>
                     {m.copy}
