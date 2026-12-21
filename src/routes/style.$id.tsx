@@ -64,8 +64,8 @@ function StyleReelPage() {
   const label = styleLabelText(d.label);
   const reach = styleReachLine(d);
   const word = styleNicheWord(d.niche);
-  // Fashion and GRWM get the watch-first layout (recipe + 3 moments); fitness keeps the full text for now.
-  const moments = d.niche === "fashion" || d.niche === "grwm" ? buildMoments(d) : null;
+  // Fashion and GRWM get the watch-first layout (recipe + 3 moments); fitness gets it once a deep watch exists.
+  const moments = d.niche === "fashion" || d.niche === "grwm" || (d.niche === "fitness" && d.deep_watch?.top_moments?.length) ? buildMoments(d) : null;
 
   const copyPlan = async () => {
     const text = plan.map((s) => `${s.title}\n${s.steps.map((x) => `- ${x.title}: ${x.detail}`).join("\n")}`).join("\n\n");
