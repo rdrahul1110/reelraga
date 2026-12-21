@@ -674,6 +674,7 @@ export type DeepWatch = {
   } | null;
   timeline: { t: string; screen_text: string | null; emojis: string[] | null; meme: string | null; visual: string | null; spoken: string | null; delivery: string | null; sound: string | null }[] | null;
   plan?: DeepPlan | null;
+  mine_questions?: { key: string; question: string; example: string }[] | null;
   checklist?: { key: string; priority: number; question: string; answer: string; t: string | null; evidence: string | null }[] | null;
   top_moments?: { start_sec?: number; t: string; title: string; notice: string; why: string; try_it: string }[] | null;
   speech: { words: number; words_per_sec: number; english_pct: number; longest_pause?: { at_sec: number; sec: number } } | null;
@@ -689,3 +690,38 @@ export type DeepPlan = {
   delivery: { title: string; detail: string }[];
   before_post: string[];
 };
+
+/** The creator's one-time "Make it mine" profile (kept on the device). */
+export interface MineProfile {
+  on_camera: "face_talking" | "voiceover" | "text_only";
+  places: string[];
+  gear: string[];
+  language: "hindi" | "hinglish" | "english";
+  vibe: "funny" | "calm" | "bold" | "relatable" | "expert";
+  time: "15_min" | "1_hour" | "half_day";
+}
+export interface MineResult {
+  fit?: { score: number; why: string };
+  swaps?: { from: string; to: string }[];
+  first_text?: string;
+  beats?: { t: string; title: string; do: string; say: string; note: string; seconds?: number }[];
+  wps?: number;
+  left?: number;
+  error?: string;
+  message?: string;
+}
+
+/** "Make it mine": the creator's own version of a deep-watched Reel's recipe. Limited per device per day. */
+export async function makeItMine(args: { video_id: string; profile: MineProfile; answers: Record<string, string> }): Promise<MineResult> {
+  const { data, error } = await supabase.functions.invoke("make-it-mine", { body: { ...args, session_id: getSessionId() } });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    try {
+      if (ctx) return (await ctx.json()) as MineResult;
+    } catch {
+      /* fall through */
+    }
+    return { error: "ai", message: "Couldn't reach the AI. Try again." };
+  }
+  return data as MineResult;
+}

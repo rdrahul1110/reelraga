@@ -404,3 +404,14 @@ describe("deep-watch shoot plan", () => {
     expect(out[2].steps[0].title).toBe("0:00-0:03 · Hook");
   });
 });
+
+describe("make it mine labels", () => {
+  it("labels profile chips and beat budgets in plain words", async () => {
+    const { mineLabel, beatBudgetLine } = await import("@/lib/format");
+    expect(mineLabel("face_talking")).toBe("Face + talking");
+    expect(mineLabel("office_desk")).toBe("Desk");
+    expect(mineLabel("unknown_place")).toBe("unknown place");
+    expect(beatBudgetLine(12, 4)).toBe("12 words · 4s");
+    expect(beatBudgetLine(1)).toBe("1 word");
+  });
+});

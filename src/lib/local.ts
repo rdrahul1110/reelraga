@@ -203,3 +203,8 @@ export const masterStore = createLocalStore<{ song_video?: string; choices: Reco
 
 /** Which app the creator edits in (for the editing kit). null = not chosen yet. */
 export const editAppStore = createLocalStore<"instagram" | "edits" | null>("rr_edit_app", null);
+
+/** "Make it mine" profile: how the creator films (asked once, editable). */
+export const mineProfileStore = createLocalStore<import("./api").MineProfile | null>("rr_mine_profile", null);
+/** Last personalised version per Reel, so it's still there when they come back. */
+export const mineResultsStore = createLocalStore<Record<string, { answers: Record<string, string>; result: import("./api").MineResult; at: string }>>("rr_mine_results", {});

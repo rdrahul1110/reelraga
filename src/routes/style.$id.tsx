@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, ExternalLink, Eye, Flame, Hash, Sparkles } from "lucide-react";
@@ -13,6 +14,7 @@ import { checksStore, toggleCheck, useLocal } from "@/lib/local";
 import { RecipeChips, MomentsList } from "@/components/style/Moments";
 import { Fold } from "@/components/app/Fold";
 import { DeepWatch } from "@/components/style/DeepWatch";
+import { MakeItMine } from "@/components/style/MakeItMine";
 import { buildMoments, recipeChips } from "@/lib/moments";
 import { buildStylePlan, deepStylePlan, styleLabelText, styleReachLine, styleWhyLines, type WhyLine } from "@/lib/stylePlan";
 
@@ -27,6 +29,7 @@ function StyleReelPage() {
   const { id } = Route.useParams();
   const q = useQuery(styleReelQuery(id));
   const checks = useLocal(checksStore);
+  const [mine, setMine] = useState(false);
   const d = q.data;
 
   if (q.isError && !d)
@@ -203,6 +206,14 @@ function StyleReelPage() {
 
           </>
         )}
+
+        {d.deep_watch?.plan && (
+          <button type="button" onClick={() => setMine(true)} className="w-full rounded-xl border-[1.5px] border-pink-strong/40 bg-pink-soft p-3.5 text-left">
+            <span className="block text-[15px] font-extrabold">✨ Make it mine</span>
+            <span className="block text-[12.5px] text-muted-foreground">Your own version of this recipe: fitted to where and how you film, with your script.</span>
+          </button>
+        )}
+        {d.deep_watch?.plan && <MakeItMine open={mine} onClose={() => setMine(false)} videoId={d.video_id} dw={d.deep_watch} />}
 
         <section aria-labelledby="plan-h">
           <div className="flex items-end justify-between px-1">

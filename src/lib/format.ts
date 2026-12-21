@@ -262,3 +262,16 @@ export const clockFromSec = (s: number) => `${Math.floor(s / 60)}:${String(Math.
 
 /** Checklist answers come as keys like "starts_mid_action"; show them as plain words. */
 export const answerLabel = (a: string) => (/^[a-z0-9]+(_[a-z0-9]+)+$/.test(a) ? a.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : a);
+
+const MINE_LABELS: Record<string, string> = {
+  face_talking: "Face + talking", voiceover: "Voiceover only", text_only: "Text on screen only",
+  bedroom: "Bedroom", mirror: "Mirror", gym: "Gym", outdoors: "Outdoors", car: "Car", kitchen: "Kitchen", office_desk: "Desk",
+  phone_only: "Phone only", tripod: "Tripod", ring_light: "Ring light", mic: "Mic",
+  hindi: "Mostly Hindi", hinglish: "Hinglish", english: "Mostly English",
+  funny: "Funny", calm: "Calm", bold: "Bold", relatable: "Relatable", expert: "Expert",
+  "15_min": "15 min", "1_hour": "1 hour", half_day: "Half a day",
+};
+/** Plain label for a "Make it mine" profile chip. */
+export const mineLabel = (k: string) => MINE_LABELS[k] ?? k.replace(/_/g, " ");
+/** "~12 words · 4s" for a beat line. */
+export const beatBudgetLine = (words: number, seconds?: number) => `${words} word${words === 1 ? "" : "s"}${seconds ? ` · ${seconds}s` : ""}`;
