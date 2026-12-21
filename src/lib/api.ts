@@ -553,6 +553,8 @@ export interface StyleReel {
   first_3s_text: string | null;
   audio_name: string | null;
   tags: StyleTag[];
+  /** True when the Reel uses a licensed song: Instagram won't play those outside its app. */
+  licensed_audio?: boolean | null;
   /** Beat-by-beat log from the capture job, when this Reel has one (short on-screen text only). */
   timeline?: { start: number; end: number; beat: string; shot: string | null; text: string | null }[] | null;
 }

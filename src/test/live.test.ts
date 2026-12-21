@@ -342,3 +342,12 @@ describe("watch-first moments", () => {
     expect(b.moments.map((m) => m.start)).toEqual([0, 6, 13]);
   });
 });
+
+describe("moment wording", () => {
+  it("never says 'talks to camera' on a Reel with no talking", async () => {
+    const { buildMoments } = await import("@/lib/moments");
+    const tag = (key: string, value: string) => ({ key, label: key, group: "what" as const, value, value_label: value, same_n: 1, total: 1 });
+    const m = buildMoments({ duration_sec: 12, first_3s_text: null, tags: [tag("hook_type", "talking_to_camera"), tag("audio_type", "trending_audio")] }).moments[0];
+    expect(m.title).toBe("Looks straight into the camera");
+  });
+});

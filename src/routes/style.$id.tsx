@@ -84,6 +84,7 @@ function StyleReelPage() {
           link={d.permalink}
           handle={d.handle}
           showOpenLink={false}
+          instagramOnly={d.licensed_audio === true}
           poster={
             <div className="relative mx-auto aspect-[9/16] h-[46vh] max-h-[420px] overflow-hidden rounded-2xl border border-border bg-secondary">
               <Cover src={d.thumb} alt={`Reel by @${d.handle}`} eager />

@@ -14,6 +14,7 @@ export function ReelPlayer({
   className = "",
   showOpenLink = true,
   onPlay,
+  instagramOnly = false,
 }: {
   link: string | null | undefined;
   handle: string;
@@ -21,6 +22,8 @@ export function ReelPlayer({
   className?: string;
   showOpenLink?: boolean;
   onPlay?: () => void;
+  /** Licensed-song Reels can't play outside Instagram: ▶ opens Instagram instead of an embed that dead-ends. */
+  instagramOnly?: boolean;
 }) {
   const src = igEmbedUrl(link);
   const [playing, setPlaying] = useState(false);
@@ -70,7 +73,23 @@ export function ReelPlayer({
       ) : (
         <div className="relative">
           {poster}
-          {src && (
+          {instagramOnly && link ? (
+            <a
+              href={link}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => onPlay?.()}
+              aria-label={`Watch the Reel by @${handle} on Instagram`}
+              className="absolute inset-0 grid place-items-center"
+            >
+              <span className="grid justify-items-center gap-2">
+                <span className="grid size-14 place-items-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-sm">
+                  <Play className="ml-0.5 size-7 fill-white" aria-hidden />
+                </span>
+                <span className="rounded-full bg-black/60 px-3 py-1 text-[12px] font-semibold text-white">Plays on Instagram · licensed song</span>
+              </span>
+            </a>
+          ) : src && (
             <button
               type="button"
               onClick={() => {

@@ -130,6 +130,14 @@ const HOOK_MOMENT: Record<string, { title: string; copy: string }> = {
   transition_reveal: { title: "A quick transition reveal", copy: "Snap, cut, new look. Do the reveal inside the first 2 seconds." },
 };
 
+/** The opening, worded so it never contradicts the sound ("talks to camera" on a Reel with no talking). */
+function hookMoment(hook: string | null, sound: string | null): { title: string; copy: string } {
+  const silent = sound != null && sound !== "talking" && sound !== "voiceover";
+  if (hook === "talking_to_camera" && silent)
+    return { title: "Looks straight into the camera", copy: "Face the lens in the first second. Eye contact stops the scroll, even without talking." };
+  return HOOK_MOMENT[hook ?? ""] ?? { title: "The first 2 seconds", copy: "Show your strongest moment first." };
+}
+
 const MIDDLE_MOMENT: Record<string, { icon: string; title: string; copy: string }> = {
   ootd: { icon: "👗", title: "The full outfit, piece by piece", copy: "Show the whole look, then 3–4 quick details (shoes, bag, jewellery)." },
   review: { icon: "⭐", title: "Uses it on camera, then a verdict", copy: "Show it working, then say one clear verdict." },
@@ -185,7 +193,7 @@ function fromTimeline(r: Pick<StyleReel, "tags">, tl: TimelineBeat[]): Moment[] 
   const hookTag = val(r.tags, "hook_type");
   return beats.map((b, i) => {
     const base = BEAT_COPY[b.beat] ?? BEAT_COPY.other;
-    const hookCopy = i === 0 && hookTag && HOOK_MOMENT[hookTag] ? HOOK_MOMENT[hookTag] : null;
+    const hookCopy = i === 0 && hookTag && HOOK_MOMENT[hookTag] ? hookMoment(hookTag, sound) : null;
     const title = hookCopy?.title ?? base.title;
     return {
       key: `tl${i}`,
@@ -218,7 +226,7 @@ function fromTags(r: Pick<StyleReel, "tags" | "duration_sec" | "first_3s_text">)
   const out: Moment[] = [];
 
   const hook = val(t, "hook_type");
-  const h = HOOK_MOMENT[hook ?? ""] ?? { title: "The first 2 seconds", copy: "Show your strongest moment first." };
+  const h = hookMoment(hook, sound);
   out.push({
     key: "hook",
     start: 0,

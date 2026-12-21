@@ -134,13 +134,39 @@ export function StoryFrame({ kind, text, label }: { kind: FrameKind; text: strin
   );
 }
 
-function Person({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
+/* Simple, friendly storyboard drawings: a person with a face and hair in a recognisable place. */
+function Head({ x, y, r = 9 }: { x: number; y: number; r?: number }) {
   return (
-    <g transform={`translate(${x},${y}) scale(${s})`} fill="#e9e3dc">
-      <circle cx="0" cy="0" r="7" />
-      <path d="M-11 34 Q-10 11 0 10 Q10 11 11 34 Z" />
-      <rect x="-8" y="33" width="6" height="26" rx="2" />
-      <rect x="2" y="33" width="6" height="26" rx="2" />
+    <g>
+      <path d={`M${x - r * 1.15} ${y + r * 0.2} Q${x - r * 1.2} ${y - r * 1.35} ${x} ${y - r * 1.3} Q${x + r * 1.2} ${y - r * 1.35} ${x + r * 1.15} ${y + r * 0.2} L${x + r * 1.05} ${y + r * 1.6} L${x - r * 1.05} ${y + r * 1.6} Z`} fill="#3b2a22" />
+      <circle cx={x} cy={y} r={r} fill="#f1cdb0" />
+      <path d={`M${x - r} ${y - r * 0.25} Q${x} ${y - r * 1.25} ${x + r} ${y - r * 0.25} Q${x + r * 0.4} ${y - r * 0.75} ${x - r} ${y - r * 0.25} Z`} fill="#3b2a22" />
+      <circle cx={x - r * 0.35} cy={y + r * 0.05} r={r * 0.1} fill="#2a1d17" />
+      <circle cx={x + r * 0.35} cy={y + r * 0.05} r={r * 0.1} fill="#2a1d17" />
+      <path d={`M${x - r * 0.3} ${y + r * 0.45} Q${x} ${y + r * 0.7} ${x + r * 0.3} ${y + r * 0.45}`} stroke="#b8505a" strokeWidth={r * 0.12} fill="none" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function Body({ x, y, s = 1, top = "#d9775c", bottom = "#2f3e55" }: { x: number; y: number; s?: number; top?: string; bottom?: string }) {
+  return (
+    <g transform={`translate(${x},${y}) scale(${s})`}>
+      <Head x={0} y={0} r={8} />
+      <path d="M-12 36 Q-12 13 0 12 Q12 13 12 36 Z" fill={top} />
+      <path d="M-11 35 L-9 66 L-2 66 L0 42 L2 66 L9 66 L11 35 Z" fill={bottom} />
+      <rect x="-10" y="65" width="7" height="3" rx="1.5" fill="#222" />
+      <rect x="3" y="65" width="7" height="3" rx="1.5" fill="#222" />
+    </g>
+  );
+}
+
+function Label({ text }: { text: string }) {
+  return (
+    <g>
+      <rect x="4" y="170" width="112" height="12" rx="6" fill="rgba(0,0,0,.45)" />
+      <text x="60" y="178.5" textAnchor="middle" fontSize="7" fontWeight="700" fill="#fff">
+        {text}
+      </text>
     </g>
   );
 }
@@ -150,56 +176,70 @@ function FrameArt({ kind }: { kind: FrameKind }) {
     case "mirror":
       return (
         <>
-          <rect width="120" height="186" fill="#cfc6bd" />
-          <rect x="22" y="14" width="76" height="150" rx="38" fill="#9fb3bd" stroke="#7a6a5a" strokeWidth="4" />
-          <Person x={60} y={62} s={1.25} />
-          <rect x="68" y="70" width="9" height="15" rx="2" fill="#333" />
+          <rect width="120" height="186" fill="#efe4d8" />
+          <rect y="150" width="120" height="36" fill="#c9b49c" />
+          <rect x="20" y="10" width="80" height="150" rx="40" fill="#b8c9d3" stroke="#9c7b5c" strokeWidth="5" />
+          <Body x={60} y={52} s={1.35} top="#c75b7a" />
+          <rect x="70" y="66" width="10" height="17" rx="2" fill="#222" />
+          <Label text="Mirror selfie" />
         </>
       );
     case "closeup":
       return (
         <>
-          <rect width="120" height="186" fill="#d9c7bb" />
-          <ellipse cx="60" cy="120" rx="58" ry="80" fill="#e9d4c4" />
-          <ellipse cx="60" cy="135" rx="18" ry="7" fill="#c0505a" />
-          <rect x="76" y="70" width="16" height="40" rx="4" fill="#3a3a3a" transform="rotate(18 84 90)" />
+          <rect width="120" height="186" fill="#f2d9cc" />
+          <Head x={60} y={92} r={40} />
+          <rect x="78" y="112" width="14" height="40" rx="5" fill="#c0405a" transform="rotate(-20 85 132)" />
+          <rect x="80" y="104" width="10" height="10" rx="2" fill="#e9c46a" transform="rotate(-20 85 109)" />
+          <Label text="Close-up · product in hand" />
         </>
       );
     case "talking":
       return (
         <>
-          <rect width="120" height="186" fill="#bfc7d1" />
-          <rect x="0" y="0" width="120" height="186" fill="#a6b0bb" opacity=".35" />
-          <circle cx="60" cy="88" r="26" fill="#e9e3dc" />
-          <path d="M14 186 Q18 126 60 120 Q102 126 106 186 Z" fill="#e9e3dc" />
-          <ellipse cx="60" cy="98" rx="7" ry="3" fill="#a55" />
+          <rect width="120" height="186" fill="#e8eef3" />
+          <rect x="70" y="14" width="40" height="52" rx="3" fill="#cfe1ee" stroke="#fff" strokeWidth="3" />
+          <path d="M14 120 q6 -24 0 -40 q10 14 4 40 z" fill="#7aa36d" />
+          <rect x="10" y="118" width="14" height="14" rx="2" fill="#b9825c" />
+          <Head x={60} y={86} r={24} />
+          <path d="M18 186 Q20 130 60 124 Q100 130 102 186 Z" fill="#6a8caf" />
+          <Label text="Front camera · face to lens" />
         </>
       );
     case "outdoor":
       return (
         <>
-          <rect width="120" height="186" fill="#a9c6dc" />
-          <rect y="120" width="120" height="66" fill="#8f8f8f" />
-          <rect x="6" y="50" width="26" height="72" fill="#c9bfae" />
-          <rect x="88" y="40" width="28" height="82" fill="#bfb29c" />
-          <Person x={60} y={88} s={1.1} />
+          <rect width="120" height="186" fill="#bcd8ec" />
+          <circle cx="98" cy="24" r="10" fill="#f7d774" />
+          <rect x="4" y="46" width="30" height="98" fill="#e0d2bd" />
+          <rect x="86" y="58" width="30" height="86" fill="#d4c2a6" />
+          <rect x="9" y="56" width="8" height="10" fill="#9fb8c9" />
+          <rect x="21" y="56" width="8" height="10" fill="#9fb8c9" />
+          <rect y="140" width="120" height="46" fill="#a3a3a3" />
+          <Body x={60} y={78} s={1.15} top="#e8a23a" />
+          <Label text="Outdoors · street" />
         </>
       );
     case "fullbody":
       return (
         <>
-          <rect width="120" height="186" fill="#e4ddd3" />
-          <rect y="140" width="120" height="46" fill="#cbbfae" />
-          <Person x={60} y={52} s={1.55} />
+          <rect width="120" height="186" fill="#f3ece3" />
+          <rect x="84" y="30" width="3" height="96" fill="#8a6d52" />
+          <path d="M78 40 h18 v26 h-18 z M80 70 h14 v24 h-14 z" fill="#d6c3ad" opacity=".9" />
+          <rect y="150" width="120" height="36" fill="#d8c8b4" />
+          <Body x={52} y={44} s={1.6} top="#9b6fc7" bottom="#e9e1d6" />
+          <Label text="Tripod · full body" />
         </>
       );
     default:
       return (
         <>
-          <rect width="120" height="186" fill="#d6d0c8" />
-          <rect y="128" width="120" height="58" fill="#bdb3a5" />
-          <rect x="12" y="70" width="34" height="60" fill="#b5a691" />
-          <Person x={74} y={86} s={0.95} />
+          <rect width="120" height="186" fill="#ece6de" />
+          <rect x="12" y="24" width="38" height="48" rx="3" fill="#d3e3ec" stroke="#fff" strokeWidth="3" />
+          <rect y="136" width="120" height="50" fill="#cdbfad" />
+          <rect x="12" y="104" width="40" height="34" rx="4" fill="#b08968" />
+          <Body x={80} y={70} s={1.05} />
+          <Label text="Wide · room" />
         </>
       );
   }
