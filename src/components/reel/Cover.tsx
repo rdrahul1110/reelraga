@@ -6,8 +6,11 @@ export function Cover({ src, alt, eager = false, className = "" }: { src: string
   const [failed, setFailed] = useState(false);
   if (!src || failed) {
     return (
-      <div className={`grid size-full place-items-center bg-ink text-ink-muted ${className}`} role="img" aria-label={alt}>
-        <ImageOff className="size-6" aria-hidden />
+      <div className={`grid size-full place-items-center bg-ig-gradient text-white ${className}`} role="img" aria-label={alt}>
+        <span className="flex flex-col items-center gap-1 px-2 text-center">
+          <ImageOff className="size-6 opacity-90" aria-hidden />
+          <span className="text-[11px] font-semibold leading-tight opacity-95">Tap to watch</span>
+        </span>
       </div>
     );
   }
