@@ -32,13 +32,14 @@ const SAFETY_ISSUES = ["Song lyrics", "Made-up brand or price", "Rude or insulti
 const USEFUL = ["Useless", "Weak", "OK", "Good", "Very useful"];
 const human = (s: string) => s.replace(/_/g, " ");
 
+/** ?evalreview&key=... (deep watch set) or ?evalreview&set=qt-gold-v1&key=... (quick tags set) */
 export function useEvalReviewFlag() {
-  const [key, setKey] = useState<string | null>(null);
+  const [flag, setFlag] = useState<{ key: string; set: string } | null>(null);
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (p.has("evalreview")) setKey(p.get("key") ?? "");
+    if (p.has("evalreview")) setFlag({ key: p.get("key") ?? "", set: p.get("set") ?? SET });
   }, []);
-  return key;
+  return flag;
 }
 
 function Chips<T extends string | number>({ value, options, onPick }: { value: T | null | undefined; options: { v: T; label: string; tone?: "good" | "mid" | "bad" }[]; onPick: (v: T) => void }) {
@@ -324,6 +325,160 @@ function Scorecard({ items }: { items: Item[] }) {
           {Object.entries(issueCount).sort((a, b) => b[1] - a[1]).map(([k, v]) => <p key={k} className="mt-1 text-[14px]">{k}: <b>{v}</b></p>)}
         </div>
       )}
+    </div>
+  );
+}
+
+
+/* ---------------- Quick tags review: 6 tags per Reel, tap ✅, or ❌ + the right value ---------------- */
+type QTag = { key: string; label: string; value: string | null; options: Record<string, string> | null };
+type QItem = { video_id: string; sort: number; meta: { handle: string; permalink: string | null; caption?: string; track: string };
+  snapshot: { tags: QTag[] }; grade: { grades: { tags?: Record<string, { ok: boolean; correct?: string }> }; issues: string[]; note: string | null; done: boolean } | null };
+const TRACK_LABEL: Record<string, string> = { music: "Music", lifestyle: "Fashion / GRWM", fitness: "Fitness" };
+
+export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId: string }) {
+  const [items, setItems] = useState<QItem[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [idx, setIdx] = useState(0);
+  const [openFix, setOpenFix] = useState<string | null>(null);
+  const [saved, setSaved] = useState<"idle" | "saving" | "saved" | "error">("idle");
+
+  useEffect(() => {
+    (async () => {
+      const { data, error } = await supabase.rpc("eval_review_get", { p_key: reviewKey, p_set: setId });
+      if (error) { setErr("This review link isn't valid."); return; }
+      const list = ((data as { items: QItem[] })?.items ?? []) as QItem[];
+      setItems(list);
+      const first = list.findIndex((i) => !i.grade?.done);
+      setIdx(first < 0 ? list.length : first);
+    })();
+  }, [reviewKey, setId]);
+
+  if (err) return <div className="mx-auto max-w-[430px] p-6 text-[15px] text-destructive">{err}</div>;
+  if (!items) return <div className="mx-auto flex max-w-[430px] items-center gap-2 p-6 text-[15px]"><Loader2 className="size-4 animate-spin" /> Loading…</div>;
+
+  const item = items[idx];
+  const tg = item?.grade?.grades.tags ?? {};
+  const save = async (tags: Record<string, { ok: boolean; correct?: string }>, done = false) => {
+    if (!item) return;
+    const grade = { grades: { tags }, issues: item.grade?.issues ?? [], note: item.grade?.note ?? null, done };
+    setItems(items.map((x, i) => (i === idx ? { ...x, grade } : x)));
+    setSaved("saving");
+    const { error } = await supabase.rpc("eval_review_save", { p_key: reviewKey, p_set: setId, p_video: item.video_id, p_grades: grade.grades, p_issues: grade.issues, p_note: grade.note ?? "", p_done: done });
+    setSaved(error ? "error" : "saved");
+  };
+  const doneCount = items.filter((i) => i.grade?.done).length;
+  const go = (n: number) => { setIdx(Math.max(0, Math.min(items.length, n))); setOpenFix(null); window.scrollTo(0, 0); };
+  const left = item ? item.snapshot.tags.filter((t) => !tg[t.key]).length : 0;
+  const nice = (t: QTag, v: string | null) => (v == null || v === "" ? "not tagged" : t.options?.[v] ?? human(v));
+
+  return (
+    <div className="mx-auto min-h-screen max-w-[430px] bg-background px-4 pb-28 pt-4 text-foreground">
+      <header className="sticky top-0 z-10 -mx-4 border-b border-border bg-background/95 px-4 pb-3 pt-2 backdrop-blur">
+        <div className="flex items-center justify-between">
+          <h1 className="text-[17px] font-bold">Quick tags review</h1>
+          <span className="text-[12.5px] text-muted-foreground">{doneCount}/{items.length} · {saved === "saving" ? "Saving…" : saved === "saved" ? "Saved ✓" : saved === "error" ? "Not saved, tap again" : ""}</span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-pink-strong" style={{ width: `${(doneCount / items.length) * 100}%` }} /></div>
+        <div className="mt-2 flex items-center justify-between text-[12.5px]">
+          <span className="text-muted-foreground">{idx < items.length ? `Reel ${idx + 1} of ${items.length}` : "Scorecard"}</span>
+          <button type="button" onClick={() => go(items.length)} className="font-semibold text-pink-strong">See score</button>
+        </div>
+      </header>
+
+      {idx >= items.length ? <QuickScore items={items} /> : item && (
+        <>
+          <div className="mt-4 rounded-2xl bg-pink-soft p-4">
+            <p className="text-[12.5px] font-semibold uppercase tracking-wide text-pink-strong">{TRACK_LABEL[item.meta.track] ?? item.meta.track}</p>
+            <p className="mt-1 text-[17px] font-bold">@{item.meta.handle}</p>
+            {item.meta.caption && <p className="mt-1 line-clamp-2 text-[13px] text-muted-foreground">{item.meta.caption}</p>}
+            {item.meta.permalink && (
+              <a href={item.meta.permalink} target="_blank" rel="noreferrer" className="mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl bg-foreground text-[15px] font-semibold text-background">
+                Open the Reel <ExternalLink className="size-4" />
+              </a>
+            )}
+            <p className="mt-2 text-[12.5px] text-muted-foreground">The first 5–10 seconds are usually enough.</p>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between">
+            <h3 className="text-[15px] font-bold">Are these tags right?</h3>
+            <button type="button" onClick={() => save(Object.fromEntries(item.snapshot.tags.map((t) => [t.key, { ok: true }])))}
+              className="rounded-full border border-emerald-600 px-3 py-1.5 text-[12.5px] font-medium text-emerald-800">All right</button>
+          </div>
+
+          <div className="mt-2 space-y-2">
+            {item.snapshot.tags.map((t) => {
+              const gr = tg[t.key];
+              return (
+                <div key={t.key} className="rounded-xl border border-border p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[12px] text-muted-foreground">{t.label}</p>
+                      <p className={`text-[15px] font-semibold ${gr && !gr.ok ? "line-through opacity-60" : ""}`}>{nice(t, t.value)}</p>
+                      {gr && !gr.ok && gr.correct && <p className="text-[14px] font-semibold text-emerald-800">→ {gr.correct === "unsure" ? "Not sure" : nice(t, gr.correct)}</p>}
+                    </div>
+                    <div className="flex shrink-0 gap-1.5">
+                      <button type="button" onClick={() => { save({ ...tg, [t.key]: { ok: true } }); setOpenFix(null); }}
+                        className={`size-11 rounded-full border text-[17px] ${gr?.ok ? "border-emerald-600 bg-emerald-50" : "border-border"}`} aria-label="Right">✅</button>
+                      <button type="button" onClick={() => setOpenFix(openFix === t.key ? null : t.key)}
+                        className={`size-11 rounded-full border text-[17px] ${gr && !gr.ok ? "border-red-600 bg-red-50" : "border-border"}`} aria-label="Wrong">❌</button>
+                    </div>
+                  </div>
+                  {openFix === t.key && (
+                    <div className="mt-2 flex flex-wrap gap-1.5 border-t border-border pt-2">
+                      <p className="w-full text-[12px] text-muted-foreground">What's right?</p>
+                      {Object.entries(t.options ?? {}).filter(([v]) => v !== t.value).map(([v, label]) => (
+                        <button key={v} type="button" onClick={() => { save({ ...tg, [t.key]: { ok: false, correct: v } }); setOpenFix(null); }}
+                          className={`min-h-9 rounded-full border px-3 text-[13px] ${gr?.correct === v ? "border-emerald-600 bg-emerald-50" : "border-border"}`}>{label}</button>
+                      ))}
+                      <button type="button" onClick={() => { save({ ...tg, [t.key]: { ok: false, correct: "unsure" } }); setOpenFix(null); }}
+                        className="min-h-9 rounded-full border border-dashed border-border px-3 text-[13px] text-muted-foreground">Wrong, not sure what</button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
+            <div className="mx-auto flex max-w-[430px] items-center gap-2">
+              <button type="button" onClick={() => go(idx - 1)} disabled={idx === 0} className="flex size-11 items-center justify-center rounded-xl border border-border disabled:opacity-40" aria-label="Previous"><ChevronLeft className="size-5" /></button>
+              <button type="button" disabled={left > 0} onClick={() => { save(tg, true); go(idx + 1); }}
+                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-pink-strong text-[15px] font-semibold text-white disabled:opacity-50">
+                {left === 0 ? <><Check className="size-4" /> Done, next Reel</> : `${left} tag${left === 1 ? "" : "s"} left`}
+              </button>
+              <button type="button" onClick={() => go(idx + 1)} className="flex size-11 items-center justify-center rounded-xl border border-border" aria-label="Skip"><ChevronRight className="size-5" /></button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function QuickScore({ items }: { items: QItem[] }) {
+  const done = items.filter((i) => i.grade?.done);
+  const per: Record<string, { label: string; track: string; n: number; ok: number; mix: Record<string, number> }> = {};
+  for (const i of done) for (const t of i.snapshot.tags) {
+    const gr = i.grade!.grades.tags?.[t.key]; if (!gr) continue;
+    const id = `${i.meta.track}:${t.key}`;
+    const row = (per[id] ??= { label: t.label, track: i.meta.track, n: 0, ok: 0, mix: {} });
+    row.n++; if (gr.ok) row.ok++;
+    else if (gr.correct && gr.correct !== "unsure") { const k = `${t.options?.[t.value ?? ""] ?? (t.value ?? "not tagged")} → ${t.options?.[gr.correct] ?? gr.correct}`; row.mix[k] = (row.mix[k] ?? 0) + 1; }
+  }
+  const rows = Object.values(per).sort((a, b) => a.ok / a.n - b.ok / b.n);
+  return (
+    <div className="mt-4">
+      <h2 className="flex items-center gap-2 text-[17px] font-bold"><ShieldCheck className="size-5 text-pink-strong" /> Quick tags scorecard</h2>
+      <p className="mt-1 text-[13.5px] text-muted-foreground">{done.length} of {items.length} Reels graded. Worst tags first; target 90%.</p>
+      <div className="mt-3 space-y-2">
+        {rows.map((r) => { const p = r.ok / r.n; return (
+          <div key={`${r.track}${r.label}`} className="rounded-xl border border-border p-3">
+            <div className="flex items-center justify-between text-[14px]"><span>{TRACK_LABEL[r.track] ?? r.track} · {r.label}</span><span className={`font-bold ${p >= 0.9 ? "text-emerald-700" : "text-red-700"}`}>{Math.round(p * 100)}%</span></div>
+            <p className="text-[12px] text-muted-foreground">{r.ok} of {r.n} right</p>
+            {Object.entries(r.mix).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => <p key={k} className="mt-0.5 text-[12.5px]">Mixed up: {k} ({v})</p>)}
+          </div>); })}
+      </div>
     </div>
   );
 }
