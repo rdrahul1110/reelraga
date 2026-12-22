@@ -7,6 +7,7 @@ import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { Cover } from "@/components/reel/Cover";
+import { OfferCard } from "@/components/reel/OfferCard";
 import { ReelPlayer } from "@/components/reel/ReelPlayer";
 import { styleReelQuery } from "@/lib/api";
 import { fmtCount, styleNicheWord } from "@/lib/format";
@@ -112,6 +113,8 @@ function StyleReelPage() {
             {d.usual_views ? <p className="text-[12.5px] text-muted-foreground tabular-nums">Their usual Reel: {fmtCount(d.usual_views)} views</p> : null}
           </div>
         </section>
+
+        <OfferCard offer={d.offer} />
 
         {d.deep_watch ? <DeepWatch dw={d.deep_watch} /> : null}
 

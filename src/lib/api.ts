@@ -79,6 +79,13 @@ export interface FeedResponse {
   items: FeedItem[];
 }
 
+/** "Comment X to get Y" style ask found in the caption, speech or on-screen text (plain text check, no AI). */
+export interface ReelOffer {
+  kind: "comment_to_get" | "dm_to_get" | "link_in_bio" | "comment_question";
+  word: string | null;
+  gets: string | null;
+}
+
 export interface Reason {
   /** Tag the reason comes from, e.g. "text_style" or "hook_type". */
   field?: string | null;
@@ -136,6 +143,7 @@ export interface ReelDetail {
   song_preview?: { preview_url: string | null; artwork_url: string | null; youtube_id: string | null; apple_url: string | null; hook?: SongHook | null } | null;
   counts: Counts;
   mine: Feedback[];
+  offer?: ReelOffer | null;
 }
 
 export interface PlanReference {
@@ -558,6 +566,7 @@ export interface StyleReel {
   /** Beat-by-beat log from the capture job, when this Reel has one (short on-screen text only). */
   timeline?: { start: number; end: number; beat: string; shot: string | null; text: string | null }[] | null;
   deep_watch?: DeepWatch | null;
+  offer?: ReelOffer | null;
 }
 
 export const styleFeedQuery = (niche: StyleNiche) =>
