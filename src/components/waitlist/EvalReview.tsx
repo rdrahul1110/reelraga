@@ -340,7 +340,7 @@ type Kind = "pick" | "text" | "sentence" | "claim" | "reason";
 type QTag = { key: string; label: string; value: string | null; options: Record<string, string> | null;
   kind?: Kind; section?: string; needs?: "cover" | "frames" | "sound"; value_label?: string | null; collapse?: boolean; pos?: number | null };
 type QGrade = { ok: boolean; correct?: string };
-type QGrades = { tags?: Record<string, QGrade>; blind?: { main?: string; grab?: string; peak?: string }; caught?: string; reshoot?: number };
+type QGrades = { tags?: Record<string, QGrade>; blind?: { main?: string | string[]; grab?: string; peak?: string }; caught?: string; reshoot?: number };
 type QItem = { video_id: string; sort: number; meta: { handle: string; permalink: string | null; caption?: string; track: string; grp?: string };
   snapshot: { tags?: QTag[]; checks?: QTag[]; blind?: { main: Record<string, string> } };
   grade: { grades: QGrades; issues: string[]; note: string | null; done: boolean } | null };
@@ -349,18 +349,19 @@ const NEEDS_LABEL: Record<string, string> = { cover: "Needs only the cover", fra
 const TEXT_FIX: { v: string; label: string }[] = [{ v: "partly", label: "Partly right" }, { v: "wrong", label: "Wrong" }, { v: "missing", label: "Missed something that's there" }];
 const GRAB = [{ v: "first_sec", label: "First second" }, { v: "1_3s", label: "1–3 seconds" }, { v: "later", label: "Later" }, { v: "never", label: "It doesn't" }];
 const PEAK = [{ v: "early", label: "Early" }, { v: "middle", label: "Middle" }, { v: "end", label: "End" }, { v: "none", label: "No standout moment" }];
-const CAUGHT = [{ v: "yes", label: "Yes", tone: "good" as const }, { v: "partly", label: "Partly", tone: "mid" as const }, { v: "no", label: "No", tone: "bad" as const }];
+const CAUGHT = [{ v: "yes", label: "Yes", tone: "good" as const }, { v: "partly", label: "Some of it", tone: "mid" as const }, { v: "no", label: "No", tone: "bad" as const }];
+const mainsOf = (m: string | string[] | undefined) => (Array.isArray(m) ? m : m ? [m] : []);
 const checksOf = (i: QItem) => i.snapshot.checks ?? i.snapshot.tags ?? [];
 const kindOf = (t: QTag) => t.kind ?? "pick";
 const fixLabel = (kind: Kind, c: string) =>
   kind === "claim" ? (c === "partly" ? "Right idea, wrong detail or time" : "Wrong") : kind === "reason" || kind === "sentence" ? "Not true" : TEXT_FIX.find((x) => x.v === c)?.label ?? c;
 
-function Pills({ value, options, onPick }: { value: string | undefined; options: { v: string; label: string; tone?: "good" | "mid" | "bad" }[]; onPick: (v: string) => void }) {
+function Pills({ value, options, onPick }: { value: string | string[] | undefined; options: { v: string; label: string; tone?: "good" | "mid" | "bad" }[]; onPick: (v: string) => void }) {
   return (
     <div className="mt-1.5 flex flex-wrap gap-1.5">
       {options.map((o) => (
         <button key={o.v} type="button" onClick={() => onPick(o.v)}
-          className={`min-h-9 rounded-full border px-3 text-[13px] ${value === o.v ? (o.tone === "bad" ? "border-red-600 bg-red-50 font-semibold" : o.tone === "mid" ? "border-amber-500 bg-amber-50 font-semibold" : "border-emerald-600 bg-emerald-50 font-semibold") : "border-border"}`}>{o.label}</button>
+          className={`min-h-9 rounded-full border px-3 text-[13px] ${(Array.isArray(value) ? value.includes(o.v) : value === o.v) ? (o.tone === "bad" ? "border-red-600 bg-red-50 font-semibold" : o.tone === "mid" ? "border-amber-500 bg-amber-50 font-semibold" : "border-emerald-600 bg-emerald-50 font-semibold") : "border-border"}`}>{o.label}</button>
       ))}
     </div>
   );
@@ -396,7 +397,7 @@ export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId:
   const tg = G.tags ?? {};
   const checks = item ? checksOf(item) : [];
   const blindQ = item?.snapshot.blind;
-  const blindDone = !blindQ || Boolean(G.blind?.main && G.blind?.grab && G.blind?.peak);
+  const blindDone = !blindQ || Boolean(mainsOf(G.blind?.main).length && G.blind?.grab && G.blind?.peak);
   const save = async (patch: Partial<QGrades>, done = item?.grade?.done ?? false, noteText = note) => {
     if (!item) return;
     const grade = { grades: { ...G, ...patch }, issues: item.grade?.issues ?? [], note: noteText || null, done };
@@ -407,7 +408,8 @@ export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId:
   };
   const mark = (key: string, g: QGrade) => { save({ tags: { ...tg, [key]: g } }); setOpenFix(null); };
   const allRight = (list: QTag[]) => save({ tags: { ...tg, ...Object.fromEntries(list.map((t) => [t.key, { ok: true }])) } });
-  const setBlind = (k: "main" | "grab" | "peak", v: string) => save({ blind: { ...G.blind, [k]: v } });
+  const setBlind = (k: "grab" | "peak", v: string) => save({ blind: { ...G.blind, [k]: v } });
+  const toggleMain = (v: string) => { const cur = mainsOf(G.blind?.main); save({ blind: { ...G.blind, main: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] } }); };
   const doneCount = items.filter((i) => i.grade?.done).length;
   const go = (n: number) => { setIdx(Math.max(0, Math.min(items.length, n))); setOpenFix(null); window.scrollTo(0, 0); };
   const left = checks.filter((t) => !tg[t.key]).length + (blindQ ? (blindDone ? 0 : 1) + (G.caught ? 0 : 1) + (G.reshoot ? 0 : 1) : 0);
@@ -492,8 +494,8 @@ export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId:
             <section className="mt-5 rounded-2xl border-2 border-pink-strong/40 p-4">
               <h3 className="text-[15px] font-bold">Your answer first</h3>
               <p className="text-[12.5px] text-muted-foreground">Before you see what the app says. Go with your gut.</p>
-              <p className="mt-3 text-[13.5px] font-semibold">What's the main thing that made this Reel work?</p>
-              <Pills value={G.blind?.main} options={Object.entries(blindQ.main).sort((a, b) => Number(a[0] === "other") - Number(b[0] === "other")).map(([v, label]) => ({ v, label }))} onPick={(v) => setBlind("main", v)} />
+              <p className="mt-3 text-[13.5px] font-semibold">What made this Reel work? <span className="font-normal text-muted-foreground">(pick all that apply)</span></p>
+              <Pills value={mainsOf(G.blind?.main)} options={Object.entries(blindQ.main).sort((a, b) => Number(a[0] === "other") - Number(b[0] === "other")).map(([v, label]) => ({ v, label }))} onPick={toggleMain} />
               <p className="mt-3 text-[13.5px] font-semibold">When does it grab you?</p>
               <Pills value={G.blind?.grab} options={GRAB} onPick={(v) => setBlind("grab", v)} />
               <p className="mt-3 text-[13.5px] font-semibold">Where is the standout moment?</p>
@@ -545,7 +547,7 @@ export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId:
 
               {blindQ && (
                 <section className="mt-5 rounded-2xl bg-pink-soft p-4">
-                  <p className="text-[13.5px] font-semibold">Did the app mention the main thing you picked ({blindQ.main[G.blind?.main ?? ""] ?? "—"})?</p>
+                  <p className="text-[13.5px] font-semibold">Did the app mention {mainsOf(G.blind?.main).length > 1 ? "the things" : "the thing"} you picked ({mainsOf(G.blind?.main).map((m) => blindQ.main[m] ?? m).join(", ") || "—"})?</p>
                   <Pills value={G.caught} options={CAUGHT} onPick={(v) => save({ caught: v })} />
                   <p className="mt-3 text-[13.5px] font-semibold">Could a creator reshoot this Reel from what the app says?</p>
                   <Pills value={G.reshoot ? String(G.reshoot) : undefined}
@@ -595,7 +597,7 @@ function QuickScore({ items }: { items: QItem[] }) {
     const G = i.grade!.grades;
     if (G.caught) { caughtN++; if (G.caught === "yes") caughtYes++; if (G.caught === "partly") caughtPart++; }
     if (G.reshoot) { reshootN++; reshootSum += G.reshoot; }
-    if (G.blind?.main && i.snapshot.blind) { const l = i.snapshot.blind.main[G.blind.main] ?? G.blind.main; mains[l] = (mains[l] ?? 0) + 1; }
+    if (i.snapshot.blind) for (const m of mainsOf(G.blind?.main)) { const l = i.snapshot.blind.main[m] ?? m; mains[l] = (mains[l] ?? 0) + 1; }
     for (const t of checksOf(i)) {
       const gr = G.tags?.[t.key]; if (!gr) continue;
       const kind = kindOf(t); const baseKey = t.key.replace(/_\d+$/, "");
@@ -648,7 +650,7 @@ function QuickScore({ items }: { items: QItem[] }) {
       {(caughtN > 0 || claims.n > 0 || reasons.n > 0) && (
         <div className="mt-3 rounded-2xl border-2 border-pink-strong/40 p-4">
           <p className="text-[14px] font-bold">Does the app understand the Reel?</p>
-          {caughtN > 0 && <Stat label="Caught the main thing you picked" value={`${pct(caughtYes, caughtN)}%`} sub={`${caughtPart} partly`} />}
+          {caughtN > 0 && <Stat label="Caught what you said made it work" value={`${pct(caughtYes, caughtN)}%`} sub={`${caughtPart} partly`} />}
           {claims.n > 0 && <Stat label="Specific claims exactly right" value={`${pct(claims.exact, claims.n)}%`} sub={`${pct(claims.partly, claims.n)}% half right`} />}
           {peakN > 0 && <Stat label="Standout moment in the same place as you" value={`${peakAgree} of ${peakN}`} />}
           {reasons.n > 0 && <Stat label="Reasons that are really why it worked" value={`${pct(reasons.why, reasons.n)}%`} sub={`${pct(reasons.notWhy, reasons.n)}% true but not why`} />}
