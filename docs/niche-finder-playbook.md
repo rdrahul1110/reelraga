@@ -32,6 +32,8 @@ Update it after every test run.
 7. **Read Apify costs a few seconds after a run ends.** Read immediately, it under-counts (we logged $0.15 for a $0.26 run). *(aditiquea v1.1)*
 8. **Small creators' big hits are often old.** @maanask.singh (4.5k followers) had a 26M-view Reel 457 days old. Keep them as "proven recipes", clearly labelled, not mixed with fresh ones. *(abhinav run 2)*
 9. **Gemini can be busy for minutes.** A busy answer must make the step wait and retry, not fail the search. Free key first, paid key on retry. *(abhinav run 3)*
+11. **Instagram's "Suggested for you" list is the best source of same-size look-alikes** (20 of 20 near Aditi's size vs 4 of 5 from keyword search). The Apify profile reader never returns it (always empty); a separate actor is needed (`memo23~instagram-similar-profiles-scraper`, ~$0.06 for 20 on the free plan). *(aditiquea v2.0)*
+12. **Choose which look-alikes to read by topic, not only size.** Size-only choice gave Reel slots to a meme page and a student council. *(aditiquea v2.0)*
 10. **pg_net (the database's web-request service) can freeze** on one stuck request. `select net.worker_restart();` fixes it. *(22 Dec)*
 
 ## Test log
@@ -44,6 +46,7 @@ Update it after every test run.
 | v1.2 | abhinav_mandikal | 2.0k | life lessons | 38 → 14 → 0 → 0 → 0 | $0.17 | Phrases drifted to a minor topic; all look-alikes huge (rules 2–4) |
 | v1.3 | abhinav_mandikal | 2.0k | life lessons | 35 → 24 → 0 → 0 → 0 | $0.19 | Right kind of creator found, but only 2 near his size; slots not filled; small creators' hits were old (rule 8) |
 | v1.4 | abhinav_mandikal | 2.0k | life lessons (86%) | 39 → 47 → 1 + 1 proven → 1 → **1** | $0.26 | All 6 slots filled; still thin because 5 of 6 look-alikes were big pages with few recent hits |
+| v2.0 | aditiquea | 4.2k | college & lifestyle vlogs (67%) | similar 20 + keyword 39 + reels search 20 → 77 judged → 5 viral + 8 proven → 6 → **6** (2 fresh, 4 proven) | $0.50 | Instagram's "Suggested for you" gave 20 creators, **all 20 near her size** (keyword search: 4 of 5; reels search: 2 of 2 creators). Look-alikes were picked by size only, so meme/college-council pages got Reel slots. Reels search added little ($0.05, one off-format meme) |
 
 ## Open problems / next ideas
 
