@@ -23,6 +23,7 @@ import { MainAction, NicheHero } from "@/components/waitlist/NicheHero";
 import { logEvent, nicheById, useLandingNiche } from "@/lib/landing";
 import { getCount } from "@/lib/waitlist";
 import { NicheFinderTest, useNicheTestFlag } from "@/components/waitlist/NicheFinderTest";
+import { EvalReview, useEvalReviewFlag } from "@/components/waitlist/EvalReview";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -483,6 +484,8 @@ function StickyJoin() {
 
 function Waitlist() {
   const nicheTest = useNicheTestFlag();
+  const evalKey = useEvalReviewFlag();
+  if (evalKey !== null) return <EvalReview reviewKey={evalKey} />;
   return (
     <div className="min-h-screen bg-background pb-[76px] text-foreground md:pb-0">
       <Nav />
