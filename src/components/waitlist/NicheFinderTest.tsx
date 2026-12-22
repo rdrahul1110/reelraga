@@ -21,7 +21,7 @@ type Fingerprint = {
 };
 type Funnel = { found_by_search: number; lookalike_creators: number; candidate_reels: number; passed_viral: number; passed_fit: number; shown: number; creators_shown: number; size_band: [number, number] };
 type Job = {
-  id: string; handle: string; version?: string; status: "profile" | "discover" | "search" | "profiles" | "choose" | "done" | "failed"; error: string | null; seconds: number;
+  id: string; handle: string; version?: string; status: "profile" | "discover" | "search" | "profiles" | "reels" | "choose" | "done" | "failed"; error: string | null; seconds: number;
   profile: { handle: string; name: string; bio: string; followers: number; pic: string; reels: number; posts?: number; own_median_views?: number; usual_views?: number; related: string[] } | null;
   fingerprint?: Fingerprint | null; funnel?: Funnel | null; lookalikes?: string[] | null;
   niche: { niche: string; sub_niche: string; our_niche: string; language: string; format: string; confidence: number; why: string; alternatives: string[]; searched_hashtags: string[] } | null;
@@ -45,7 +45,7 @@ const STEPS = [
   { key: "search", label: "Searching for creators who make the same kind of Reels" },
   { key: "profiles", label: "Checking which of their Reels went viral for their size" },
 ];
-const STEP_INDEX: Record<string, number> = { profile: 0, discover: 1, search: 1, choose: 1, profiles: 2, done: 3, failed: 3 };
+const STEP_INDEX: Record<string, number> = { profile: 0, discover: 1, search: 1, choose: 1, profiles: 2, reels: 2, done: 3, failed: 3 };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const human = (s: string) => s.replace(/_/g, " ");
 
@@ -78,7 +78,7 @@ export function NicheFinderTest({ initialJob }: { initialJob?: string }) {
     const j = await call({ mode: "poll", job_id: id });
     if (j.error && !j.id) { setErr(j.error); return; }
     setJob(j);
-    if (["profile", "discover", "search", "profiles"].includes(j.status)) timer.current = window.setTimeout(() => poll(id), 3000);
+    if (["profile", "discover", "search", "profiles", "reels"].includes(j.status)) timer.current = window.setTimeout(() => poll(id), 3000);
   };
 
   useEffect(() => {
@@ -105,7 +105,7 @@ export function NicheFinderTest({ initialJob }: { initialJob?: string }) {
     setJob(j);
     timer.current = window.setTimeout(() => poll(j.id), 3000);
   };
-  const running = job && ["profile", "discover", "search", "profiles"].includes(job.status);
+  const running = job && ["profile", "discover", "search", "profiles", "reels"].includes(job.status);
   const doneIdx = !job ? -1 : (STEP_INDEX[job.status] ?? 0);
   void tick;
 
