@@ -493,7 +493,7 @@ export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId:
               <h3 className="text-[15px] font-bold">Your answer first</h3>
               <p className="text-[12.5px] text-muted-foreground">Before you see what the app says. Go with your gut.</p>
               <p className="mt-3 text-[13.5px] font-semibold">What's the main thing that made this Reel work?</p>
-              <Pills value={G.blind?.main} options={Object.entries(blindQ.main).map(([v, label]) => ({ v, label }))} onPick={(v) => setBlind("main", v)} />
+              <Pills value={G.blind?.main} options={Object.entries(blindQ.main).sort((a, b) => Number(a[0] === "other") - Number(b[0] === "other")).map(([v, label]) => ({ v, label }))} onPick={(v) => setBlind("main", v)} />
               <p className="mt-3 text-[13.5px] font-semibold">When does it grab you?</p>
               <Pills value={G.blind?.grab} options={GRAB} onPick={(v) => setBlind("grab", v)} />
               <p className="mt-3 text-[13.5px] font-semibold">Where is the standout moment?</p>
