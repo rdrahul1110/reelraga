@@ -13,7 +13,7 @@ import { fmtCount } from "@/lib/format";
 type Pick = {
   handle: string; permalink: string | null; cover: string | null; caption: string; views: number | null;
   followers: number | null; reach_x: number | null; own_x: number | null; posted_at: string | null; source: string;
-  label?: "breakout" | "above_usual"; fit?: number; fit_why?: string; final?: number;
+  label?: "breakout" | "above_usual" | "proven"; fit?: number; fit_why?: string; final?: number;
 };
 type Fingerprint = {
   shares: { topic: string; share: number }[]; main_topic: string; clear: boolean; confidence: number; caption_cover_agree: number;
@@ -237,7 +237,7 @@ function PickList({ title, picks, empty }: { title: string; picks: Pick[]; empty
                 <div className="relative aspect-[9/16] bg-ig-gradient">
                   {p.cover && <img src={p.cover} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />}
                   <span className="absolute left-1.5 top-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-white">
-                    {p.label === "breakout" ? "Breakout" : p.label === "above_usual" ? "Above usual" : times(p.reach_x) ? `${times(p.reach_x)} followers` : p.views ? `${fmtCount(p.views)} views` : "breakout"}
+                    {p.label === "breakout" ? "Breakout" : p.label === "above_usual" ? "Above usual" : p.label === "proven" ? "Proven recipe (older)" : times(p.reach_x) ? `${times(p.reach_x)} followers` : p.views ? `${fmtCount(p.views)} views` : "breakout"}
                   </span>
                   {p.fit != null && <span className="absolute right-1.5 top-1.5 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold text-black">Fit {p.fit}/10</span>}
                 </div>
