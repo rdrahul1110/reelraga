@@ -709,6 +709,8 @@ export interface MineProfile {
   language: "hindi" | "hinglish" | "english";
   vibe: "funny" | "calm" | "bold" | "relatable" | "expert";
   time: "15_min" | "1_hour" | "half_day";
+  /** How they speak in Hindi/Hinglish ("main kar raha hoon" vs "kar rahi hoon"). Optional: older saved profiles don't have it. */
+  voice?: "he" | "she";
 }
 export interface MineResult {
   fit?: { score: number; why: string };
@@ -762,6 +764,8 @@ export interface ScriptResult {
   wps?: number;
   total?: number;
   left?: number;
+  /** All the opening lines the writer came up with (the 3 best are in script.hooks). */
+  hook_options?: { angle: string; angle_label: string; line: string; on_screen: string; picked: boolean; why: string }[];
   error?: string;
   message?: string;
 }

@@ -14,6 +14,7 @@ const GEAR = ["phone_only", "tripod", "ring_light", "mic"];
 const LANGS: MineProfile["language"][] = ["hinglish", "hindi", "english"];
 const VIBES: MineProfile["vibe"][] = ["relatable", "funny", "calm", "bold", "expert"];
 const TIMES: MineProfile["time"][] = ["15_min", "1_hour", "half_day"];
+const VOICES: NonNullable<MineProfile["voice"]>[] = ["he", "she"];
 
 /** "Make it mine": profile (once) → 3 answers for this video → their own beat sheet + script. Only for deep-watched Reels. */
 export function MakeItMine({ open, onClose, videoId, dw }: { open: boolean; onClose: () => void; videoId: string; dw: DeepWatch }) {
@@ -125,6 +126,7 @@ export function ProfileForm({ initial, onSave }: { initial: MineProfile | null; 
       <Row title="On camera">{ON_CAMERA.map((v) => chip(p.on_camera === v, mineLabel(v), () => setP({ ...p, on_camera: v })))}</Row>
       <Row title="Where you can shoot">{PLACES.map((v) => chip(p.places.includes(v), mineLabel(v), () => toggle("places", v)))}</Row>
       <Row title="Your gear">{GEAR.map((v) => chip(p.gear.includes(v), mineLabel(v), () => toggle("gear", v)))}</Row>
+      <Row title="You speak as">{VOICES.map((v) => chip(p.voice === v, mineLabel(v), () => setP({ ...p, voice: v })))}</Row>
       <Row title="Language">{LANGS.map((v) => chip(p.language === v, mineLabel(v), () => setP({ ...p, language: v })))}</Row>
       <Row title="Your vibe">{VIBES.map((v) => chip(p.vibe === v, mineLabel(v), () => setP({ ...p, vibe: v })))}</Row>
       <Row title="Time per video">{TIMES.map((v) => chip(p.time === v, mineLabel(v), () => setP({ ...p, time: v })))}</Row>

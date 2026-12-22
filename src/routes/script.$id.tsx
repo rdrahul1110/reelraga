@@ -107,6 +107,16 @@ function ScriptPage() {
               <ol className="mt-1 space-y-1">
                 {result.script.hooks.map((h, i) => <li key={i} className="text-[14px] font-semibold">“{h}”</li>)}
               </ol>
+              {(result.hook_options?.filter((o) => !o.picked).length ?? 0) > 0 && (
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-[12.5px] font-semibold text-pink-strong">More hook ideas</summary>
+                  <ul className="mt-1 space-y-1">
+                    {result.hook_options!.filter((o) => !o.picked).map((o, i) => (
+                      <li key={i} className="text-[13px]">“{o.line}” <span className="text-[11px] text-muted-foreground">· {o.angle_label}</span></li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               {result.scores && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {Object.entries(result.scores).map(([k, v]) => (

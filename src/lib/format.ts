@@ -269,6 +269,7 @@ const MINE_LABELS: Record<string, string> = {
   phone_only: "Phone only", tripod: "Tripod", ring_light: "Ring light", mic: "Mic",
   hindi: "Mostly Hindi", hinglish: "Hinglish", english: "Mostly English",
   funny: "Funny", calm: "Calm", bold: "Bold", relatable: "Relatable", expert: "Expert",
+  he: "He (raha hoon)", she: "She (rahi hoon)",
   "15_min": "15 min", "1_hour": "1 hour", half_day: "Half a day",
 };
 /** Plain label for a "Make it mine" profile chip. */
