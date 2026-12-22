@@ -330,11 +330,22 @@ function Scorecard({ items }: { items: Item[] }) {
 }
 
 
-/* ---------------- Quick tags review: 6 tags per Reel, tap ✅, or ❌ + the right value ---------------- */
-type QTag = { key: string; label: string; value: string | null; options: Record<string, string> | null };
-type QItem = { video_id: string; sort: number; meta: { handle: string; permalink: string | null; caption?: string; track: string };
-  snapshot: { tags: QTag[] }; grade: { grades: { tags?: Record<string, { ok: boolean; correct?: string }> }; issues: string[]; note: string | null; done: boolean } | null };
+/* ---------------- Quick checks review: grade each Reel the way a creator sees it ----------------
+ * Works for both sets: qt-gold-v1 (snapshot.tags, 6 tags) and qt-view-v1 (snapshot.checks, grouped by section).
+ * kind "pick": ✅, or ❌ then pick the right value. kind "text": ✅, or ❌ then partly / wrong / missed.
+ * kind "sentence": a reason shown on the Reel page: true / true but generic / not true.
+ * "needs" says what a person must see to judge it (cover only, the moving video, or the sound): the scorecard
+ * groups by it, which tells us whether the tagger needs more frames or the audio rather than a better prompt. */
+type QTag = { key: string; label: string; value: string | null; options: Record<string, string> | null;
+  kind?: "pick" | "text" | "sentence"; section?: string; needs?: "cover" | "frames" | "sound"; value_label?: string | null };
+type QGrade = { ok: boolean; correct?: string };
+type QItem = { video_id: string; sort: number; meta: { handle: string; permalink: string | null; caption?: string; track: string; grp?: string };
+  snapshot: { tags?: QTag[]; checks?: QTag[] }; grade: { grades: { tags?: Record<string, QGrade> }; issues: string[]; note: string | null; done: boolean } | null };
 const TRACK_LABEL: Record<string, string> = { music: "Music", lifestyle: "Fashion / GRWM", fitness: "Fitness" };
+const NEEDS_LABEL: Record<string, string> = { cover: "Needs only the cover", frames: "Needs the moving video", sound: "Needs the sound" };
+const TEXT_FIX: { v: string; label: string }[] = [{ v: "partly", label: "Partly right" }, { v: "wrong", label: "Wrong" }, { v: "missing", label: "Missed something that's there" }];
+const checksOf = (i: QItem) => i.snapshot.checks ?? i.snapshot.tags ?? [];
+const kindOf = (t: QTag) => t.kind ?? "pick";
 
 export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId: string }) {
   const [items, setItems] = useState<QItem[] | null>(null);
@@ -342,6 +353,7 @@ export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId:
   const [idx, setIdx] = useState(0);
   const [openFix, setOpenFix] = useState<string | null>(null);
   const [saved, setSaved] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [note, setNote] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -354,29 +366,40 @@ export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId:
     })();
   }, [reviewKey, setId]);
 
+  const item = items?.[idx];
+  useEffect(() => { setNote(item?.grade?.note ?? ""); }, [item?.video_id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (err) return <div className="mx-auto max-w-[430px] p-6 text-[15px] text-destructive">{err}</div>;
   if (!items) return <div className="mx-auto flex max-w-[430px] items-center gap-2 p-6 text-[15px]"><Loader2 className="size-4 animate-spin" /> Loading…</div>;
 
-  const item = items[idx];
   const tg = item?.grade?.grades.tags ?? {};
-  const save = async (tags: Record<string, { ok: boolean; correct?: string }>, done = false) => {
+  const checks = item ? checksOf(item) : [];
+  const save = async (tags: Record<string, QGrade>, done = item?.grade?.done ?? false, noteText = note) => {
     if (!item) return;
-    const grade = { grades: { tags }, issues: item.grade?.issues ?? [], note: item.grade?.note ?? null, done };
+    const grade = { grades: { tags }, issues: item.grade?.issues ?? [], note: noteText || null, done };
     setItems(items.map((x, i) => (i === idx ? { ...x, grade } : x)));
     setSaved("saving");
-    const { error } = await supabase.rpc("eval_review_save", { p_key: reviewKey, p_set: setId, p_video: item.video_id, p_grades: grade.grades, p_issues: grade.issues, p_note: grade.note ?? "", p_done: done });
+    const { error } = await supabase.rpc("eval_review_save", { p_key: reviewKey, p_set: setId, p_video: item.video_id, p_grades: grade.grades, p_issues: grade.issues, p_note: noteText ?? "", p_done: done });
     setSaved(error ? "error" : "saved");
   };
+  const mark = (key: string, g: QGrade) => { save({ ...tg, [key]: g }); setOpenFix(null); };
+  const allRight = (list: QTag[]) => save({ ...tg, ...Object.fromEntries(list.map((t) => [t.key, { ok: true }])) });
   const doneCount = items.filter((i) => i.grade?.done).length;
   const go = (n: number) => { setIdx(Math.max(0, Math.min(items.length, n))); setOpenFix(null); window.scrollTo(0, 0); };
-  const left = item ? item.snapshot.tags.filter((t) => !tg[t.key]).length : 0;
-  const nice = (t: QTag, v: string | null) => (v == null || v === "" ? "not tagged" : t.options?.[v] ?? human(v));
+  const left = checks.filter((t) => !tg[t.key]).length;
+  const nice = (t: QTag, v: string | null) => (v == null || v === "" ? (kindOf(t) === "pick" ? "Not tagged" : "(nothing)") : v === t.value && t.value_label ? t.value_label : t.options?.[v] ?? (kindOf(t) === "pick" ? human(v) : v));
+  const sections: { title: string; list: QTag[] }[] = [];
+  for (const t of checks) { const title = t.section ?? "Tags"; const s = sections.find((x) => x.title === title); if (s) s.list.push(t); else sections.push({ title, list: [t] }); }
+  const isView = setId.startsWith("qt-view");
+
+  const btn = (active: boolean, tone: "good" | "mid" | "bad") =>
+    `size-11 rounded-full border text-[17px] ${active ? (tone === "good" ? "border-emerald-600 bg-emerald-50" : tone === "mid" ? "border-amber-500 bg-amber-50" : "border-red-600 bg-red-50") : "border-border"}`;
 
   return (
     <div className="mx-auto min-h-screen max-w-[430px] bg-background px-4 pb-28 pt-4 text-foreground">
       <header className="sticky top-0 z-10 -mx-4 border-b border-border bg-background/95 px-4 pb-3 pt-2 backdrop-blur">
         <div className="flex items-center justify-between">
-          <h1 className="text-[17px] font-bold">Quick tags review</h1>
+          <h1 className="text-[17px] font-bold">{isView ? "What users see: review" : "Quick tags review"}</h1>
           <span className="text-[12.5px] text-muted-foreground">{doneCount}/{items.length} · {saved === "saving" ? "Saving…" : saved === "saved" ? "Saved ✓" : saved === "error" ? "Not saved, tap again" : ""}</span>
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-pink-strong" style={{ width: `${(doneCount / items.length) * 100}%` }} /></div>
@@ -389,7 +412,7 @@ export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId:
       {idx >= items.length ? <QuickScore items={items} /> : item && (
         <>
           <div className="mt-4 rounded-2xl bg-pink-soft p-4">
-            <p className="text-[12.5px] font-semibold uppercase tracking-wide text-pink-strong">{TRACK_LABEL[item.meta.track] ?? item.meta.track}</p>
+            <p className="text-[12.5px] font-semibold uppercase tracking-wide text-pink-strong">{TRACK_LABEL[item.meta.track] ?? item.meta.track}{item.meta.grp === "hidden" ? " · hidden from the app" : ""}</p>
             <p className="mt-1 text-[17px] font-bold">@{item.meta.handle}</p>
             {item.meta.caption && <p className="mt-1 line-clamp-2 text-[13px] text-muted-foreground">{item.meta.caption}</p>}
             {item.meta.permalink && (
@@ -397,55 +420,75 @@ export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId:
                 Open the Reel <ExternalLink className="size-4" />
               </a>
             )}
-            <p className="mt-2 text-[12.5px] text-muted-foreground">The first 5–10 seconds are usually enough.</p>
+            <p className="mt-2 text-[12.5px] text-muted-foreground">{checks.length === 1 ? "Just one check for this one." : "Watch it once with sound, then tap through."}</p>
           </div>
 
-          <div className="mt-4 flex items-center justify-between">
-            <h3 className="text-[15px] font-bold">Are these tags right?</h3>
-            <button type="button" onClick={() => save(Object.fromEntries(item.snapshot.tags.map((t) => [t.key, { ok: true }])))}
-              className="rounded-full border border-emerald-600 px-3 py-1.5 text-[12.5px] font-medium text-emerald-800">All right</button>
-          </div>
+          {checks.length > 1 && (
+            <button type="button" onClick={() => allRight(checks)} className="mt-3 w-full rounded-xl border border-emerald-600 py-2.5 text-[14px] font-semibold text-emerald-800">Everything below is right</button>
+          )}
 
-          <div className="mt-2 space-y-2">
-            {item.snapshot.tags.map((t) => {
-              const gr = tg[t.key];
-              return (
-                <div key={t.key} className="rounded-xl border border-border p-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[12px] text-muted-foreground">{t.label}</p>
-                      <p className={`text-[15px] font-semibold ${gr && !gr.ok ? "line-through opacity-60" : ""}`}>{nice(t, t.value)}</p>
-                      {gr && !gr.ok && gr.correct && <p className="text-[14px] font-semibold text-emerald-800">→ {gr.correct === "unsure" ? "Not sure" : nice(t, gr.correct)}</p>}
+          {sections.map((sec) => (
+            <section key={sec.title} className="mt-5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[15px] font-bold">{sec.title}</h3>
+                {sec.list.length > 1 && <button type="button" onClick={() => allRight(sec.list)} className="shrink-0 rounded-full border border-emerald-600 px-3 py-1.5 text-[12.5px] font-medium text-emerald-800">All right</button>}
+              </div>
+              <div className="mt-2 space-y-2">
+                {sec.list.map((t) => {
+                  const gr = tg[t.key]; const kind = kindOf(t);
+                  const generic = gr?.ok && gr.correct === "generic";
+                  return (
+                    <div key={t.key} className="rounded-xl border border-border p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-[12px] text-muted-foreground">{t.label}</p>
+                          <p className={`text-[15px] ${kind === "sentence" ? "font-medium" : "font-semibold"} ${gr && !gr.ok ? "line-through opacity-60" : ""}`}>{nice(t, t.value)}</p>
+                          {gr && !gr.ok && gr.correct && (
+                            <p className="text-[14px] font-semibold text-emerald-800">→ {gr.correct === "unsure" ? "Not sure" : kind === "pick" ? nice(t, gr.correct) : TEXT_FIX.find((x) => x.v === gr.correct)?.label ?? "Not true"}</p>
+                          )}
+                          {generic && <p className="text-[13px] font-medium text-amber-700">True, but too generic</p>}
+                        </div>
+                        <div className="flex shrink-0 gap-1.5">
+                          <button type="button" onClick={() => mark(t.key, { ok: true })} className={btn(!!gr?.ok && !generic, "good")} aria-label="Right">✅</button>
+                          {kind === "sentence" && <button type="button" onClick={() => mark(t.key, { ok: true, correct: "generic" })} className={btn(!!generic, "mid")} aria-label="True but generic">😐</button>}
+                          <button type="button" onClick={() => (kind === "sentence" ? mark(t.key, { ok: false, correct: "wrong" }) : setOpenFix(openFix === t.key ? null : t.key))}
+                            className={btn(!!gr && !gr.ok, "bad")} aria-label="Wrong">❌</button>
+                        </div>
+                      </div>
+                      {openFix === t.key && kind !== "sentence" && (
+                        <div className="mt-2 flex flex-wrap gap-1.5 border-t border-border pt-2">
+                          <p className="w-full text-[12px] text-muted-foreground">What's right?</p>
+                          {(kind === "pick" ? Object.entries(t.options ?? {}).filter(([v]) => v !== t.value).map(([v, label]) => ({ v, label })) : TEXT_FIX).map(({ v, label }) => (
+                            <button key={v} type="button" onClick={() => mark(t.key, { ok: false, correct: v })}
+                              className={`min-h-9 rounded-full border px-3 text-[13px] ${gr?.correct === v ? "border-emerald-600 bg-emerald-50" : "border-border"}`}>{label}</button>
+                          ))}
+                          {kind === "pick" && (
+                            <button type="button" onClick={() => mark(t.key, { ok: false, correct: "unsure" })}
+                              className="min-h-9 rounded-full border border-dashed border-border px-3 text-[13px] text-muted-foreground">Wrong, not sure what</button>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <div className="flex shrink-0 gap-1.5">
-                      <button type="button" onClick={() => { save({ ...tg, [t.key]: { ok: true } }); setOpenFix(null); }}
-                        className={`size-11 rounded-full border text-[17px] ${gr?.ok ? "border-emerald-600 bg-emerald-50" : "border-border"}`} aria-label="Right">✅</button>
-                      <button type="button" onClick={() => setOpenFix(openFix === t.key ? null : t.key)}
-                        className={`size-11 rounded-full border text-[17px] ${gr && !gr.ok ? "border-red-600 bg-red-50" : "border-border"}`} aria-label="Wrong">❌</button>
-                    </div>
-                  </div>
-                  {openFix === t.key && (
-                    <div className="mt-2 flex flex-wrap gap-1.5 border-t border-border pt-2">
-                      <p className="w-full text-[12px] text-muted-foreground">What's right?</p>
-                      {Object.entries(t.options ?? {}).filter(([v]) => v !== t.value).map(([v, label]) => (
-                        <button key={v} type="button" onClick={() => { save({ ...tg, [t.key]: { ok: false, correct: v } }); setOpenFix(null); }}
-                          className={`min-h-9 rounded-full border px-3 text-[13px] ${gr?.correct === v ? "border-emerald-600 bg-emerald-50" : "border-border"}`}>{label}</button>
-                      ))}
-                      <button type="button" onClick={() => { save({ ...tg, [t.key]: { ok: false, correct: "unsure" } }); setOpenFix(null); }}
-                        className="min-h-9 rounded-full border border-dashed border-border px-3 text-[13px] text-muted-foreground">Wrong, not sure what</button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+
+          {checks.length > 1 && (
+            <div className="mt-5">
+              <p className="text-[12.5px] text-muted-foreground">Anything important it missed? (optional)</p>
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== (item.grade?.note ?? "") && save(tg, item.grade?.done ?? false, note)}
+                rows={2} className="mt-1 w-full rounded-xl border border-border bg-background p-3 text-[14px]" placeholder="e.g. it's a mashup, the hook is the guitar riff…" />
+            </div>
+          )}
 
           <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
             <div className="mx-auto flex max-w-[430px] items-center gap-2">
               <button type="button" onClick={() => go(idx - 1)} disabled={idx === 0} className="flex size-11 items-center justify-center rounded-xl border border-border disabled:opacity-40" aria-label="Previous"><ChevronLeft className="size-5" /></button>
               <button type="button" disabled={left > 0} onClick={() => { save(tg, true); go(idx + 1); }}
                 className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-pink-strong text-[15px] font-semibold text-white disabled:opacity-50">
-                {left === 0 ? <><Check className="size-4" /> Done, next Reel</> : `${left} tag${left === 1 ? "" : "s"} left`}
+                {left === 0 ? <><Check className="size-4" /> Done, next Reel</> : `${left} check${left === 1 ? "" : "s"} left`}
               </button>
               <button type="button" onClick={() => go(idx + 1)} className="flex size-11 items-center justify-center rounded-xl border border-border" aria-label="Skip"><ChevronRight className="size-5" /></button>
             </div>
@@ -458,25 +501,54 @@ export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId:
 
 function QuickScore({ items }: { items: QItem[] }) {
   const done = items.filter((i) => i.grade?.done);
-  const per: Record<string, { label: string; track: string; n: number; ok: number; mix: Record<string, number> }> = {};
-  for (const i of done) for (const t of i.snapshot.tags) {
+  type Row = { label: string; track: string; n: number; ok: number; generic: number; sentence: boolean; mix: Record<string, number> };
+  const per: Record<string, Row> = {};
+  const needs: Record<string, { n: number; ok: number }> = {};
+  let sentN = 0, sentTrue = 0, sentSpecific = 0;
+  for (const i of done) for (const t of checksOf(i)) {
     const gr = i.grade!.grades.tags?.[t.key]; if (!gr) continue;
-    const id = `${i.meta.track}:${t.key}`;
-    const row = (per[id] ??= { label: t.label, track: i.meta.track, n: 0, ok: 0, mix: {} });
+    const kind = kindOf(t); const baseKey = t.key.replace(/_\d+$/, "");
+    const id = `${i.meta.track}:${baseKey}`;
+    const row = (per[id] ??= { label: kind === "sentence" && baseKey === "why" ? "Why-it-worked reasons" : t.label, track: i.meta.track, n: 0, ok: 0, generic: 0, sentence: kind === "sentence", mix: {} });
     row.n++; if (gr.ok) row.ok++;
-    else if (gr.correct && gr.correct !== "unsure") { const k = `${t.options?.[t.value ?? ""] ?? (t.value ?? "not tagged")} → ${t.options?.[gr.correct] ?? gr.correct}`; row.mix[k] = (row.mix[k] ?? 0) + 1; }
+    if (gr.correct === "generic") row.generic++;
+    if (!gr.ok && gr.correct && gr.correct !== "unsure") {
+      const k = kind === "pick" ? `${t.options?.[t.value ?? ""] ?? (t.value ?? "not tagged")} → ${t.options?.[gr.correct] ?? gr.correct}` : TEXT_FIX.find((x) => x.v === gr.correct)?.label ?? "Not true";
+      row.mix[k] = (row.mix[k] ?? 0) + 1;
+    }
+    if (kind === "sentence") { sentN++; if (gr.ok) sentTrue++; if (gr.ok && gr.correct !== "generic") sentSpecific++; }
+    else if (t.needs) { const b = (needs[t.needs] ??= { n: 0, ok: 0 }); b.n++; if (gr.ok) b.ok++; }
   }
   const rows = Object.values(per).sort((a, b) => a.ok / a.n - b.ok / b.n);
+  const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+  const cover = needs.cover ? pct(needs.cover.ok, needs.cover.n) : null;
+  const weakest = Object.entries(needs).filter(([k]) => k !== "cover").map(([k, v]) => [k, pct(v.ok, v.n)] as const).sort((a, b) => a[1] - b[1])[0];
+  const hint = cover != null && weakest && cover - weakest[1] >= 15
+    ? weakest[0] === "sound" ? "Sound checks are much worse than cover checks: the tagger needs to hear a few seconds of audio, not a better prompt."
+      : "Moving-video checks are much worse than cover checks: the tagger needs 3–4 frames from the Reel, not just the cover."
+    : cover != null && cover < 85 ? "Even cover-only checks are weak: the prompt or the allowed values need fixing first." : null;
   return (
     <div className="mt-4">
-      <h2 className="flex items-center gap-2 text-[17px] font-bold"><ShieldCheck className="size-5 text-pink-strong" /> Quick tags scorecard</h2>
-      <p className="mt-1 text-[13.5px] text-muted-foreground">{done.length} of {items.length} Reels graded. Worst tags first; target 90%.</p>
+      <h2 className="flex items-center gap-2 text-[17px] font-bold"><ShieldCheck className="size-5 text-pink-strong" /> Scorecard</h2>
+      <p className="mt-1 text-[13.5px] text-muted-foreground">{done.length} of {items.length} Reels graded. Target 90% right.</p>
+
+      {Object.keys(needs).length > 0 && (
+        <div className="mt-3 rounded-2xl bg-pink-soft p-4">
+          <p className="text-[14px] font-bold">Where the mistakes come from</p>
+          {Object.entries(needs).map(([k, v]) => (
+            <div key={k} className="mt-1.5 flex items-center justify-between text-[14px]"><span>{NEEDS_LABEL[k] ?? k}</span><span className="font-bold">{pct(v.ok, v.n)}% <span className="font-normal text-muted-foreground">({v.n})</span></span></div>
+          ))}
+          {sentN > 0 && <div className="mt-1.5 flex items-center justify-between text-[14px]"><span>Reasons that are true</span><span className="font-bold">{pct(sentTrue, sentN)}% <span className="font-normal text-muted-foreground">· {pct(sentSpecific, sentN)}% also specific</span></span></div>}
+          {hint && <p className="mt-2 text-[13px] font-medium text-pink-strong">{hint}</p>}
+        </div>
+      )}
+
       <div className="mt-3 space-y-2">
         {rows.map((r) => { const p = r.ok / r.n; return (
           <div key={`${r.track}${r.label}`} className="rounded-xl border border-border p-3">
             <div className="flex items-center justify-between text-[14px]"><span>{TRACK_LABEL[r.track] ?? r.track} · {r.label}</span><span className={`font-bold ${p >= 0.9 ? "text-emerald-700" : "text-red-700"}`}>{Math.round(p * 100)}%</span></div>
-            <p className="text-[12px] text-muted-foreground">{r.ok} of {r.n} right</p>
-            {Object.entries(r.mix).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => <p key={k} className="mt-0.5 text-[12.5px]">Mixed up: {k} ({v})</p>)}
+            <p className="text-[12px] text-muted-foreground">{r.ok} of {r.n} right{r.sentence && r.generic ? ` · ${r.generic} too generic` : ""}</p>
+            {Object.entries(r.mix).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => <p key={k} className="mt-0.5 text-[12.5px]">{r.sentence ? k : `Mixed up: ${k}`} ({v})</p>)}
           </div>); })}
       </div>
     </div>
