@@ -563,7 +563,7 @@ export interface StyleReel {
 export const styleFeedQuery = (niche: StyleNiche) =>
   queryOptions({
     queryKey: ["style-feed", niche],
-    queryFn: () => rpc<StyleFeed>("get_lifestyle_feed", { p_niche: niche, p_limit: 60 }),
+    queryFn: () => rpc<StyleFeed>("get_lifestyle_feed", { p_niche: niche, p_limit: 150 }),
     staleTime: 10 * 60 * 1000,
   });
 
