@@ -8,6 +8,9 @@ import { Fold } from "@/components/app/Fold";
 export function DeepWatch({ dw, music = false }: { dw: DW; music?: boolean }) {
   const dv = dw.devices ?? {};
   const quick = dw.source === "medium";
+  // music: hide any check that repeats on-screen text (song lyrics shown as captions)
+  const lyricBits = music ? (dw.timeline ?? []).map((r) => (r.screen_text ?? "").trim().toLowerCase()).filter((t) => t.length > 6) : [];
+  const quotesLyrics = (t: string | null | undefined) => Boolean(t) && lyricBits.some((b) => (t as string).toLowerCase().includes(b));
   const [all, setAll] = useState(false);
   const rows = dw.timeline ?? [];
   const shown = all ? rows : rows.slice(0, 8);
@@ -45,7 +48,7 @@ export function DeepWatch({ dw, music = false }: { dw: DW; music?: boolean }) {
         <div className="mt-4">
           <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Key checks</p>
           <ul className="mt-1.5 divide-y divide-border rounded-lg border border-border">
-            {dw.checklist.filter((c) => c.priority === 1).map((c) => (
+            {dw.checklist.filter((c) => c.priority === 1 && !quotesLyrics(c.answer) && !quotesLyrics(c.evidence)).map((c) => (
               <li key={c.key} className="p-2.5">
                 <p className="text-[12px] text-muted-foreground">{c.question}</p>
                 <p className="text-[14px] font-bold leading-snug">
