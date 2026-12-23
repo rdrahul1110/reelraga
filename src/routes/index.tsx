@@ -25,6 +25,7 @@ import { getCount } from "@/lib/waitlist";
 import { NicheFinderTest, useNicheTestFlag } from "@/components/waitlist/NicheFinderTest";
 import { EvalReview, QuickTagReview, useEvalReviewFlag } from "@/components/waitlist/EvalReview";
 import { QuickWatchReview, useQuickWatchFlag } from "@/components/waitlist/QuickWatchReview";
+import { ShotListPreview, useShotListFlag } from "@/components/waitlist/ShotListPreview";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -487,6 +488,8 @@ function Waitlist() {
   const nicheTest = useNicheTestFlag();
   const evalFlag = useEvalReviewFlag();
   const quickWatchKey = useQuickWatchFlag();
+  const shotList = useShotListFlag();
+  if (shotList) return <ShotListPreview id={shotList.id} reviewKey={shotList.key} />;
   if (quickWatchKey !== null) return <QuickWatchReview reviewKey={quickWatchKey} />;
   if (evalFlag) return evalFlag.set.startsWith("qt-") ? <QuickTagReview reviewKey={evalFlag.key} setId={evalFlag.set} /> : <EvalReview reviewKey={evalFlag.key} />;
   return (
