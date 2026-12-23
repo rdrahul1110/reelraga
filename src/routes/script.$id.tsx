@@ -7,11 +7,13 @@ import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons } from "@/components/app/States";
 import { igButton } from "@/components/app/ui-classes";
+import { ShotList } from "@/components/script/ShotList";
 import { ScriptPlayer } from "@/components/script/ScriptPlayer";
 import { ProfileForm } from "@/components/style/MakeItMine";
-import { styleReelQuery, tweakBeat, writeScript, type ScriptResult, type TweakStyle } from "@/lib/api";
+import { makeShotList, styleReelQuery, tweakBeat, writeScript, type ScriptResult, type TweakStyle } from "@/lib/api";
 import { mineLabel, reelClock, SCRIPT_SCORE_LABELS } from "@/lib/format";
 import { mineProfileStore, scriptResultsStore, useLocal } from "@/lib/local";
+import { scriptFingerprint, type ShotBoard } from "@/lib/shotList";
 
 export const Route = createFileRoute("/script/$id")({
   head: () => ({ meta: [{ title: "Your script · Riyaz" }] }),
@@ -28,6 +30,8 @@ function ScriptPage() {
   const [answers, setAnswers] = useState<Record<string, string>>(saved?.answers ?? {});
   const [busy, setBusy] = useState(false);
   const [redo, setRedo] = useState(false);
+  const [boardBusy, setBoardBusy] = useState(false);
+  const [boardError, setBoardError] = useState<string | null>(null);
   const d = q.data;
   const dw = d?.deep_watch;
   const result: ScriptResult | null = redo ? null : saved?.result ?? null;
@@ -44,14 +48,25 @@ function ScriptPage() {
       <>
         <AppHeader back title="Your script" />
         <main className="px-4 pt-6 text-center text-[14px] text-muted-foreground">
-          This Reel doesn't have a script recipe yet. <Link to="/style/$id" params={{ id }} className="font-semibold text-foreground underline">Back to the Reel</Link>
+          We haven't fully watched this Reel yet, so there's no script recipe. New ones are added every night. <Link to="/style/$id" params={{ id }} className="font-semibold text-foreground underline">Back to the Reel</Link>
         </main>
       </>
     );
 
   const qs = dw.script_questions;
   const filled = qs.filter((x) => (answers[x.key] ?? "").trim()).length;
-  const save = (r: ScriptResult) => scriptResultsStore.update((m) => ({ ...m, [id]: { answers, result: r, at: new Date().toISOString() } }));
+  const save = (r: ScriptResult) => scriptResultsStore.update((m) => ({ ...m, [id]: { ...m[id], answers, result: r, at: new Date().toISOString() } }));
+
+  const makeBoard = async (r: ScriptResult) => {
+    if (!profile || !r.script || boardBusy) return;
+    setBoardBusy(true);
+    setBoardError(null);
+    const b = await makeShotList({ video_id: id, profile, script: r.script, wps: r.wps ?? 2.5 });
+    setBoardBusy(false);
+    if (b.error || !b.shots?.length) return setBoardError(b.message ?? "Couldn't make the shot list. Try again.");
+    const key = scriptFingerprint(r.script);
+    scriptResultsStore.update((m) => (m[id] ? { ...m, [id]: { ...m[id], board: b as ShotBoard, boardFor: key } } : m));
+  };
 
   const write = async () => {
     if (!profile) return;
@@ -61,6 +76,7 @@ function ScriptPage() {
     if (r.error || !r.script) return void toast(r.message ?? "Couldn't write it. Try again.");
     save(r);
     setRedo(false);
+    void makeBoard(r);
   };
 
   const tweak = async (beat: number, style: TweakStyle) => {
@@ -125,7 +141,22 @@ function ScriptPage() {
                 </div>
               )}
             </div>
-            <ScriptPlayer script={result.script} wps={result.wps ?? 2.5} onTweak={tweak} />
+            <ScriptPlayer
+              script={result.script}
+              wps={result.wps ?? 2.5}
+              onTweak={tweak}
+              shotList={
+                <ShotList
+                  videoId={id}
+                  board={saved?.board ?? null}
+                  stale={Boolean(saved?.board) && saved?.boardFor !== scriptFingerprint(result.script)}
+                  busy={boardBusy}
+                  error={boardError}
+                  onMake={() => void makeBoard(result)}
+                  voice={profile.voice}
+                />
+              }
+            />
             <button type="button" onClick={() => setRedo(true)} className="w-full rounded-lg border border-border py-3 text-[14px] font-semibold">Change my answers</button>
             {typeof result.left === "number" && <p className="text-center text-[12px] text-muted-foreground">{result.left} more scripts today</p>}
           </>

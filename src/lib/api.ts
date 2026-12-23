@@ -1,3 +1,4 @@
+import type { ShotBoard, VoiceClip } from "@/lib/shotList";
 import { queryOptions } from "@tanstack/react-query";
 import { getSessionId, profilePayload, type Profile } from "./local";
 import { supabase } from "./supabase";
@@ -517,6 +518,8 @@ export interface StyleFeedReel {
   reach_x: number | null;
   own_x: number | null;
   label: StyleLabel;
+  /** Pinned by its creator: shown with a tag, not ranked as a breakout (it had longer to collect views). */
+  pinned?: boolean;
   format: string | null;
   hook: string | null;
 }
@@ -560,6 +563,7 @@ export interface StyleReel {
   own_x: number | null;
   usual_views: number | null;
   label: StyleLabel;
+  pinned?: boolean;
   first_3s_text: string | null;
   audio_name: string | null;
   tags: StyleTag[];
@@ -646,7 +650,7 @@ export interface SpeakResult {
 
 /** "Hear it": reads a script aloud in a voice that fits the niche, gender and energy. Cached per text; capped per device per day. */
 export async function speakScript(args: { text: string; niche: string; gender: "male" | "female"; energy: VoiceEnergy; provider: VoiceProvider }): Promise<SpeakResult> {
-  const { data, error } = await supabase.functions.invoke("script-voice", { body: { ...args, session_id: getSessionId() } });
+  const { data, error } = await supabase.functions.invoke("script-voice", { body: { ...args, no_fallback: true, session_id: getSessionId() } });
   if (error) {
     const ctx = (error as { context?: Response }).context;
     try {
@@ -786,8 +790,8 @@ export interface ScriptResult {
 }
 export type TweakStyle = "shorter" | "funnier" | "hindi" | "emotional";
 
-async function invokeScript<T extends { error?: string; message?: string }>(body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke("script-writer", { body: { ...body, session_id: getSessionId() } });
+async function invokeScript<T extends { error?: string; message?: string }>(body: Record<string, unknown>, fn = "script-writer"): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(fn, { body: { ...body, session_id: getSessionId() } });
   if (error) {
     const ctx = (error as { context?: Response }).context;
     try {
@@ -806,3 +810,18 @@ export const writeScript = (args: { video_id: string; profile: MineProfile; answ
 /** Rewrites one beat of a script (shorter / funnier / more Hindi / more emotional). */
 export const tweakBeat = (args: { video_id: string; profile: MineProfile; script: WrittenScript; beat: number; style: TweakStyle }) =>
   invokeScript<{ beat?: ScriptBeat; left?: number; error?: string; message?: string }>({ ...args, mode: "tweak" });
+
+/** Turns a written script into takes to film (framing, action, photos, filming order). Free; limited per device per day. */
+export const makeShotList = (args: { video_id: string; profile: MineProfile; script: WrittenScript; wps: number }) =>
+  invokeScript<Partial<ShotBoard> & { error?: string; message?: string }>(args, "shot-list");
+
+export const SHOT_VOICES = [
+  { id: "shubh", label: "Shubh", who: "male" },
+  { id: "aditya", label: "Aditya", who: "male" },
+  { id: "ritu", label: "Ritu", who: "female" },
+  { id: "priya", label: "Priya", who: "female" },
+] as const;
+export type ShotVoice = (typeof SHOT_VOICES)[number]["id"];
+/** Sarvam reads the shots aloud. PAID per character: call only when the creator taps the button, never ahead of time. */
+export const makeShotVoice = (args: { video_id: string; speaker: ShotVoice; shots: { n: number; text: string }[] }) =>
+  invokeScript<{ clips?: VoiceClip[]; left?: number | null; error?: string; message?: string }>(args, "shot-voice");

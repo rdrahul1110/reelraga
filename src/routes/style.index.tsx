@@ -107,6 +107,7 @@ function StyleTile({ r, watch }: { r: StyleFeedReel; watch?: WatchKind }) {
             {label}
           </span>
         )}
+        {!label && r.pinned && <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white">📌 Pinned</span>}
         <WatchBadge kind={watch} className="absolute right-1.5 top-1.5" />
         {r.views != null && (
           <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">{fmtCount(r.views)} views</span>

@@ -440,3 +440,17 @@ describe("deep / quick watch card hides empty values", () => {
     expect(saysNoSpeech("Spoken entirely in casual Hinglish.")).toBe(false);
   });
 });
+
+describe("shot list timing", () => {
+  const shots = [{ n: 1, words: 10, pause_after: 0.5, t0: 0, t1: 4 }, { n: 2, words: 0, pause_after: 0, t0: 4, t1: 6 }];
+  it("follows the real voice clips, and keeps silent shots", async () => {
+    const { shotTiming } = await import("@/lib/shotList");
+    const r = shotTiming(shots, [{ n: 1, dur: 3 }]);
+    expect(r.shots[0].t1).toBeCloseTo(3.35);
+    expect(r.total).toBeCloseTo(5.35);
+  });
+  it("uses a relaxed pace without a voice", async () => {
+    const { shotTiming } = await import("@/lib/shotList");
+    expect(shotTiming(shots).shots[0].t1).toBeCloseTo(10 / 2.7 + 0.85);
+  });
+});

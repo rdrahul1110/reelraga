@@ -210,4 +210,4 @@ export const mineProfileStore = createLocalStore<import("./api").MineProfile | n
 export const mineResultsStore = createLocalStore<Record<string, { answers: Record<string, string>; result: import("./api").MineResult; at: string }>>("rr_mine_results", {});
 
 /** Last written script per Reel (with the answers that made it). */
-export const scriptResultsStore = createLocalStore<Record<string, { answers: Record<string, string>; result: import("./api").ScriptResult; at: string }>>("rr_script_results", {});
+export const scriptResultsStore = createLocalStore<Record<string, { answers: Record<string, string>; result: import("./api").ScriptResult; at: string; board?: import("./shotList").ShotBoard; boardFor?: string }>>("rr_script_results", {});

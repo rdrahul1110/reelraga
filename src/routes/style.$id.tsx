@@ -105,6 +105,7 @@ function StyleReelPage() {
                 {d.label === "breakout" ? <Flame className="size-3.5" aria-hidden /> : null} {label}
               </span>
             )}
+            {!label && d.pinned && <span className="inline-flex rounded-full bg-secondary px-2.5 py-0.5 text-[12px] font-bold">📌 Pinned by the creator</span>}
             <p className="text-[15px] font-bold">@{d.handle}</p>
             {reach && <p className="text-[14px] font-semibold text-rising-strong">{reach}</p>}
             <p className="flex items-center gap-1 text-[12.5px] text-muted-foreground tabular-nums">
@@ -219,7 +220,7 @@ function StyleReelPage() {
         {d.deep_watch?.plan && d.deep_watch.script_questions?.length ? (
           <Link to="/script/$id" params={{ id: d.video_id }} className="block w-full rounded-xl border-[1.5px] border-violet-300 bg-violet-50 p-3.5 text-left">
             <span className="block text-[15px] font-extrabold">🎬 Write my script</span>
-            <span className="block text-[12.5px] text-muted-foreground">A word-for-word script timed to this breakout, with a storyboard, preview and teleprompter.</span>
+            <span className="block text-[12.5px] text-muted-foreground">Your word-for-word script, then a shot list: what to film, how to stand, what to say. Voice is optional.</span>
           </Link>
         ) : null}
         {d.deep_watch?.plan && <MakeItMine open={mine} onClose={() => setMine(false)} videoId={d.video_id} dw={d.deep_watch} />}

@@ -1,0 +1,254 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Loader2, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
+import { toast } from "sonner";
+import { igButton } from "@/components/app/ui-classes";
+import { ANGLE, CUT, Frame, LAYOUT, SIZE } from "@/components/script/ShotFrame";
+import { makeShotVoice, SHOT_VOICES, type ShotVoice } from "@/lib/api";
+import { reelClock } from "@/lib/format";
+import { filmingSteps, shotTiming, type Shot, type ShotBoard, type VoiceClip } from "@/lib/shotList";
+
+/** The shot list for the creator's own script: preview player, optional voice (made only on tap), setup, takes and filming order. */
+export function ShotList({ videoId, board, stale, busy, error, onMake, voice }: {
+  videoId: string; board: ShotBoard | null; stale: boolean; busy: boolean; error: string | null; onMake: () => void; voice?: "he" | "she";
+}) {
+  if (busy)
+    return (
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card p-8 text-center" role="status">
+        <Loader2 className="size-6 animate-spin text-pink-strong" aria-hidden />
+        <p className="text-[15px] font-bold">Planning your shots…</p>
+        <p className="text-[13px] text-muted-foreground">Usually under a minute.</p>
+      </div>
+    );
+  if (!board || stale)
+    return (
+      <div className="space-y-3 rounded-xl border border-border bg-card p-5 text-center">
+        <p className="text-[16px] font-extrabold">{stale ? "Your lines changed" : "Turn this script into shots"}</p>
+        <p className="text-[13.5px] text-muted-foreground">{stale ? "Update the shot list so it matches your new lines." : "Get the framing, what to do, and the order to film in."}</p>
+        {error && <p className="text-[13px] font-semibold text-destructive" role="alert">{error}</p>}
+        <button type="button" onClick={onMake} className={igButton}>{stale ? "Update my shot list" : "Make my shot list"}</button>
+      </div>
+    );
+  return <Board key={board.shots.map((s) => s.say.join(" ")).join("|")} videoId={videoId} board={board} voice={voice} />;
+}
+
+function Board({ videoId, board, voice }: { videoId: string; board: ShotBoard; voice?: "he" | "she" }) {
+  const { shots } = board;
+  const [speaker, setSpeaker] = useState<ShotVoice>(voice === "she" ? "ritu" : "shubh");
+  const [clips, setClips] = useState<VoiceClip[] | null>(null);
+  const [making, setMaking] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [t, setT] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const started = useRef(-1);
+  const at = useRef(0);
+  const top = useRef<HTMLDivElement>(null);
+
+  const timing = useMemo(() => shotTiming(shots, clips), [shots, clips]);
+  const total = timing.total;
+  const found = timing.shots.findIndex((s) => t < s.t1);
+  const cur = found < 0 ? shots.length - 1 : found;
+
+  const stop = () => { audio.current?.pause(); started.current = -1; };
+  useEffect(() => () => { audio.current?.pause(); }, []);
+  useEffect(() => () => { clips?.forEach((c) => URL.revokeObjectURL(c.url)); }, [clips]);
+
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      at.current += (now - last) / 1000;
+      last = now;
+      if (at.current >= total) { at.current = total - 0.01; setT(at.current); setPlaying(false); stop(); return; }
+      setT(at.current);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, total]);
+
+  // one audio element for all clips: phones only allow sound on an element the person's tap has started
+  const playShot = (i: number, offset: number) => {
+    const clip = clips?.find((c) => c.n === shots[i].n);
+    audio.current?.pause();
+    started.current = i;
+    if (!clip) return;
+    const el = (audio.current ??= new Audio());
+    el.src = clip.url;
+    el.currentTime = Math.max(0, Math.min(offset, clip.dur));
+    void el.play().catch(() => {});
+  };
+  useEffect(() => {
+    if (playing && started.current !== cur) playShot(cur, at.current - timing.shots[cur].t0);
+  }, [cur, playing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const seek = (time: number, play: boolean) => {
+    stop();
+    at.current = time;
+    setT(time);
+    const i = Math.max(0, timing.shots.findIndex((s) => time < s.t1));
+    if (play) playShot(i, time - timing.shots[i].t0);
+    setPlaying(play);
+  };
+  const toggle = () => (playing ? (setPlaying(false), stop()) : seek(at.current >= total - 0.05 ? 0 : at.current, true));
+
+  const pickSpeaker = (v: ShotVoice) => {
+    if (v === speaker) return;
+    seek(0, false);
+    setSpeaker(v);
+    setClips(null);
+    setVoiceError(null);
+  };
+  // PAID: runs only from this button
+  const makeVoice = async () => {
+    setMaking(true);
+    setVoiceError(null);
+    const r = await makeShotVoice({ video_id: videoId, speaker, shots: shots.filter((s) => s.say.length).map((s) => ({ n: s.n, text: s.say.join(" ") })) });
+    try {
+      if (!r.clips) throw new Error(r.message);
+      // download first, so every shot starts exactly on time
+      const ready = await Promise.all(r.clips.map(async (c) => {
+        const res = await fetch(c.url);
+        if (!res.ok) throw new Error();
+        return { ...c, url: URL.createObjectURL(await res.blob()) };
+      }));
+      seek(0, false);
+      setClips(ready);
+      toast("Voice ready. Press Play.");
+    } catch (e) {
+      setVoiceError((e instanceof Error && e.message) || "Couldn't load the voice. Try again.");
+    }
+    setMaking(false);
+  };
+
+  const s = shots[cur];
+  const ts = timing.shots[cur];
+  const words = s.say.join(" ").split(/\s+/).filter(Boolean);
+  const lit = Math.min(words.length, Math.floor(((t - ts.t0) / Math.max(0.5, ts.dur)) * words.length) + 1);
+
+  return (
+    <div className="space-y-5">
+      <div ref={top} className="scroll-mt-16 rounded-2xl bg-[#17111d] p-3 text-[#f6eff8]">
+        <div className="relative mx-auto aspect-[9/16] w-[210px] overflow-hidden rounded-[24px] border-[5px] border-black bg-[#2a2233]">
+          <Frame shot={s} className={`absolute inset-0 size-full ${s.cut === "punch_in" ? "scale-[1.07]" : ""}`} />
+          {s.layout === "top_inset" && <div className="absolute inset-x-[8%] top-[6%] flex h-[31%] items-end justify-center p-1 text-center text-[11px] font-semibold leading-tight">{s.inset}</div>}
+          {s.on_screen && <div className={`absolute inset-x-[8%] rounded-lg bg-white px-2 py-1 text-center text-[14px] font-extrabold leading-tight text-[#111] ${s.text_pos === "bottom" ? "top-[70%]" : s.text_pos === "middle" ? "top-[54%]" : "top-[39%]"}`}>{s.on_screen}</div>}
+          {words.length > 0 && (
+            <p className="absolute inset-x-[5%] bottom-[4%] text-center text-[12px] font-bold leading-snug [text-shadow:0_1px_3px_#000]">
+              <span className="text-[#ffd23f]">{words.slice(0, lit).join(" ")}</span> {words.slice(lit).join(" ")}
+            </p>
+          )}
+          <span className="absolute left-2 top-2 rounded-lg bg-black/60 px-2 py-0.5 text-[11px] font-bold">Shot {s.n} of {shots.length}</span>
+        </div>
+        <div className="mt-3 flex items-center justify-center gap-2">
+          <button type="button" onClick={toggle} className="flex min-h-11 items-center gap-1.5 rounded-full bg-pink-strong px-5 font-bold text-white">
+            {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />} {playing ? "Pause" : "Play"}
+          </button>
+          <button type="button" onClick={() => seek(0, false)} aria-label="Restart" className="grid size-11 place-items-center rounded-full bg-white/10"><RotateCcw className="size-4" aria-hidden /></button>
+          <span className="text-[13px] tabular-nums">{reelClock(t)} / {reelClock(total)}</span>
+        </div>
+        <div className="mt-3 flex h-8 gap-0.5 overflow-hidden rounded-lg">
+          {shots.map((x, i) => (
+            <button key={x.n} type="button" onClick={() => seek(timing.shots[i].t0 + 0.01, playing)} aria-label={`Go to shot ${x.n}`}
+              style={{ flexGrow: timing.shots[i].t1 - timing.shots[i].t0 }} className={`basis-0 text-[11px] font-bold ${i === cur ? "bg-pink-strong text-white" : "bg-white/15"}`}>{x.n}</button>
+          ))}
+        </div>
+
+        <div className="mt-4 border-t border-white/15 pt-3">
+          <p className="flex items-center gap-1.5 text-[14px] font-bold"><Volume2 className="size-4" aria-hidden /> Hear it in a voice <span className="font-normal opacity-70">(optional)</span></p>
+          <div className="mt-2 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Voice">
+            {SHOT_VOICES.map((v) => (
+              <button key={v.id} type="button" role="radio" aria-checked={speaker === v.id} disabled={making} onClick={() => pickSpeaker(v.id)}
+                className={`min-h-12 rounded-xl text-[13px] font-bold disabled:opacity-50 ${speaker === v.id ? "bg-white text-[#17111d]" : "bg-white/10"}`}>
+                {v.label}<span className="block text-[11px] font-normal opacity-70">{v.who}</span>
+              </button>
+            ))}
+          </div>
+          {clips ? (
+            <p className="mt-2 text-[13px]">Voice is on. Press Play, or pick another voice.</p>
+          ) : (
+            <button type="button" disabled={making} onClick={() => void makeVoice()} className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-white/15 text-[14px] font-bold disabled:opacity-60">
+              {making ? <><Loader2 className="size-4 animate-spin" aria-hidden /> Making the voice…</> : "Make the voice"}
+            </button>
+          )}
+          {voiceError && <p className="mt-2 text-[13px] font-semibold text-[#ffb3c9]" role="alert">{voiceError}</p>}
+        </div>
+      </div>
+
+      <section>
+        <h2 className="text-[18px] font-extrabold">Before you film</h2>
+        <div className="mt-2 space-y-3 rounded-xl border border-border bg-card p-3.5">
+          {board.setups.map((x) => (
+            <div key={x.id}>
+              <h3 className="text-[15px] font-extrabold">Setup {x.id} · {x.place}</h3>
+              <Rows rows={[["Phone", x.phone], ["Light", x.light], ["Wear", x.wear], ["Keep ready", x.props.join(", ")]]} />
+            </div>
+          ))}
+          {board.inset_list.length > 0 && (
+            <div>
+              <h3 className="text-[15px] font-extrabold">Photos and clips to collect</h3>
+              {board.inset_list.map((x) => (
+                <label key={x} className="flex min-h-11 items-center gap-2.5 text-[14px]"><input type="checkbox" className="size-5 shrink-0 accent-[#e1306c]" /> {x}</label>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-[18px] font-extrabold">Your {shots.length} shots</h2>
+        <div className="mt-2 space-y-3">
+          {shots.map((x, i) => <ShotCard key={x.n} shot={x} secs={timing.shots[i].t1 - timing.shots[i].t0} onPlay={() => { seek(timing.shots[i].t0 + 0.01, true); top.current?.scrollIntoView({ behavior: "smooth" }); }} />)}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-[18px] font-extrabold">Film in this order</h2>
+        <p className="text-[13px] text-muted-foreground">Similar takes go together, so you move the phone less.</p>
+        <ol className="mt-2 space-y-2">
+          {filmingSteps(board, (z) => SIZE[z] ?? z).map((x, i) => (
+            <li key={i} className="flex gap-3 rounded-xl border border-border bg-card p-3">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-pink-strong text-[13px] font-extrabold text-white">{i + 1}</span>
+              <div className="min-w-0"><b className="text-[14.5px]">{x.title}</b>{x.detail && <p className="text-[13px] text-muted-foreground">{x.detail}</p>}</div>
+            </li>
+          ))}
+        </ol>
+        {board.retake_tips.length > 0 && (
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-[13.5px]">{board.retake_tips.map((x) => <li key={x}>{x}</li>)}</ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Rows({ rows }: { rows: [string, string | undefined][] }) {
+  return (
+    <dl className="mt-1.5 grid grid-cols-[88px_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-[14px]">
+      {rows.filter(([, v]) => v).map(([k, v]) => (
+        <div key={k} className="contents"><dt className="text-[12.5px] font-semibold text-muted-foreground">{k}</dt><dd className={k === "Say" ? "font-bold" : ""}>{v}</dd></div>
+      ))}
+    </dl>
+  );
+}
+
+function ShotCard({ shot: x, secs, onPlay }: { shot: Shot; secs: number; onPlay: () => void }) {
+  return (
+    <article className="rounded-xl border border-border bg-card p-3">
+      <div className="flex gap-3">
+        <div className="aspect-[9/16] w-[72px] shrink-0 self-start overflow-hidden rounded-lg bg-[#2a2233]"><Frame shot={x} className="block size-full" /></div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[12.5px] font-semibold tabular-nums text-muted-foreground">Shot {x.n} · {secs.toFixed(1)} s · {CUT[x.cut] ?? ""}</p>
+          <h3 className="text-[15.5px] font-extrabold">{x.beat_name}</h3>
+          <p className="mt-0.5 text-[13px] font-semibold text-pink-strong">{[SIZE[x.size], ANGLE[x.angle], LAYOUT[x.layout]].filter(Boolean).join(" · ")}</p>
+          <button type="button" onClick={onPlay} className="mt-1.5 flex min-h-9 items-center gap-1.5 rounded-full bg-muted px-3 text-[12.5px] font-bold"><Play className="size-3.5" aria-hidden /> Preview</button>
+        </div>
+      </div>
+      <Rows rows={[["Do", x.action], ["Say", x.say.join(" ")], ["How", x.say.length ? x.feel : ""], ["Text", x.on_screen], ["Photo on top", x.inset]]} />
+      <details className="mt-1">
+        <summary className="flex min-h-10 cursor-pointer items-center text-[13px] font-semibold text-pink-strong">Why this shot, and how to check it</summary>
+        <Rows rows={[["Breakout did", x.breakout_did], ["Why", x.why], ["Check", x.check]]} />
+      </details>
+    </article>
+  );
+}
