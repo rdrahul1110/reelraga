@@ -1,116 +1,38 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Pause, Play } from "lucide-react";
 import { HandleForm } from "@/components/explore/HandleForm";
 import { useInView, useStill } from "@/components/landing/motion";
 import { Cover } from "@/components/reel/Cover";
-import { APP_NICHES, enterNiche, type WallReel } from "@/lib/explore";
+import { enterNiche, type WallReel } from "@/lib/explore";
 import { fmtCount } from "@/lib/format";
-import { logEvent, type AppNiche } from "@/lib/landing";
+import { logEvent } from "@/lib/landing";
 import { SUPABASE_URL } from "@/lib/supabase";
 
-const STEP_MS = 3600;
+const STEP_MS = 4500;
 
 /**
  * The first covers, written into the page itself so they start loading before any code runs (same order as the database's list).
- * Pictures only: the numbers always come live, and these are replaced as soon as they do.
+ * Pictures only: the numbers always come live.
  */
-const FIRST: WallReel[] = (
-  "4055250106747117074 3786673054937137477 4041812321587490479 4042069577851826061 4031608952603739166 4007694063158592196 " +
-  "4054893451902953566 4051228702112743597 4047524533271144214 4029538326254902225 4051117498287152069 4045817522791186716 " +
-  "3983859405847331594 4051689279423029427 4037526051789327463 4055913521357453821 4051384778991403896 4041821307258124265"
-)
-  .split(" ")
-  .map((id, i) => ({ video_id: id, handle: "", niche: "fitness", page: "style", views: 0, followers: 0, hero: i < 6, thumb: `${SUPABASE_URL}/storage/v1/object/public/reel-thumbs/small/${id}.jpg` }));
+const FIRST: Pick<WallReel, "video_id" | "thumb">[] = ["4041812321587490479", "4055250106747117074", "4007694063158592196", "4042069577851826061", "3786673054937137477", "4031608952603739166"].map((id) => ({
+  video_id: id,
+  thumb: `${SUPABASE_URL}/storage/v1/object/public/reel-thumbs/small/${id}.jpg`,
+}));
 
-/** A number whose digits roll in from below each time it changes. */
-function Roll({ text }: { text: string }) {
-  return (
-    <span className="inline-flex overflow-hidden pb-[0.06em] tabular-nums">
-      {[...text].map((c, i) => (
-        <span key={`${text}-${i}`} className="inline-block" style={{ animation: `roll-in 0.5s cubic-bezier(0.2,0.9,0.25,1) ${i * 45}ms both` }}>
-          {c}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-export function useOpenNiche() {
-  const navigate = useNavigate();
-  return useCallback(
-    (n: AppNiche) => {
-      logEvent("niche_tap", { niche: n });
-      enterNiche(n);
-      void navigate({ to: "/explore" });
-    },
-    [navigate],
-  );
-}
-
-/**
- * A small feed that swipes itself up, one Reel at a time, the way people really watch.
- * The middle column holds the featured Reel; the columns beside it slide the other way.
- */
-function SwipingFeed({ heroes, sides, pos, slide, onSettled }: { heroes: WallReel[]; sides: WallReel[]; pos: number; slide: boolean; onSettled: () => void }) {
-  const n = heroes.length;
-  const around = [heroes[(n - 2) % n]!, heroes[n - 1]!, ...heroes, heroes[0]!, heroes[1 % n]!];
-  const half = Math.min(n, Math.floor(sides.length / 2));
-  const left = sides.slice(0, half);
-  const right = sides.slice(half, half * 2);
-  const move = slide ? "transform 0.75s cubic-bezier(0.3,0.9,0.25,1)" : "none";
-  const cell = "h-[var(--h)] w-[var(--w)] shrink-0 overflow-hidden rounded-[18px] bg-pop-ink/20";
-  const col = "flex flex-col gap-[var(--g)] will-change-transform";
-  // Side columns repeat exactly after n steps, so the jump back to the start can't be seen.
-  const side = (list: WallReel[], dir: 1 | -1) => (
-    <div className={col} style={{ transition: move, transform: `translateY(calc((var(--h) + var(--g)) * ${dir === 1 ? pos * (half / n) - half : -pos * (half / n)}))` }}>
-      {[...list, ...list, ...list].map((r, i) => (
-        <div key={i} className={cell}>
-          <Cover src={r.thumb} alt="" eager={i < half * 2} />
-        </div>
-      ))}
-    </div>
-  );
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 flex justify-center gap-[var(--g)] overflow-hidden lg:rotate-[4deg] lg:scale-[1.12]">
-      <div className="-mt-[calc(var(--h)*0.2)]">{side(left, 1)}</div>
-      <div className="mt-[calc((var(--box)-var(--h))/2)]">
-        <div
-          className={col}
-          style={{ transition: move, transform: `translateY(calc((var(--h) + var(--g)) * ${-(pos + 2)}))` }}
-          onTransitionEnd={(e) => e.target === e.currentTarget && onSettled()}
-        >
-          {around.map((r, i) => {
-            const on = i === pos + 2;
-            return (
-              <div key={i} className={`${cell} ${on ? "ring-[5px] ring-white" : ""}`}>
-                <Cover src={r.thumb} alt="" eager />
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <div className="-mt-[calc(var(--h)*0.55)]">{side(right, -1)}</div>
-    </div>
-  );
-}
-
-export function Hero({ reels }: { reels: WallReel[] | undefined }) {
-  const live = Boolean(reels?.length);
-  const shown = live ? reels! : FIRST;
-  const heroes = shown.filter((r) => r.hero);
-  const sides = shown.filter((r) => !r.hero);
-  const n = heroes.length;
+/** One idea, one box to fill in, and one real Reel at a time. */
+export function Hero({ reels, onExplore }: { reels: WallReel[] | undefined; onExplore: () => void }) {
+  const live = reels?.filter((r) => r.hero) ?? [];
+  const covers = live.length ? live : FIRST;
+  const n = covers.length;
   const still = useStill();
   const [ref, seen] = useInView<HTMLElement>(0.2);
-  const [pos, setPos] = useState(0);
-  const [slide, setSlide] = useState(true);
+  const [at, setAt] = useState(0);
   const [paused, setPaused] = useState(false);
   const navigate = useNavigate();
-  const openNiche = useOpenNiche();
-  const now = live && n ? heroes[pos % n] : undefined;
+  const now = live[at % n];
 
-  // Never swipe to a cover that hasn't arrived yet: on a slow phone the feed simply waits for it.
+  // Never move to a cover that hasn't arrived yet: on a slow phone it simply waits.
   const ready = useRef(new Set<string>());
   useEffect(() => {
     for (const r of reels ?? []) {
@@ -120,17 +42,14 @@ export function Hero({ reels }: { reels: WallReel[] | undefined }) {
       img.src = r.thumb;
     }
   }, [reels]);
-  const next = n ? heroes[(pos + 1) % n]?.thumb : undefined;
-
+  const next = live[(at + 1) % n]?.thumb;
   useEffect(() => {
-    if (!live || !n || paused || still || !seen) return;
+    if (!next || paused || still || !seen) return;
     const t = window.setInterval(() => {
-      if (next && !ready.current.has(next)) return;
-      setSlide(true);
-      setPos((p) => (p >= n ? 0 : p + 1));
+      if (ready.current.has(next)) setAt((x) => (x + 1) % n);
     }, STEP_MS);
     return () => window.clearInterval(t);
-  }, [live, n, next, paused, still, seen]);
+  }, [n, next, paused, still, seen]);
 
   const openReel = () => {
     if (!now) return;
@@ -140,68 +59,57 @@ export function Hero({ reels }: { reels: WallReel[] | undefined }) {
   };
 
   return (
-    <section id="top" ref={ref} className="relative overflow-hidden bg-pop-pink text-pop-ink">
-      <div className="mx-auto grid w-full max-w-[1240px] lg:min-h-[min(660px,calc(100svh-64px))] lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-10">
-        <div className="relative z-10 min-w-0 px-5 pt-5 sm:px-6 lg:self-end lg:pt-6">
-          <h1>
-            <span className="sr-only">Small accounts. Big views. See how they did it, then make your own Reel.</span>
-            <span aria-hidden className="block">
-              <span className="type-wide flex items-baseline gap-[0.28em] whitespace-nowrap text-[30px] sm:text-[42px]">
-                {now ? <Roll text={fmtCount(now.followers)} /> : <span>Small</span>} {now ? "followers." : "account."}
-              </span>
-              <span className="type-wide mt-1 flex items-baseline gap-[0.12em] whitespace-nowrap">
-                <span className="text-[min(17.6vw,92px)] leading-[0.9] sm:text-[124px] lg:text-[clamp(90px,9.3vw,121px)]">{now ? <Roll text={fmtCount(now.views)} /> : "Wild"}</span>
-                <span className="text-[min(6.2vw,30px)] sm:text-[42px] lg:text-[clamp(32px,3.2vw,40px)]">views.</span>
-              </span>
-            </span>
-          </h1>
-          <p className="mt-3 max-w-[30ch] text-[18px] font-semibold leading-snug sm:text-[21px]">One Reel did that. See why it worked, then make your own.</p>
+    <section id="top" ref={ref} className="mx-auto grid w-full max-w-[1080px] items-center gap-10 px-5 pb-12 pt-8 sm:px-6 lg:min-h-[min(640px,calc(100svh-64px))] lg:grid-cols-2 lg:gap-12 lg:py-8">
+      <div className="min-w-0">
+        <h1 className="text-balance text-[38px] font-medium leading-[1.1] tracking-[-0.03em] sm:text-[54px]">See why small accounts get big views</h1>
+        <p className="mt-5 max-w-[40ch] text-[17px] leading-relaxed text-dusk/75 sm:text-[18px]">Find a Reel that worked, learn what made it work, and make your own version.</p>
+        <div id="handle-door" className="mt-8 max-w-[440px] scroll-mt-24">
+          <HandleForm from="landing" pop button="Show my 3 Reels" />
         </div>
+        <p className="mt-4 text-[15px] text-dusk/75">
+          Free, no password.{" "}
+          <button type="button" onClick={onExplore} className="min-h-11 text-dusk underline underline-offset-4">
+            Explore without a handle
+          </button>
+        </p>
+      </div>
 
-        <div className="relative mt-5 h-[var(--box)] [--box:286px] [--g:10px] [--h:235px] [--w:132px] sm:max-lg:[--box:430px] sm:max-lg:[--h:356px] sm:max-lg:[--w:200px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:h-auto lg:[--box:min(660px,calc(100svh-64px))] lg:[--g:16px] lg:[--h:384px] lg:[--w:216px]">
-          {n > 1 && sides.length >= 2 && (
-            <SwipingFeed
-              heroes={heroes}
-              sides={sides}
-              pos={pos}
-              slide={slide}
-              onSettled={() => {
-                if (pos !== n) return;
-                setSlide(false);
-                setPos(0);
-              }}
-            />
-          )}
+      <div className="min-w-0">
+        <div aria-hidden className="relative mx-auto h-[360px] w-full max-w-[540px] overflow-hidden mask-x-from-80% mask-x-to-100% sm:h-[430px]">
+          {covers.map((r, i) => {
+            // Where this cover sits: 0 in the middle, 1 and -1 faded beside it, the rest out of sight.
+            const d = ((i - (at % n) + n + Math.floor(n / 2)) % n) - Math.floor(n / 2);
+            const place = d === 0 ? "z-10 opacity-100" : Math.abs(d) === 1 ? "opacity-40" : "opacity-0";
+            return (
+              <div
+                key={r.video_id}
+                className={`absolute left-1/2 top-0 aspect-[9/16] h-full overflow-hidden rounded-[20px] bg-dusk/10 transition-[transform,opacity] duration-700 ease-out ${place}`}
+                style={{ transform: `translateX(calc(-50% + ${Math.max(-2, Math.min(2, d)) * 90}%)) scale(${d === 0 ? 1 : 0.82})` }}
+              >
+                <Cover src={r.thumb} alt="" eager />
+              </div>
+            );
+          })}
+        </div>
+        <div className="mx-auto mt-5 flex min-h-[52px] w-full max-w-[340px] items-center justify-between gap-4">
           {now && (
-            <div className="absolute inset-x-0 bottom-3 z-10 flex items-center justify-center gap-2 lg:bottom-9">
-              <button type="button" onClick={openReel} className="min-h-12 rounded-full bg-white px-5 text-[15px] font-bold text-pop-ink outline-offset-2 transition-transform hover:scale-[1.03] active:scale-[0.98]">
-                <span className="sm:hidden">See why it took off</span>
-                <span className="hidden sm:inline">See why @{now.handle} took off</span>
-              </button>
-              {!still && (
-                <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play the Reels" : "Pause the Reels"} className="grid size-12 shrink-0 place-items-center rounded-full bg-pop-ink text-white">
-                  {paused ? <Play className="size-5 fill-current" aria-hidden /> : <Pause className="size-5 fill-current" aria-hidden />}
+            <>
+              <p key={now.video_id} className="min-w-0 animate-rise">
+                <span className="block text-[19px] font-medium tracking-tight">{fmtCount(now.views)} views</span>
+                <span className="block text-[15px] text-dusk/75">from {fmtCount(now.followers)} followers</span>
+              </p>
+              <span className="flex shrink-0 items-center gap-1">
+                <button type="button" onClick={openReel} aria-label={`See why @${now.handle}'s Reel worked`} className="min-h-11 rounded-full border border-dusk/30 px-5 text-[15px] font-medium transition-colors hover:border-dusk">
+                  See why
                 </button>
-              )}
-            </div>
+                {!still && (
+                  <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play the Reels" : "Pause the Reels"} className="grid size-11 place-items-center rounded-full text-dusk/65 hover:text-dusk">
+                    {paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
+                  </button>
+                )}
+              </span>
+            </>
           )}
-        </div>
-
-        <div id="start" className="relative z-10 min-w-0 scroll-mt-20 px-5 pb-9 pt-6 sm:px-6 lg:self-start lg:pb-7 lg:pt-5">
-          <div id="handle-door" className="max-w-[520px]">
-            <HandleForm from="landing" pop />
-          </div>
-          <div id="explore" className="mt-3">
-            <p className="text-[15px] font-semibold">No handle? Pick what you make.</p>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {APP_NICHES.map((x) => (
-                <button key={x.id} type="button" onClick={() => openNiche(x.id)} className="min-h-11 rounded-full border-2 border-pop-ink px-4 text-[15px] font-bold transition-colors hover:bg-pop-ink hover:text-white active:scale-[0.98]">
-                  {x.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-3 text-[14px] font-medium">Free. No sign-up, and we never ask for your password.</p>
-          </div>
         </div>
       </div>
     </section>

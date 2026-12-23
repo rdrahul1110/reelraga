@@ -1,19 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { LogoMark } from "@/components/app/Logo";
-import { HandleForm } from "@/components/explore/HandleForm";
 import { GuessGame } from "@/components/landing/GuessGame";
 import { Hero } from "@/components/landing/Hero";
-import { LinesBand } from "@/components/landing/LinesBand";
-import { NicheCarousel } from "@/components/landing/NicheCarousel";
+import { Niches } from "@/components/landing/Niches";
 import { StoryDemo } from "@/components/landing/StoryDemo";
-import { useInView } from "@/components/landing/motion";
-import { Cover } from "@/components/reel/Cover";
-import { landingWallQuery, type WallReel } from "@/lib/explore";
+import { landingWallQuery } from "@/lib/explore";
 import { logEvent } from "@/lib/landing";
-
-const wrap = "mx-auto w-full max-w-[1240px] px-5 sm:px-6";
 
 const FAQS = [
   { q: "Do I have to share my Instagram?", a: "No. Reels, scripts and shot lists all work without it. Your handle only helps us choose for you, and we never ask for your password." },
@@ -33,119 +27,62 @@ function goTo(id: "explore" | "handle-door", from: string) {
   el.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
 }
 
-/** A slow row of real covers behind the last section. */
-function CoverRow({ reels, load }: { reels: WallReel[]; load: boolean }) {
-  return (
-    <div className="marquee-row flex w-max" style={{ ["--marquee-time" as string]: `${reels.length * 7}s` }}>
-      {[...reels, ...reels].map((r, i) => (
-        <span key={i} className="mr-3 block h-[213px] w-[120px] shrink-0 overflow-hidden rounded-2xl bg-pop-ink/20 sm:mr-4 sm:h-[284px] sm:w-[160px]">
-          <Cover src={r.thumb} alt="" eager={load} />
-        </span>
-      ))}
-    </div>
-  );
-}
+/** The logo in the page's one dark colour instead of the gradient. */
+const ONE_COLOUR = { "--ig-orange": "var(--dusk)", "--ig-pink": "var(--dusk)", "--ig-purple": "var(--dusk)" } as CSSProperties;
 
+/** One light colour, one dark colour, medium-weight type. The Reels bring the colour. */
 export function Landing() {
   const { data: wall } = useQuery(landingWallQuery);
-  useEffect(() => logEvent("hero_view", { page: "v3" }), []);
-  const [startRef, startSeen] = useInView<HTMLDivElement>(0);
-  const [gameRef, gameSeen] = useInView<HTMLDivElement>(0);
-  const [endRef, endSeen] = useInView<HTMLElement>(0);
-  const [moved, setMoved] = useState(false);
-  useEffect(() => {
-    const on = () => setMoved(window.scrollY > 500);
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
-  const reels = wall?.reels ?? [];
+  useEffect(() => logEvent("hero_view", { page: "v4" }), []);
 
   return (
-    <div className="min-h-screen bg-white text-pop-ink [&_:focus-visible]:outline-3 [&_:focus-visible]:outline-current">
-      <header className="sticky top-0 z-40 bg-pop-ink text-white">
-        <div className={`${wrap} flex h-16 items-center justify-between gap-4`}>
-          <a href="#top" className="flex items-center gap-2.5">
-            <LogoMark className="size-8" />
-            <span className="type-wide text-[20px]">Riyaz.ai</span>
+    <div className="min-h-screen bg-paper text-dusk [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-dusk">
+      <header className="sticky top-0 z-40 bg-paper">
+        <div className="mx-auto flex h-16 w-full max-w-[1080px] items-center justify-between gap-4 px-5 sm:px-6">
+          <a href="#top" className="flex items-center gap-2.5" style={ONE_COLOUR}>
+            <LogoMark className="size-7" />
+            <span className="text-[18px] font-medium tracking-tight">Riyaz.ai</span>
           </a>
-          <nav aria-label="Page sections" className="flex items-center gap-1 sm:gap-3">
-            <a href="#game" className="hidden min-h-11 items-center px-2 text-[15px] font-semibold sm:inline-flex">
-              Play
-            </a>
-            <a href="#how" className="inline-flex min-h-11 items-center px-2 text-[15px] font-semibold">
+          <nav aria-label="Page sections" className="flex items-center gap-6 text-[15px]">
+            <a href="#how" className="inline-flex min-h-11 items-center">
               How it works
             </a>
-            <a href="#questions" className="hidden min-h-11 items-center px-2 text-[15px] font-semibold sm:inline-flex">
+            <a href="#questions" className="hidden min-h-11 items-center sm:inline-flex">
               Questions
             </a>
-            <button type="button" onClick={() => goTo("handle-door", "header")} className="ml-1 hidden min-h-11 rounded-full bg-pop-pink px-5 text-[15px] font-bold text-pop-ink sm:block">
-              Start free
-            </button>
           </nav>
         </div>
       </header>
 
       <main>
-        <div ref={startRef}>
-          <Hero reels={wall?.reels} />
-        </div>
-        <LinesBand />
-        <div ref={gameRef}>
-          <GuessGame onExplore={() => goTo("explore", "game")} onHandle={() => goTo("handle-door", "game")} />
-        </div>
+        <Hero reels={wall?.reels} onExplore={() => goTo("explore", "hero")} />
         <StoryDemo reels={wall?.reels} />
-        <NicheCarousel wall={wall} />
+        <GuessGame onExplore={() => goTo("explore", "game")} onHandle={() => goTo("handle-door", "game")} />
+        <Niches wall={wall} />
 
-        <section id="questions" className="scroll-mt-16 bg-white">
-          <div className={`${wrap} grid gap-6 py-16 sm:py-24 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16`}>
-            <h2 className="type-wide text-[38px] sm:text-[60px]">Good questions</h2>
-            <div className="divide-y-2 divide-pop-ink border-y-2 border-pop-ink">
-              {FAQS.map((f, i) => (
-                <details key={f.q} open={i === 0} className="group [&_summary::-webkit-details-marker]:hidden">
-                  <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[19px] font-extrabold tracking-tight">
-                    {f.q}
-                    <ChevronDown className="size-6 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
-                  </summary>
-                  <p className="max-w-[60ch] pb-6 text-[17px] leading-relaxed">{f.a}</p>
-                </details>
-              ))}
-            </div>
+        <section id="questions" className="mx-auto w-full max-w-[680px] scroll-mt-16 px-5 py-12 sm:px-6 sm:py-16">
+          <h2 className="text-center text-[28px] font-medium leading-tight tracking-[-0.025em] sm:text-[38px]">Questions</h2>
+          <div className="mt-8 divide-y divide-dusk/15 border-y border-dusk/15">
+            {FAQS.map((f) => (
+              <details key={f.q} className="group [&_summary::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[17px]">
+                  {f.q}
+                  <ChevronDown className="size-5 shrink-0 text-dusk/65 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <p className="pb-5 text-[16px] leading-relaxed text-dusk/75">{f.a}</p>
+              </details>
+            ))}
           </div>
-        </section>
-
-        <section ref={endRef} className="overflow-hidden bg-pop-pink pb-14 pt-10 sm:pb-20 sm:pt-14">
-          <div aria-hidden className="-rotate-2">
-            {reels.length > 3 && <CoverRow reels={reels.slice(0, 18)} load={moved} />}
-          </div>
-          <div className={`${wrap} mt-10 grid items-end gap-7 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-14`}>
-            <h2 className="type-wide text-balance text-[46px] sm:text-[84px]">What will you post next?</h2>
-            <div>
-              <HandleForm from="landing" pop />
-              <button type="button" onClick={() => goTo("explore", "end")} className="mt-3 min-h-11 text-[16px] font-bold underline underline-offset-4">
-                Or explore without a handle
-              </button>
-            </div>
+          <div className="mt-10 text-center">
+            <button type="button" onClick={() => goTo("handle-door", "end")} className="min-h-12 rounded-full bg-dusk px-7 text-[16px] font-medium text-paper transition-transform active:scale-[0.98]">
+              Show my 3 Reels
+            </button>
           </div>
         </section>
       </main>
-      <footer className="bg-pop-ink text-white">
-        <p className={`${wrap} py-7 text-[14px] text-white/85`}>Made in India for creators. Not affiliated with Instagram or Meta.</p>
+      <footer className="border-t border-dusk/15">
+        <p className="mx-auto w-full max-w-[1080px] px-5 py-7 text-[14px] text-dusk/75 sm:px-6">Made in India for creators. Not affiliated with Instagram or Meta.</p>
       </footer>
-
-      {moved && !startSeen && !gameSeen && !endSeen && (
-        <div className="fixed inset-x-0 bottom-0 z-40 animate-rise bg-pop-ink p-3 pb-[calc(12px+env(safe-area-inset-bottom))] sm:hidden">
-          <button
-            type="button"
-            onClick={() => {
-              logEvent("sticky_click");
-              goTo("handle-door", "sticky");
-            }}
-            className="min-h-13 w-full rounded-xl bg-pop-pink text-[17px] font-bold text-pop-ink"
-          >
-            Show my 3 Reels
-          </button>
-        </div>
-      )}
     </div>
   );
 }
