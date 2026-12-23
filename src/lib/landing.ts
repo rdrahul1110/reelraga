@@ -23,7 +23,7 @@ export const NICHES: NicheOption[] = [
   { id: "fashion", label: "Fashion", emoji: "👗", category: "Fashion / outfits", line: "Outfit Reels that beat their usual, what each one did, and a plan to shoot yours.", mode: "app" },
   { id: "grwm", label: "GRWM", emoji: "💄", category: "Beauty / GRWM", line: "GRWM Reels that broke out, what they do in the first 3 seconds, and a plan to shoot yours.", mode: "app" },
   { id: "fitness", label: "Fitness", emoji: "🏋️", category: "Fitness", line: "Fitness and mindset Reels that broke out, the opening line that hooked people, and a plan to shoot yours.", mode: "app" },
-  { id: "other", label: "Something else", emoji: "✨", category: "Something else", line: "We're adding niches by demand. Tell us yours and the most-asked niche comes next.", mode: "waitlist" },
+  { id: "other", label: "Something else", emoji: "✨", category: "Something else", line: "We're adding niches by demand. For now, look around or type your handle below.", mode: "waitlist" },
 ];
 
 export const nicheById = (id: LandingNiche | null | undefined) => NICHES.find((n) => n.id === id) ?? null;

@@ -5,7 +5,7 @@ import { logEvent } from "@/lib/landing";
 import { PREVIEW_KEY, unlockPreview } from "@/lib/waitlist";
 
 /** The handle box. No password, no sign-up: it only opens /picks. */
-export function HandleForm({ from, button = "Show my 3 Reels", pop = false }: { from: "landing" | "you" | "picks"; button?: string; /** Landing page look: ink button on a colour block. */ pop?: boolean }) {
+export function HandleForm({ from, button = "Show my 3 Reels" }: { from: "landing" | "you" | "picks"; button?: string }) {
   const id = useId();
   const navigate = useNavigate();
   const [text, setText] = useState("");
@@ -26,16 +26,14 @@ export function HandleForm({ from, button = "Show my 3 Reels", pop = false }: { 
         void navigate({ to: "/picks", search: { h } });
       }}
     >
-      <label htmlFor={id} className={pop ? "sr-only" : "mb-2 block text-[14px] font-bold"}>
+      <label htmlFor={id} className="mb-2 block text-[14px] font-bold">
         Your Instagram handle
       </label>
-      <div className={`flex flex-wrap gap-2 p-1.5 ${pop ? "rounded-full bg-transparent text-dusk border border-dusk/30 focus-within:border-dusk" : "rounded-2xl bg-card text-foreground border border-foreground/50 focus-within:border-foreground"}`}>
-        <span className="flex min-w-0 flex-[1_1_120px] items-center pl-2.5">
-          {!pop && (
-            <span aria-hidden className="text-[17px] font-bold text-muted-foreground">
-              @
-            </span>
-          )}
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-foreground/50 bg-card p-1.5 focus-within:border-foreground">
+        <span className="flex min-w-0 flex-[1_1_150px] items-center pl-2.5">
+          <span aria-hidden className="text-[17px] font-bold text-muted-foreground">
+            @
+          </span>
           <input
             id={id}
             name="h"
@@ -44,7 +42,7 @@ export function HandleForm({ from, button = "Show my 3 Reels", pop = false }: { 
               setText(e.target.value);
               setError("");
             }}
-            placeholder={pop ? "Instagram handle" : "your_handle"}
+            placeholder="your_handle"
             autoComplete="off"
             autoCapitalize="none"
             autoCorrect="off"
@@ -52,14 +50,14 @@ export function HandleForm({ from, button = "Show my 3 Reels", pop = false }: { 
             enterKeyHint="go"
             aria-invalid={Boolean(error)}
             aria-describedby={`${id}-e`}
-            className={`min-h-12 w-full min-w-0 bg-transparent px-2 outline-none ${pop ? "text-[16px] placeholder:text-dusk/65" : "text-[17px] font-semibold placeholder:font-medium placeholder:text-muted-foreground"}`}
+            className="min-h-12 w-full min-w-0 bg-transparent px-2 text-[17px] font-semibold outline-none placeholder:font-medium placeholder:text-muted-foreground"
           />
         </span>
-        <button type="submit" className={`min-h-12 px-5 text-[16px] transition-transform active:scale-[0.98] ${pop ? "flex-none rounded-full bg-dusk font-medium text-paper" : "flex-[1_0_auto] rounded-xl font-bold bg-ig-gradient text-primary-foreground"}`}>
+        <button type="submit" className="min-h-12 flex-[1_0_auto] rounded-xl bg-ig-gradient px-5 text-[16px] font-bold text-primary-foreground transition-transform active:scale-[0.98]">
           {button}
         </button>
       </div>
-      <p id={`${id}-e`} aria-live="polite" className={`text-[13px] font-semibold ${pop ? (error ? "mt-2 pl-4 text-dusk" : "") : "mt-1.5 min-h-5 text-crowded"}`}>
+      <p id={`${id}-e`} aria-live="polite" className="mt-1.5 min-h-5 text-[13px] font-semibold text-crowded">
         {error}
       </p>
       <input type="hidden" name="preview" value={PREVIEW_KEY} />

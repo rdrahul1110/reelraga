@@ -151,8 +151,8 @@ export function Quiz() {
             Riyaz.ai gives you answers like these for every Reel you make, based on creators like you.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <a href="#join" className="inline-flex h-12 items-center gap-2 rounded-full bg-ig-gradient px-6 text-[15px] font-bold text-primary-foreground shadow-ig">
-              Join the waitlist <ArrowRight className="size-4" aria-hidden />
+            <a href="#handle" className="inline-flex h-12 items-center gap-2 rounded-full bg-ig-gradient px-6 text-[15px] font-bold text-primary-foreground shadow-ig">
+              Show my 3 Reels <ArrowRight className="size-4" aria-hidden />
             </a>
             <button
               type="button"

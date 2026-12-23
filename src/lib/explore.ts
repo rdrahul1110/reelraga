@@ -31,13 +31,6 @@ export interface PickReel {
   watched: boolean;
   why?: string;
 }
-export interface GuessRound {
-  n: number;
-  followers: number;
-  why: string;
-  win: { video_id: string; line: string; views: number; thumb: string | null };
-  lose: { line: string; views: number; thumb: string | null };
-}
 export interface OpeningLine {
   video_id: string;
   kind: "talk" | "me" | "wait";
@@ -50,30 +43,12 @@ export interface OpeningLine {
   script_ready: boolean;
 }
 
-/** A cover on the landing page. Which Reels appear is hand-picked in the database; the numbers are live. */
-export interface WallReel {
-  video_id: string;
-  handle: string;
-  niche: AppNiche;
-  page: "style" | "reel";
-  thumb: string;
-  views: number;
-  followers: number;
-  hero: boolean;
-}
-export interface LandingWall {
-  reels: WallReel[];
-  niches: Partial<Record<AppNiche, { reels: number; creators: number }>>;
-}
-
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args);
   if (error) throw new Error(error.message);
   return data as T;
 }
 const TEN_MIN = 10 * 60 * 1000;
-export const guessRoundsQuery = queryOptions({ queryKey: ["guess-rounds"], queryFn: () => rpc<GuessRound[]>("get_guess_rounds"), staleTime: TEN_MIN });
-export const landingWallQuery = queryOptions({ queryKey: ["landing-wall"], queryFn: () => rpc<LandingWall>("get_landing_wall"), staleTime: TEN_MIN });
 export const exploreCardsQuery = (niche: AppNiche) => queryOptions({ queryKey: ["explore-cards", niche], queryFn: () => rpc<PickReel[]>("get_explore_cards", { p_niche: niche, p_limit: 20 }), staleTime: TEN_MIN });
 export const openingLinesQuery = (niche: string) => queryOptions({ queryKey: ["opening-lines", niche], queryFn: () => rpc<OpeningLine[]>("get_opening_lines", { p_niche: niche }), staleTime: TEN_MIN });
 

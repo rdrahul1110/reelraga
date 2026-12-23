@@ -93,11 +93,8 @@ export function MainAction({ niche, compact = false }: { niche: LandingNiche; co
       </Link>
     );
   }
-  return (
-    <a href="#join" className={big} onClick={() => logEvent(compact ? "sticky_click" : "try_click", { niche })}>
-      Tell us your niche <ArrowRight className="size-5" aria-hidden />
-    </a>
-  );
+  // A niche we don't cover yet: the handle box below is their way in.
+  return null;
 }
 
 /** Real Reels and songs from our database, for the picked niche. */

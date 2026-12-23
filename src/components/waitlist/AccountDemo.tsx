@@ -125,12 +125,12 @@ export function AccountDemo() {
 
         <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
           <a
-            href="#join"
+            href="#handle"
             className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ig-gradient px-7 text-[15px] font-bold text-primary-foreground shadow-ig transition-transform hover:scale-[1.02] active:scale-[0.98]"
           >
-            Get my free audit first <ArrowUpRight className="size-4" aria-hidden />
+            Show my 3 Reels <ArrowUpRight className="size-4" aria-hidden />
           </a>
-          <p className="text-[13px] text-muted-foreground">Early members get their audit before anyone else.</p>
+          <p className="text-[13px] text-muted-foreground">The audit opens in small batches.</p>
         </div>
       </div>
     </div>
