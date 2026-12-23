@@ -27,7 +27,7 @@ export function useShotListFlag() {
   const [v, setV] = useState<{ id: string; key: string } | null>(null);
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (p.has("shotlist")) setV({ id: p.get("shotlist") || "dhruv-sample-1", key: p.get("key") ?? "" });
+    if (p.has("shotlist")) setV({ id: p.get("shotlist") || "dhruv-sample-2", key: p.get("key") ?? "" });
   }, []);
   return v;
 }
@@ -379,7 +379,7 @@ export function ShotListPreview({ id, reviewKey }: { id: string; reviewKey: stri
               <ul className="mt-1 list-disc pl-5 text-[15px]">
                 <li>{board.old.beats} beats, one card each, no separate takes</li>
                 <li>Camera notes on every beat: “{board.old.film}”</li>
-                <li>Stretched to {board.old.total} s for about {Math.round(board.old.speak)} s of words</li>
+                <li>{board.old.total} s long for about {Math.round(board.old.speak)} s of words</li>
                 <li>Robotic device voice, no feeling</li>
               </ul></div>
             <div className="rounded-2xl border border-pink-strong bg-card p-4"><h3 className="text-[18px] font-extrabold">New shot list</h3>
