@@ -24,6 +24,7 @@ import { logEvent, nicheById, useLandingNiche } from "@/lib/landing";
 import { getCount } from "@/lib/waitlist";
 import { NicheFinderTest, useNicheTestFlag } from "@/components/waitlist/NicheFinderTest";
 import { EvalReview, QuickTagReview, useEvalReviewFlag } from "@/components/waitlist/EvalReview";
+import { QuickWatchReview, useQuickWatchFlag } from "@/components/waitlist/QuickWatchReview";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -485,6 +486,8 @@ function StickyJoin() {
 function Waitlist() {
   const nicheTest = useNicheTestFlag();
   const evalFlag = useEvalReviewFlag();
+  const quickWatchKey = useQuickWatchFlag();
+  if (quickWatchKey !== null) return <QuickWatchReview reviewKey={quickWatchKey} />;
   if (evalFlag) return evalFlag.set.startsWith("qt-") ? <QuickTagReview reviewKey={evalFlag.key} setId={evalFlag.set} /> : <EvalReview reviewKey={evalFlag.key} />;
   return (
     <div className="min-h-screen bg-background pb-[76px] text-foreground md:pb-0">
