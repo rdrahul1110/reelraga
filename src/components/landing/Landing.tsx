@@ -34,12 +34,12 @@ function goTo(id: "explore" | "handle-door", from: string) {
 }
 
 /** A slow row of real covers behind the last section. */
-function CoverRow({ reels, back = false }: { reels: WallReel[]; back?: boolean }) {
+function CoverRow({ reels, load }: { reels: WallReel[]; load: boolean }) {
   return (
-    <div className="marquee-row flex w-max" style={{ ["--marquee-time" as string]: `${reels.length * 7}s`, animationDirection: back ? "reverse" : "normal" }}>
+    <div className="marquee-row flex w-max" style={{ ["--marquee-time" as string]: `${reels.length * 7}s` }}>
       {[...reels, ...reels].map((r, i) => (
-        <span key={i} className="mr-3 block h-[213px] w-[120px] shrink-0 overflow-hidden rounded-2xl sm:mr-4 sm:h-[284px] sm:w-[160px]">
-          <Cover src={r.thumb} alt="" />
+        <span key={i} className="mr-3 block h-[213px] w-[120px] shrink-0 overflow-hidden rounded-2xl bg-pop-ink/20 sm:mr-4 sm:h-[284px] sm:w-[160px]">
+          <Cover src={r.thumb} alt="" eager={load} />
         </span>
       ))}
     </div>
@@ -115,7 +115,7 @@ export function Landing() {
 
         <section ref={endRef} className="overflow-hidden bg-pop-pink pb-14 pt-10 sm:pb-20 sm:pt-14">
           <div aria-hidden className="-rotate-2">
-            {reels.length > 3 && <CoverRow reels={reels} />}
+            {reels.length > 3 && <CoverRow reels={reels.slice(0, 18)} load={moved} />}
           </div>
           <div className={`${wrap} mt-10 grid items-end gap-7 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-14`}>
             <h2 className="type-wide text-balance text-[46px] sm:text-[84px]">What will you post next?</h2>

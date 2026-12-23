@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Pause, Play } from "lucide-react";
 import { HandleForm } from "@/components/explore/HandleForm";
@@ -95,14 +95,27 @@ export function Hero({ reels }: { reels: WallReel[] | undefined }) {
   const openNiche = useOpenNiche();
   const now = n ? heroes[pos % n] : undefined;
 
+  // Never swipe to a cover that hasn't arrived yet: on a slow phone the feed simply waits for it.
+  const ready = useRef(new Set<string>());
+  useEffect(() => {
+    for (const r of reels ?? []) {
+      if (!r.hero) continue;
+      const img = new Image();
+      img.onload = img.onerror = () => ready.current.add(r.thumb);
+      img.src = r.thumb;
+    }
+  }, [reels]);
+  const next = n ? heroes[(pos + 1) % n]?.thumb : undefined;
+
   useEffect(() => {
     if (!n || paused || still || !seen) return;
     const t = window.setInterval(() => {
+      if (next && !ready.current.has(next)) return;
       setSlide(true);
       setPos((p) => (p >= n ? 0 : p + 1));
     }, STEP_MS);
     return () => window.clearInterval(t);
-  }, [n, paused, still, seen]);
+  }, [n, next, paused, still, seen]);
 
   const openReel = () => {
     if (!now) return;
