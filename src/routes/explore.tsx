@@ -77,17 +77,21 @@ function Explore() {
                 {at + 1} of {total}
               </span>
             </div>
-            <article key={card.video_id} className="relative mt-1 h-[min(56vh,470px)] min-h-[340px] animate-rise overflow-hidden rounded-3xl bg-foreground">
-              <Cover src={card.thumb} alt={`Reel by @${card.handle}`} eager />
-              <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/20 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-5 text-white">
-                {(card.line ?? card.song) && <p className="text-balance text-[19px] font-bold leading-snug">{card.line ? `“${card.line}”` : card.song}</p>}
-                <p className="mt-2 text-[32px] font-extrabold leading-none tracking-tight tabular-nums">{fmtCount(card.views)} views</p>
-                <p className="mt-1.5 text-[14px]">
-                  @{card.handle}
-                  {card.followers != null ? ` · ${fmtCount(card.followers)} followers` : ""}
+            {/* The words sit under the cover, not on it: many covers already have text in the middle. */}
+            <article key={card.video_id} className="mt-1 flex h-[min(58vh,490px)] min-h-[380px] animate-rise flex-col overflow-hidden rounded-3xl bg-foreground text-background">
+              <div className="min-h-0 flex-1">
+                <Cover src={card.thumb} alt={`Reel by @${card.handle}`} eager />
+              </div>
+              <div className="shrink-0 px-5 pb-2 pt-3.5">
+                <p className="flex flex-wrap items-baseline gap-x-2.5">
+                  <span className="text-[25px] font-extrabold leading-none tracking-tight tabular-nums">{fmtCount(card.views)} views</span>
+                  <span className="min-w-0 truncate text-[13.5px] opacity-80 tabular-nums">
+                    @{card.handle}
+                    {card.followers != null ? ` · ${fmtCount(card.followers)} followers` : ""}
+                  </span>
                 </p>
-                <Link to={card.page === "style" ? "/style/$id" : "/reel/$id"} params={{ id: card.video_id }} className="mt-1 inline-flex min-h-11 items-center text-[15px] font-bold underline underline-offset-4">
+                {(card.line ?? card.song) && <p className="mt-1.5 line-clamp-2 text-[15px] leading-snug">{card.line ? `“${card.line}”` : card.song}</p>}
+                <Link to={card.page === "style" ? "/style/$id" : "/reel/$id"} params={{ id: card.video_id }} className="inline-flex min-h-11 items-center text-[14.5px] font-bold underline underline-offset-4">
                   See why it worked
                 </Link>
               </div>
