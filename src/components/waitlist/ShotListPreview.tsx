@@ -260,7 +260,7 @@ export function ShotListPreview({ id, reviewKey }: { id: string; reviewKey: stri
               {([
                 ["Do", s.action],
                 ["Say", s.say.length ? s.say.join(" ") : "Nothing: let the shot breathe."],
-                ["How to say it", data?.voices.cues?.filter((c) => c.shot === s.n).map((c) => c.cue).join("; ") ?? ""],
+                ["How to say it (for you)", data?.voices.cues?.filter((c) => c.shot === s.n).map((c) => c.cue).join("; ") ?? ""],
                 ["Text on screen", s.on_screen ? `“${s.on_screen}”` : ""],
                 ["Photo on top", s.layout === "top_inset" ? s.inset : ""],
                 ["Breakout did", s.breakout_did],
@@ -359,7 +359,7 @@ export function ShotListPreview({ id, reviewKey }: { id: string; reviewKey: stri
         <div className="mx-auto max-w-[1180px] px-4">
           <h2 className="text-[26px] font-extrabold">The two voices</h2>
           <div className="mt-3 grid gap-4 md:grid-cols-2">
-            {([["Gemini voice", G, "Free key. One request for the whole script, read with the delivery notes; code cuts it at the pauses."], ["Sarvam voice", S, "Paid per character. One request per shot."]] as [string, Voice | undefined, string][]).map(([name, v, how]) => (
+            {([["Gemini voice", G, "Free key, one request for the whole script. It gets only the lines: when it was given acting notes it read them out loud. Code cuts the track into one clip per shot."], ["Sarvam voice", S, "Paid per character. One request per shot."]] as [string, Voice | undefined, string][]).map(([name, v, how]) => (
               <div key={name} className="rounded-2xl border border-border bg-card p-4 text-[15px]">
                 <h3 className="text-[18px] font-extrabold">{name}</h3>
                 {v ? (
@@ -386,7 +386,7 @@ export function ShotListPreview({ id, reviewKey }: { id: string; reviewKey: stri
               <ul className="mt-1 list-disc pl-5 text-[15px]">
                 <li>{shots.length} takes with framing, angle and what to do</li>
                 <li>Timed from the real voice: {Math.round(total)} s, no dead air</li>
-                <li>A delivery note per line, and an AI voice that follows it</li>
+                <li>A delivery note per line for you, and a real AI voice at a natural pace</li>
                 <li>Setup, {board.inset_list.length} photos to collect, filming order</li>
               </ul></div>
           </div>
