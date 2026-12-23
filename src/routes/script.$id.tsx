@@ -4,9 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Copy, Pencil, Sparkles } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
+import { StepLine } from "@/components/explore/StepLine";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons } from "@/components/app/States";
 import { igButton } from "@/components/app/ui-classes";
+import { logEvent } from "@/lib/landing";
 import { ShotList } from "@/components/script/ShotList";
 import { ScriptPlayer } from "@/components/script/ScriptPlayer";
 import { ProfileForm } from "@/components/style/MakeItMine";
@@ -73,8 +75,10 @@ function ScriptPage() {
     setBusy(true);
     const r = await writeScript({ video_id: id, profile, answers });
     setBusy(false);
+    if (r.error === "limit") return void toast("Today's free scripts are used up. Come back tomorrow. Browsing still works.");
     if (r.error || !r.script) return void toast(r.message ?? "Couldn't write it. Try again.");
     save(r);
+    logEvent("script_ready", { video_id: id });
     setRedo(false);
     void makeBoard(r);
   };
@@ -108,6 +112,7 @@ function ScriptPage() {
     <>
       <AppHeader back title="Your script" />
       <main className="space-y-4 px-4 pb-28 pt-3">
+        <StepLine at={2} />
         <div>
           <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-pink-strong">Recipe from @{d.handle}'s breakout</p>
           <p className="text-[14.5px] font-semibold leading-snug">{dw.plan.idea}</p>

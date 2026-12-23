@@ -140,7 +140,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 /**
- * While we're on the waitlist, every app page sends visitors back to the waitlist page.
+ * App pages open once someone picks a way in on the landing page (explore or their handle); a bare link goes to the landing page first.
  * Open any page once with ?preview=<PREVIEW_KEY> to use the full app on that device.
  */
 function PreviewGate({ children, home = false }: { children: ReactNode; home?: boolean }) {
@@ -150,12 +150,10 @@ function PreviewGate({ children, home = false }: { children: ReactNode; home?: b
     const viaLink = cameWithPreviewKey();
     const ok = checkPreviewAccess();
     setAllowed(ok);
-    // The tester link unlocks this device, then starts on the homepage like a real visitor;
-    // "Open the app" there leads into the app.
+    // The tester link unlocks this device, then starts on the landing page like a real visitor.
     if (!ok) void router.navigate({ to: "/", replace: true });
-    // Testers land on the full product homepage first; its "Open the app" leads into the app.
-    // Exception: the Instagram connect pages keep the tester where they are.
-    else if (viaLink && !home && !window.location.pathname.startsWith("/connect")) void router.navigate({ to: "/home", replace: true });
+    // Exceptions: the Instagram connect pages, and a personal "3 picks" link, keep the tester where they are.
+    else if (viaLink && !home && !window.location.pathname.startsWith("/connect") && !window.location.pathname.startsWith("/picks")) void router.navigate({ to: "/", replace: true });
   }, [router, home]);
   if (!allowed) return null;
   return <>{children}</>;

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronRight, Music, Pause, PenLine, Play, Sparkles, TrendingUp, Users } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { Cover } from "@/components/reel/Cover";
+import { OpeningLines } from "@/components/explore/OpeningLines";
 import { HookCard, RephraseSheet } from "@/components/hooks/Hooks";
 import { WallSheet } from "@/components/start/WallSheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,6 +48,7 @@ function Ideas() {
     <>
       <TopBar title="Ideas" />
       <main className="space-y-6 px-3 pb-28 pt-2">
+        {!music && niche && <OpeningLines niche={niche} />}
         {music && (
           <section aria-label="Songs to cover this week">
             <div className="flex items-center justify-between">
@@ -86,6 +88,7 @@ function Ideas() {
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
         </Link>
 
+        {(hooks.isPending || (hooks.data ?? []).length > 0 || hookKind !== "screen") && (
         <section aria-label="Hooks and captions that worked">
           <h2 className={H2}>
             <PenLine className="size-4.5 text-primary-strong" aria-hidden /> Hooks & captions that worked
@@ -124,6 +127,7 @@ function Ideas() {
             </div>
           )}
         </section>
+        )}
 
         {music && rising.length > 0 && (
           <section aria-label="Be early">

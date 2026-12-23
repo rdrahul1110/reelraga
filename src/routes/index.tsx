@@ -15,6 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { LogoMark } from "@/components/app/Logo";
+import { Landing } from "@/components/landing/Landing";
 import { JoinForm } from "@/components/waitlist/JoinForm";
 import { Quiz, Reveal, Showcase, StatsBand, StudiedStrip } from "@/components/waitlist/Engage";
 import { StoryPhone } from "@/components/waitlist/StoryPhone";
@@ -30,19 +31,19 @@ import { ShotListPreview, useShotListFlag } from "@/components/waitlist/ShotList
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Riyaz.ai — See what's breaking out in your niche, and how to make your own" },
+      { title: "Riyaz.ai — Guess which Reel took off, then make yours" },
       {
         name: "description",
         content:
-          "Riyaz.ai studies your Reels next to Reels by creators your size that took off, tells you what's working, what isn't, and what to post next. Join the waitlist for a free account audit.",
+          "Real Reels by small creators that took off. See why each one worked, then get a script and shot list for your own. Free, no sign-up.",
       },
-      { property: "og:title", content: "Riyaz.ai — Coming soon" },
-      { property: "og:description", content: "A free audit of your Instagram Reels: what's working, what isn't, and what to post next. Join the waitlist." },
+      { property: "og:title", content: "Riyaz.ai — Guess which Reel took off, then make yours" },
+      { property: "og:description", content: "Real Reels by small creators that took off, why each one worked, and a script and shot list for your own." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Waitlist,
+  component: Home,
 });
 
 const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
@@ -484,14 +485,23 @@ function StickyJoin() {
   );
 }
 
-function Waitlist() {
+/** The earlier waitlist page, kept so we can compare: open the site with ?page=waitlist. */
+function useOldPageFlag(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(new URLSearchParams(window.location.search).get("page") === "waitlist"), []);
+  return on;
+}
+
+function Home() {
   const nicheTest = useNicheTestFlag();
   const evalFlag = useEvalReviewFlag();
   const quickWatchKey = useQuickWatchFlag();
   const shotList = useShotListFlag();
+  const oldPage = useOldPageFlag();
   if (shotList) return <ShotListPreview id={shotList.id} reviewKey={shotList.key} />;
   if (quickWatchKey !== null) return <QuickWatchReview reviewKey={quickWatchKey} />;
   if (evalFlag) return evalFlag.set.startsWith("qt-") ? <QuickTagReview reviewKey={evalFlag.key} setId={evalFlag.set} /> : <EvalReview reviewKey={evalFlag.key} />;
+  if (!oldPage && !nicheTest) return <Landing />;
   return (
     <div className="min-h-screen bg-background pb-[76px] text-foreground md:pb-0">
       <Nav />

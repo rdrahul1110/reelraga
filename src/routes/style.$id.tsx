@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, ExternalLink, Eye, Flame, Hash, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/app/AppHeader";
+import { StepLine } from "@/components/explore/StepLine";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { Cover } from "@/components/reel/Cover";
@@ -66,6 +67,7 @@ function StyleReelPage() {
   const plan = d.deep_watch?.plan ? deepStylePlan(d.deep_watch.plan, tagPlan) : tagPlan;
   const done = checks[`style:${id}`] ?? [];
   const total = plan.reduce((n, s) => n + s.steps.length, 0);
+  const scriptReady = Boolean(d.deep_watch?.plan && d.deep_watch.script_questions?.length);
   const label = styleLabelText(d.label);
   const reach = styleReachLine(d);
   const word = styleNicheWord(d.niche);
@@ -87,6 +89,7 @@ function StyleReelPage() {
     <>
       <AppHeader back title="Why it worked" />
       <main className="space-y-4 px-3 pb-40 pt-3">
+        <StepLine at={1} />
         <ReelPlayer
           link={d.permalink}
           handle={d.handle}
@@ -232,6 +235,11 @@ function StyleReelPage() {
               {done.length}/{total} done
             </p>
           </div>
+          {scriptReady && (
+            <button type="button" onClick={() => void copyPlan()} className="mt-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-[13px] font-semibold text-primary-strong">
+              <Copy className="size-4" aria-hidden /> Copy this plan
+            </button>
+          )}
           {d.deep_watch?.plan?.idea && (
             <p className="mt-1.5 rounded-xl bg-pink-soft p-3 text-[14px] font-semibold leading-snug">
               <span className="block text-[11.5px] font-bold uppercase tracking-[0.1em] text-pink-strong">The recipe</span>
@@ -279,14 +287,21 @@ function StyleReelPage() {
         )}
       </main>
 
+      {/* One main button: write my script when this Reel is ready for it, else take the plan along. */}
       <BottomDock>
-        <button
-          type="button"
-          onClick={() => void copyPlan()}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ig-gradient text-[15px] font-bold text-primary-foreground shadow-ig"
-        >
-          <Copy className="size-4" aria-hidden /> Copy my shot plan
-        </button>
+        {scriptReady ? (
+          <Link to="/script/$id" params={{ id: d.video_id }} className="inline-flex h-13 w-full items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground shadow-ig">
+            Make my version
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void copyPlan()}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ig-gradient text-[15px] font-bold text-primary-foreground shadow-ig"
+          >
+            <Copy className="size-4" aria-hidden /> Copy my shot plan
+          </button>
+        )}
       </BottomDock>
     </>
   );

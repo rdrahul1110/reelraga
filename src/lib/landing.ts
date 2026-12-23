@@ -40,7 +40,19 @@ export type PageEvent =
   | "form_join"
   | "step2_save"
   | "sticky_click"
-  | "early_look_view";
+  | "early_look_view"
+  // The game, the two ways in and what people do next
+  | "game_answer"
+  | "game_done"
+  | "door_click"
+  | "taste_vote"
+  | "taste_done"
+  | "handle_search"
+  | "handle_result"
+  | "pick_open"
+  | "picks_rating"
+  | "line_use"
+  | "script_ready";
 
 /** Fire-and-forget funnel event. No personal data: a random device id, the event and a small label. */
 export function logEvent(event: PageEvent, props?: Record<string, string | number | boolean>) {

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Lock, LockOpen, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { TopBar } from "@/components/app/TopBar";
+import { SampleAudit } from "@/components/explore/SampleAudit";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtCount } from "@/lib/format";
@@ -89,11 +90,12 @@ function ConnectPage() {
         {c?.connected ? <ReportCard /> : null}
         {conn.isPending || c?.connected ? null : (
           <>
-            <section className="text-center">
+            <SampleAudit />
+            <section className="border-t border-border pt-7 text-center">
               <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-ig-gradient text-primary-foreground shadow-ig">
                 <LockOpen className="size-8" aria-hidden />
               </span>
-              <h1 className="mt-4 text-[24px] font-extrabold leading-tight">See the numbers only you can see</h1>
+              <h2 className="mt-4 text-[22px] font-extrabold leading-tight">Go deeper: connect Instagram</h2>
               <p className="mt-2 text-[15px] text-muted-foreground">
                 Where viewers swipe away, how long they watch, and what they share, for every Reel.
               </p>

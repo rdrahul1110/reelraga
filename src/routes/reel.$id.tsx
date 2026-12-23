@@ -5,6 +5,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronDown, Clapperboard, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, Play, Sun, Type, type LucideIcon } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
+import { StepLine } from "@/components/explore/StepLine";
 import { BottomDock } from "@/components/app/BottomDock";
 import { Fold } from "@/components/app/Fold";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
@@ -54,6 +55,7 @@ function ReelPage() {
     <>
       <AppHeader step={2} back title="Why it worked" />
       <main className="space-y-4 px-4 pb-64 pt-4">
+        <StepLine at={1} />
         {q.isPending && (
           <>
             <Skeleton className="mx-auto aspect-[9/16] h-[52vh] max-h-[460px] rounded-2xl" />
