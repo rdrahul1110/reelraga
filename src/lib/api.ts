@@ -144,6 +144,8 @@ export interface ReelDetail {
   counts: Counts;
   mine: Feedback[];
   offer?: ReelOffer | null;
+  /** Deep watch, or the quicker medium watch when there's no deep watch yet (see DeepWatch.source). */
+  deep_watch?: DeepWatch | null;
 }
 
 export interface PlanReference {
@@ -668,6 +670,9 @@ export const reelHooksQuery = (videoId: string) =>
 
 /** Frame-by-frame + word-by-word analysis of one Reel (Gemini at high detail + Sarvam speech numbers). Test rollout. */
 export type DeepWatch = {
+  /** "deep" = the full analysis; "medium" = the quicker one (cheaper model, lighter video), shown when there's no deep watch yet. */
+  source?: "deep" | "medium";
+  is_talking?: boolean | null;
   model: string;
   summary: string | null;
   why: { reason: string; moment_t: string; evidence: string }[] | null;

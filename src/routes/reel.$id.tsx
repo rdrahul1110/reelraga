@@ -1,4 +1,5 @@
 import { OfferCard } from "@/components/reel/OfferCard";
+import { DeepWatch } from "@/components/style/DeepWatch";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -260,6 +261,8 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
       <ReelVerdict d={k} />
 
       <OfferCard offer={d.offer} />
+
+      {d.deep_watch ? <DeepWatch dw={d.deep_watch} /> : null}
 
       {d.for_you && (d.for_you.this_would_be || d.for_you.like_you_tags.length > 0) && (
         <section className="rounded-xl border border-primary/30 bg-primary-soft p-4">

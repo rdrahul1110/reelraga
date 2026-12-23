@@ -4,19 +4,22 @@ import type { DeepWatch as DW } from "@/lib/api";
 import { answerLabel, clockFromSec, humourLabel } from "@/lib/format";
 import { Fold } from "@/components/app/Fold";
 
-/** Frame-by-frame + word-by-word breakdown. Shown only when a deep-watch result exists for this Reel. */
+/** Frame-by-frame + word-by-word breakdown. Deep watch when we have one, otherwise the quicker medium watch ("Quick watch"). */
 export function DeepWatch({ dw }: { dw: DW }) {
   const dv = dw.devices ?? {};
+  const quick = dw.source === "medium";
   const [all, setAll] = useState(false);
   const rows = dw.timeline ?? [];
   const shown = all ? rows : rows.slice(0, 8);
   return (
     <section aria-labelledby="dw-h" className="rounded-xl border border-pink-strong/30 bg-card p-4">
       <h2 id="dw-h" className="flex items-center gap-1.5 text-[16px] font-extrabold">
-        <ScanEye className="size-4 text-pink-strong" aria-hidden /> Deep watch
+        <ScanEye className="size-4 text-pink-strong" aria-hidden /> {quick ? "Quick watch" : "Deep watch"}
         <span className="rounded-full bg-pink-soft px-2 py-0.5 text-[10.5px] font-bold text-pink-strong">Test</span>
       </h2>
-      <p className="text-[12px] text-muted-foreground">We watched every frame and heard every word.</p>
+      <p className="text-[12px] text-muted-foreground">
+        {quick ? "A quicker look at the whole Reel. It catches the moments and the words, but can miss small details." : "We watched every frame and heard every word."}
+      </p>
       {dw.summary && <p className="mt-2 text-[14px] font-semibold leading-snug">{dw.summary}</p>}
 
       <div className="mt-3 grid grid-cols-2 gap-2">
