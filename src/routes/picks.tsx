@@ -62,7 +62,7 @@ function Picks() {
         ) : !r.ok ? (
           <Box title={PROBLEMS[r.reason].title} body={PROBLEMS[r.reason].body} />
         ) : (
-          <Found r={r} />
+          <Found key={`${r.handle}-${r.niche}`} r={r} />
         )}
       </main>
     </>
@@ -142,7 +142,20 @@ function Found({ r }: { r: Extract<HandleResult, { ok: true }> }) {
         <ExploreInstead title="Nothing close enough yet" />
       ) : (
         <>
-          <h2 className="text-[19px] font-extrabold tracking-tight">{nicheLabel(r.niche)} Reels that fit you</h2>
+          <div>
+            <h2 className="text-[19px] font-extrabold tracking-tight">{nicheLabel(r.niche)} Reels that fit you</h2>
+            {/* People often sit between two niches (a singer with a guitar): let them correct us in one tap. */}
+            <details className="group mt-0.5 [&_summary::-webkit-details-marker]:hidden">
+              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-[14px] font-semibold text-muted-foreground underline underline-offset-4">Not {nicheLabel(r.niche)}?</summary>
+              <div className="flex flex-wrap gap-2 pb-2">
+                {APP_NICHES.filter((x) => x.id !== r.niche).map((x) => (
+                  <Link key={x.id} to="/picks" search={{ h: r.handle, n: x.id }} className="inline-flex min-h-11 items-center rounded-full border border-foreground/40 bg-card px-4 text-[14px] font-semibold active:scale-[0.98]">
+                    {x.label}
+                  </Link>
+                ))}
+              </div>
+            </details>
+          </div>
           <div className="space-y-2.5">
             {r.picks.map((p, i) => (
               <PickCard key={p.video_id} r={p} from="handle" main={i === 0} />
