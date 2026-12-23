@@ -17,7 +17,9 @@ type Item = {
   link: string | null;
   caption: string | null;
   duration: number | null;
-  source: "backup" | "queue" | string | null;
+  source: "backup" | "queue" | "nightly" | string | null;
+  method?: "medium" | "medium_plus" | string | null;
+  sarvam?: string | null;
   at: string;
   secs: number | null;
   tokens: string | null;
@@ -45,7 +47,7 @@ const FILTERS = [
 ] as const;
 type Filter = (typeof FILTERS)[number]["v"];
 
-const SOURCE_LABEL: Record<string, string> = { backup: "Night backup", queue: "Queue" };
+const SOURCE_LABEL: Record<string, string> = { backup: "Deep watch backup", queue: "Queue", nightly: "Nightly batch" };
 
 export function QuickWatchReview({ reviewKey }: { reviewKey: string }) {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -110,7 +112,7 @@ export function QuickWatchReview({ reviewKey }: { reviewKey: string }) {
             <p className="mt-1 text-[17px] font-bold">@{item.handle}</p>
             {item.caption && <p className="mt-1 line-clamp-2 text-[13px] text-muted-foreground">{item.caption}</p>}
             <p className="mt-2 text-[12px] text-muted-foreground">
-              {SOURCE_LABEL[item.source ?? ""] ?? item.source ?? ""}{item.secs != null ? ` · analysed in ${item.secs}s` : ""}{item.tokens ? ` · ${fmtCount(Number(item.tokens))} tokens` : ""}
+              {item.method === "medium_plus" ? "Medium+" : "Medium"}{item.sarvam === "done" ? " (with Sarvam words)" : ""} · {SOURCE_LABEL[item.source ?? ""] ?? item.source ?? ""}{item.secs != null ? ` · analysed in ${item.secs}s` : ""}{item.tokens ? ` · ${fmtCount(Number(item.tokens))} tokens` : ""}
               {" · "}{new Date(item.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
             </p>
           </div>
