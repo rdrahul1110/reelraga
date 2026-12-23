@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { ReelPlayer } from "@/components/reel/ReelPlayer";
 import { DeepWatch } from "@/components/style/DeepWatch";
@@ -120,11 +120,6 @@ export function QuickWatchReview({ reviewKey }: { reviewKey: string }) {
             handle={item.handle}
             poster={<div className="mx-auto grid aspect-[9/16] h-[46vh] max-h-[420px] place-items-center rounded-2xl bg-secondary text-[13px] text-muted-foreground">Tap ▶ to watch here</div>}
           />
-          {item.link && (
-            <a href={item.link} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-foreground text-[15px] font-semibold text-background">
-              Open on Instagram <ExternalLink className="size-4" />
-            </a>
-          )}
 
           {item.medium ? <DeepWatch dw={item.medium} /> : <p className="text-[14px] text-muted-foreground">No Quick watch result.</p>}
 
