@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Laugh, Mic, ScanEye, Smile, Sparkles } from "lucide-react";
 import type { DeepWatch as DW } from "@/lib/api";
-import { answerLabel, clockFromSec, humourLabel } from "@/lib/format";
+import { answerLabel, clockFromSec, humourLabel, isBlankAnswer, saysNoSpeech } from "@/lib/format";
 import { Fold } from "@/components/app/Fold";
 
 /** Frame-by-frame + word-by-word breakdown. Deep watch when we have one, otherwise the quicker medium watch ("Quick watch"). */
@@ -12,7 +12,21 @@ export function DeepWatch({ dw, music = false }: { dw: DW; music?: boolean }) {
   const lyricBits = music ? (dw.timeline ?? []).map((r) => (r.screen_text ?? "").trim().toLowerCase()).filter((t) => t.length > 6) : [];
   const quotesLyrics = (t: string | null | undefined) => Boolean(t) && lyricBits.some((b) => (t as string).toLowerCase().includes(b));
   const [all, setAll] = useState(false);
-  const rows = dw.timeline ?? [];
+  // hide anything with no real content ("none", 0, "no talking"...): it adds reading without adding value
+  const val = (v: string | null | undefined) => (isBlankAnswer(v) ? null : v);
+  const rows = (dw.timeline ?? [])
+    .map((r) => ({ ...r, screen_text: val(r.screen_text), meme: val(r.meme), spoken: val(r.spoken), delivery: val(r.delivery), visual: val(r.visual), sound: val(r.sound),
+      emojis: (r.emojis ?? []).filter((e) => !isBlankAnswer(e)) }))
+    .filter((r) => r.screen_text || r.meme || r.spoken || r.delivery || r.visual || r.sound || r.emojis.length);
+  const humour = (dv.humour_style ?? []).filter((h) => h !== "none" && !isBlankAnswer(h));
+  const checks = (dw.checklist ?? []).filter((c) => c.priority === 1 && !isBlankAnswer(c.answer) && !quotesLyrics(c.answer) && !quotesLyrics(c.evidence));
+  const languageLine = dv.language_mix?.how && !saysNoSpeech(dv.language_mix.how) ? dv.language_mix.how : null;
+  const stats = [
+    dv.emoji_sticker_count ? { icon: <Smile className="size-3.5" />, label: "Emojis & stickers", value: String(dv.emoji_sticker_count) } : null,
+    dv.meme_inserts?.length ? { icon: <Laugh className="size-3.5" />, label: "Meme inserts", value: String(dv.meme_inserts.length) } : null,
+    dw.speech?.words_per_sec ? { icon: <Mic className="size-3.5" />, label: "How fast she talks", value: `${dw.speech.words_per_sec} words/sec` } : null,
+    dw.speech ? { icon: <Mic className="size-3.5" />, label: "English words used", value: `${dw.speech.english_pct}%` } : null,
+  ].filter((x): x is { icon: ReactNode; label: string; value: string } => x !== null);
   const shown = all ? rows : rows.slice(0, 8);
   return (
     <section aria-labelledby="dw-h" className="rounded-xl border border-pink-strong/30 bg-card p-4">
@@ -25,37 +39,36 @@ export function DeepWatch({ dw, music = false }: { dw: DW; music?: boolean }) {
       </p>
       {dw.summary && <p className="mt-2 text-[14px] font-semibold leading-snug">{dw.summary}</p>}
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Stat icon={<Smile className="size-3.5" />} label="Emojis & stickers" value={dv.emoji_sticker_count != null ? String(dv.emoji_sticker_count) : "–"} />
-        <Stat icon={<Laugh className="size-3.5" />} label="Meme inserts" value={String(dv.meme_inserts?.length ?? 0)} />
-        {dw.speech && <Stat icon={<Mic className="size-3.5" />} label="How fast she talks" value={`${dw.speech.words_per_sec} words/sec`} />}
-        {dw.speech && <Stat icon={<Mic className="size-3.5" />} label="English words used" value={`${dw.speech.english_pct}%`} />}
-      </div>
+      {stats.length > 0 && (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {stats.map((s) => <Stat key={s.label} icon={s.icon} label={s.label} value={s.value} />)}
+        </div>
+      )}
 
-      {dv.humour_style?.length ? (
+      {humour.length ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {dv.humour_style.map((h) => (
+          {humour.map((h) => (
             <span key={h} className="rounded-full bg-muted px-2.5 py-1 text-[12px] font-semibold">{humourLabel(h)}</span>
           ))}
         </div>
       ) : null}
-      {dv.language_mix?.how && <p className="mt-2 text-[13px] text-muted-foreground">🗣️ {dv.language_mix.how}</p>}
+      {languageLine && <p className="mt-2 text-[13px] text-muted-foreground">🗣️ {languageLine}</p>}
       {dw.speech?.longest_pause && (
         <p className="mt-1 text-[13px] text-muted-foreground">⏸️ She goes quiet for {dw.speech.longest_pause.sec}s at {clockFromSec(dw.speech.longest_pause.at_sec)}, right before a joke lands</p>
       )}
 
-      {dw.checklist?.length ? (
+      {checks.length ? (
         <div className="mt-4">
           <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Key checks</p>
           <ul className="mt-1.5 divide-y divide-border rounded-lg border border-border">
-            {dw.checklist.filter((c) => c.priority === 1 && !quotesLyrics(c.answer) && !quotesLyrics(c.evidence)).map((c) => (
+            {checks.map((c) => (
               <li key={c.key} className="p-2.5">
                 <p className="text-[12px] text-muted-foreground">{c.question}</p>
                 <p className="text-[14px] font-bold leading-snug">
                   {c.t && <span className="mr-1.5 rounded bg-pink-soft px-1.5 py-0.5 text-[11.5px] text-pink-strong tabular-nums">{c.t}</span>}
                   {answerLabel(c.answer)}
                 </p>
-                {c.evidence && <p className="text-[12.5px] text-muted-foreground">{c.evidence}</p>}
+                {c.evidence && !isBlankAnswer(c.evidence) && <p className="text-[12.5px] text-muted-foreground">{c.evidence}</p>}
               </li>
             ))}
           </ul>
@@ -114,7 +127,7 @@ export function DeepWatch({ dw, music = false }: { dw: DW; music?: boolean }) {
                 <p className="text-[12px] font-extrabold text-pink-strong tabular-nums">{r.t}</p>
                 {/* music Reels: on-screen text is usually the song's lyrics, which we never show */}
                 {!music && r.screen_text && <p className="text-[13px]"><b>On screen:</b> {r.screen_text}</p>}
-                {r.emojis?.length ? <p className="text-[13px]"><b>Emojis/stickers:</b> {r.emojis.join(", ")}</p> : null}
+                {r.emojis.length ? <p className="text-[13px]"><b>Emojis/stickers:</b> {r.emojis.join(", ")}</p> : null}
                 {r.meme && <p className="text-[13px]"><b>Meme:</b> {r.meme}</p>}
                 {r.spoken && <p className="text-[13px]"><b>Says:</b> “{r.spoken}”</p>}
                 {r.delivery && <p className="text-[13px] text-muted-foreground"><b>Tone:</b> {r.delivery}</p>}

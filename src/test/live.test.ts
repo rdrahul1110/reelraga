@@ -1,3 +1,4 @@
+import { isBlankAnswer, saysNoSpeech } from "@/lib/format";
 import { newPeopleLine, reportFix, reportLines, splitSummary } from "@/lib/reportCard";
 import { focusState, focusVerdict, progressLine, smallWin, usualFromSeries, weakestMetric } from "@/lib/loop";
 import { buildStylePlan, styleLabelText, styleReachLine, styleWhyLines } from "@/lib/stylePlan";
@@ -424,5 +425,18 @@ describe("script writer helpers", () => {
     const fit = beatWordFit([{ text: "Diwali sale mein raat do baje", pause_after: 0.5 }, { text: "Myntra pe scroll", pause_after: 0 }], 4, 4.1);
     expect(fit.words).toBe(9);
     expect(fit.max).toBe(16);
+  });
+});
+
+describe("deep / quick watch card hides empty values", () => {
+  it("treats none, 0, n/a and 'no talking' style answers as empty", () => {
+    for (const v of ["none", "None.", "0", 0, "n/a", "no_talking", "No reveal", "unsure", "", null, "No"]) expect(isBlankAnswer(v)).toBe(true);
+  });
+  it("keeps real answers", () => {
+    for (const v of ["0:53", "emotional", "Face mid", "2", "Nobody takes you seriously", "no money for trainer"]) expect(isBlankAnswer(v)).toBe(false);
+  });
+  it("spots a 'no speech' language line", () => {
+    expect(saysNoSpeech("No speech or talking in this video, only a Tamil song plays in the background.")).toBe(true);
+    expect(saysNoSpeech("Spoken entirely in casual Hinglish.")).toBe(false);
   });
 });

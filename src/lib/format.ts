@@ -261,6 +261,16 @@ export const humourLabel = (k: string) => HUMOUR[k] ?? k.replace(/_/g, " ");
 export const clockFromSec = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
 /** Checklist answers come as keys like "starts_mid_action"; show them as plain words. */
+/** Analysis values that carry no information ("none", "0", "n/a", "no talking"...): the deep/quick watch card hides them. */
+export const isBlankAnswer = (v: unknown): boolean => {
+  if (v == null) return true;
+  const s = String(v).trim().toLowerCase().replace(/[.!]+$/, "");
+  if (!s) return true;
+  return /^(none|no|nil|null|n\/?a|na|nothing|zero|0|-|–|unsure|not sure|unknown|not visible|not applicable|not shown|not present|no[ _-]?(talking|speech|text|words|reveal|cta|call[ _-]to[ _-]action|music|sound|product|products|one|outfit|change)s?)$/.test(s);
+};
+/** A sentence that only says "there is no speech / no talking" (e.g. the language line on a music-only Reel). */
+export const saysNoSpeech = (v: unknown): boolean => /^(there is )?(no|zero) (speech|talking|spoken words|dialogue|voice)/i.test(String(v ?? "").trim());
+
 export const answerLabel = (a: string) => (/^[a-z0-9]+(_[a-z0-9]+)+$/.test(a) ? a.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : a);
 
 const MINE_LABELS: Record<string, string> = {
