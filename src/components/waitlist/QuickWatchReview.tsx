@@ -121,11 +121,11 @@ export function QuickWatchReview({ reviewKey }: { reviewKey: string }) {
             poster={<div className="mx-auto grid aspect-[9/16] h-[46vh] max-h-[420px] place-items-center rounded-2xl bg-secondary text-[13px] text-muted-foreground">Tap ▶ to watch here</div>}
           />
 
-          {item.medium ? <DeepWatch dw={item.medium} /> : <p className="text-[14px] text-muted-foreground">No Quick watch result.</p>}
+          {item.medium ? <DeepWatch dw={item.medium} music={item.kind === "music"} /> : <p className="text-[14px] text-muted-foreground">No Quick watch result.</p>}
 
           {item.deep && (
             <Fold title="Compare: deep watch" summary="The full analysis of the same Reel">
-              <DeepWatch dw={item.deep} />
+              <DeepWatch dw={item.deep} music={item.kind === "music"} />
             </Fold>
           )}
 

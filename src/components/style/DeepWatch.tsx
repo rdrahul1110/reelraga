@@ -5,7 +5,7 @@ import { answerLabel, clockFromSec, humourLabel } from "@/lib/format";
 import { Fold } from "@/components/app/Fold";
 
 /** Frame-by-frame + word-by-word breakdown. Deep watch when we have one, otherwise the quicker medium watch ("Quick watch"). */
-export function DeepWatch({ dw }: { dw: DW }) {
+export function DeepWatch({ dw, music = false }: { dw: DW; music?: boolean }) {
   const dv = dw.devices ?? {};
   const quick = dw.source === "medium";
   const [all, setAll] = useState(false);
@@ -109,7 +109,8 @@ export function DeepWatch({ dw }: { dw: DW }) {
             {shown.map((r, i) => (
               <li key={i} className="border-l-2 border-pink-strong/40 pl-2.5">
                 <p className="text-[12px] font-extrabold text-pink-strong tabular-nums">{r.t}</p>
-                {r.screen_text && <p className="text-[13px]"><b>On screen:</b> {r.screen_text}</p>}
+                {/* music Reels: on-screen text is usually the song's lyrics, which we never show */}
+                {!music && r.screen_text && <p className="text-[13px]"><b>On screen:</b> {r.screen_text}</p>}
                 {r.emojis?.length ? <p className="text-[13px]"><b>Emojis/stickers:</b> {r.emojis.join(", ")}</p> : null}
                 {r.meme && <p className="text-[13px]"><b>Meme:</b> {r.meme}</p>}
                 {r.spoken && <p className="text-[13px]"><b>Says:</b> “{r.spoken}”</p>}

@@ -262,7 +262,7 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
 
       <OfferCard offer={d.offer} />
 
-      {d.deep_watch ? <DeepWatch dw={d.deep_watch} /> : null}
+      {d.deep_watch ? <DeepWatch dw={d.deep_watch} music /> : null}
 
       {d.for_you && (d.for_you.this_would_be || d.for_you.like_you_tags.length > 0) && (
         <section className="rounded-xl border border-primary/30 bg-primary-soft p-4">
