@@ -7,8 +7,21 @@ import { Cover } from "@/components/reel/Cover";
 import { APP_NICHES, enterNiche, type WallReel } from "@/lib/explore";
 import { fmtCount } from "@/lib/format";
 import { logEvent, type AppNiche } from "@/lib/landing";
+import { SUPABASE_URL } from "@/lib/supabase";
 
 const STEP_MS = 3600;
+
+/**
+ * The first covers, written into the page itself so they start loading before any code runs (same order as the database's list).
+ * Pictures only: the numbers always come live, and these are replaced as soon as they do.
+ */
+const FIRST: WallReel[] = (
+  "4055250106747117074 3786673054937137477 4041812321587490479 4042069577851826061 4031608952603739166 4007694063158592196 " +
+  "4054893451902953566 4051228702112743597 4047524533271144214 4029538326254902225 4051117498287152069 4045817522791186716 " +
+  "3983859405847331594 4051689279423029427 4037526051789327463 4055913521357453821 4051384778991403896 4041821307258124265"
+)
+  .split(" ")
+  .map((id, i) => ({ video_id: id, handle: "", niche: "fitness", page: "style", views: 0, followers: 0, hero: i < 6, thumb: `${SUPABASE_URL}/storage/v1/object/public/reel-thumbs/small/${id}.jpg` }));
 
 /** A number whose digits roll in from below each time it changes. */
 function Roll({ text }: { text: string }) {
@@ -83,8 +96,10 @@ function SwipingFeed({ heroes, sides, pos, slide, onSettled }: { heroes: WallRee
 }
 
 export function Hero({ reels }: { reels: WallReel[] | undefined }) {
-  const heroes = (reels ?? []).filter((r) => r.hero);
-  const sides = (reels ?? []).filter((r) => !r.hero);
+  const live = Boolean(reels?.length);
+  const shown = live ? reels! : FIRST;
+  const heroes = shown.filter((r) => r.hero);
+  const sides = shown.filter((r) => !r.hero);
   const n = heroes.length;
   const still = useStill();
   const [ref, seen] = useInView<HTMLElement>(0.2);
@@ -93,7 +108,7 @@ export function Hero({ reels }: { reels: WallReel[] | undefined }) {
   const [paused, setPaused] = useState(false);
   const navigate = useNavigate();
   const openNiche = useOpenNiche();
-  const now = n ? heroes[pos % n] : undefined;
+  const now = live && n ? heroes[pos % n] : undefined;
 
   // Never swipe to a cover that hasn't arrived yet: on a slow phone the feed simply waits for it.
   const ready = useRef(new Set<string>());
@@ -108,14 +123,14 @@ export function Hero({ reels }: { reels: WallReel[] | undefined }) {
   const next = n ? heroes[(pos + 1) % n]?.thumb : undefined;
 
   useEffect(() => {
-    if (!n || paused || still || !seen) return;
+    if (!live || !n || paused || still || !seen) return;
     const t = window.setInterval(() => {
       if (next && !ready.current.has(next)) return;
       setSlide(true);
       setPos((p) => (p >= n ? 0 : p + 1));
     }, STEP_MS);
     return () => window.clearInterval(t);
-  }, [n, next, paused, still, seen]);
+  }, [live, n, next, paused, still, seen]);
 
   const openReel = () => {
     if (!now) return;
@@ -135,7 +150,7 @@ export function Hero({ reels }: { reels: WallReel[] | undefined }) {
                 {now ? <Roll text={fmtCount(now.followers)} /> : <span>Small</span>} {now ? "followers." : "account."}
               </span>
               <span className="type-wide mt-1 flex items-baseline gap-[0.12em] whitespace-nowrap">
-                <span className="text-[min(17.6vw,92px)] leading-[0.9] sm:text-[124px] lg:text-[clamp(90px,9.3vw,121px)]">{now ? <Roll text={fmtCount(now.views)} /> : "Big"}</span>
+                <span className="text-[min(17.6vw,92px)] leading-[0.9] sm:text-[124px] lg:text-[clamp(90px,9.3vw,121px)]">{now ? <Roll text={fmtCount(now.views)} /> : "Wild"}</span>
                 <span className="text-[min(6.2vw,30px)] sm:text-[42px] lg:text-[clamp(32px,3.2vw,40px)]">views.</span>
               </span>
             </span>

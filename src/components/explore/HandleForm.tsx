@@ -30,7 +30,7 @@ export function HandleForm({ from, button = "Show my 3 Reels", pop = false }: { 
         Your Instagram handle
       </label>
       <div className={`flex flex-wrap gap-2 rounded-2xl bg-card p-1.5 text-foreground ${pop ? "border-2 border-pop-ink focus-within:ring-4 focus-within:ring-white/60" : "border border-foreground/50 focus-within:border-foreground"}`}>
-        <span className="flex min-w-0 flex-[1_1_150px] items-center pl-2.5">
+        <span className="flex min-w-0 flex-[1_1_120px] items-center pl-2.5">
           <span aria-hidden className="text-[17px] font-bold text-muted-foreground">
             @
           </span>
@@ -53,7 +53,7 @@ export function HandleForm({ from, button = "Show my 3 Reels", pop = false }: { 
             className="min-h-12 w-full min-w-0 bg-transparent px-2 text-[17px] font-semibold outline-none placeholder:font-medium placeholder:text-muted-foreground"
           />
         </span>
-        <button type="submit" className={`min-h-12 flex-[1_0_auto] rounded-xl px-5 text-[16px] font-bold transition-transform active:scale-[0.98] ${pop ? "bg-pop-ink text-white" : "bg-ig-gradient text-primary-foreground"}`}>
+        <button type="submit" className={`min-h-12 rounded-xl px-5 text-[16px] font-bold transition-transform active:scale-[0.98] ${pop ? "flex-none bg-pop-ink text-white" : "flex-[1_0_auto] bg-ig-gradient text-primary-foreground"}`}>
           {button}
         </button>
       </div>
