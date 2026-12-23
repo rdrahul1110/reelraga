@@ -175,7 +175,8 @@ export function Hero({ reels }: { reels: WallReel[] | undefined }) {
           {now && (
             <div className="absolute inset-x-0 bottom-3 z-10 flex items-center justify-center gap-2 lg:bottom-9">
               <button type="button" onClick={openReel} className="min-h-12 rounded-full bg-white px-5 text-[15px] font-bold text-pop-ink outline-offset-2 transition-transform hover:scale-[1.03] active:scale-[0.98]">
-                See why @{now.handle.length > 16 ? `${now.handle.slice(0, 15)}…` : now.handle} took off
+                <span className="sm:hidden">See why it took off</span>
+                <span className="hidden sm:inline">See why @{now.handle} took off</span>
               </button>
               {!still && (
                 <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play the Reels" : "Pause the Reels"} className="grid size-12 shrink-0 place-items-center rounded-full bg-pop-ink text-white">
