@@ -31,13 +31,13 @@ import { ShotListPreview, useShotListFlag } from "@/components/waitlist/ShotList
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Riyaz.ai — Guess which Reel took off, then make yours" },
+      { title: "Riyaz.ai: small accounts, big views, and how to make yours" },
       {
         name: "description",
         content:
           "Real Reels by small creators that took off. See why each one worked, then get a script and shot list for your own. Free, no sign-up.",
       },
-      { property: "og:title", content: "Riyaz.ai — Guess which Reel took off, then make yours" },
+      { property: "og:title", content: "Riyaz.ai: small accounts, big views, and how to make yours" },
       { property: "og:description", content: "Real Reels by small creators that took off, why each one worked, and a script and shot list for your own." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
