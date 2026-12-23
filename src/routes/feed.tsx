@@ -7,6 +7,7 @@ import { ErrorState, TileGridSkeleton } from "@/components/app/States";
 import { chipBase, chipOff, chipOn } from "@/components/app/ui-classes";
 import { ReelsMode } from "@/components/reel/ReelsMode";
 import { ReelTile } from "@/components/reel/ReelTile";
+import { useWatchBadges } from "@/components/reel/WatchBadge";
 import { feedQuery, type Feedback, type FeedItem } from "@/lib/api";
 import { useReact } from "@/lib/feedback";
 import { fmtCount, humanise } from "@/lib/format";
@@ -40,6 +41,7 @@ function Feed() {
   const all = useMemo(() => feed.data?.items ?? [], [feed.data]);
   const visible = useMemo(() => all.filter((i) => !i.mine.includes("not_my_style")), [all]);
   const playlist = useMemo(() => [...visible.filter((i) => i.is_breakout), ...visible.filter((i) => !i.is_breakout)], [visible]);
+  const badges = useWatchBadges(all.map((i) => i.video_id));
 
   const onReact = useCallback(
     (item: FeedItem, kind: Feedback) => {
@@ -80,7 +82,7 @@ function Feed() {
                     <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
                   </Link>
                 )}
-                <ReelTile item={item} eager={i < 4} onOpen={() => setPlayAt(i)} onLove={() => onReact(item, "love")} />
+                <ReelTile item={item} eager={i < 4} onOpen={() => setPlayAt(i)} onLove={() => onReact(item, "love")} watch={badges[item.video_id]} />
               </Fragment>
             ))}
           </div>

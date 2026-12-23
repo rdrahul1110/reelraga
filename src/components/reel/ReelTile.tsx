@@ -4,6 +4,8 @@ import type { FeedItem } from "@/lib/api";
 import { fmtCount } from "@/lib/format";
 import { Cover } from "./Cover";
 import { ReachBadge } from "./ReachBadge";
+import { WatchBadge } from "./WatchBadge";
+import type { WatchKind } from "@/lib/api";
 
 interface Props {
   item: FeedItem;
@@ -15,7 +17,7 @@ interface Props {
 const DOUBLE_TAP_MS = 250;
 
 /** One cover in the feed grid. Tap opens the quick view; double-tap loves it. */
-export function ReelTile({ item, eager = false, onOpen, onLove }: Props) {
+export function ReelTile({ item, eager = false, onOpen, onLove, watch }: Props & { watch?: WatchKind }) {
   const hidden = item.mine.includes("not_my_style");
   const loved = item.mine.includes("love");
   const [collapsed, setCollapsed] = useState(false);
@@ -69,6 +71,7 @@ export function ReelTile({ item, eager = false, onOpen, onLove }: Props) {
           <span className="absolute left-2 top-2 right-12">
             <ReachBadge reach={item.reach_x} tooNew={item.too_new_to_judge} climbing={item.still_climbing} artist={item.creator_kind === "artist"} />
           </span>
+          <WatchBadge kind={watch} className="absolute bottom-2 right-2" />
           <span className="absolute inset-x-2.5 bottom-2 text-primary-foreground">
             <span className="block truncate text-[13px] font-bold">@{item.handle}</span>
             {item.views != null && <span className="block text-[12px] font-medium tabular-nums">{fmtCount(item.views)} views</span>}

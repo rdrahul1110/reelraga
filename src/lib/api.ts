@@ -668,6 +668,16 @@ export const reelHooksQuery = (videoId: string) =>
     staleTime: 30 * 60 * 1000,
   });
 
+/** Which analysis a Reel has, for the small thumbnail badge: "deep" = deep watch, "medium" = quick watch (medium+). */
+export type WatchKind = "deep" | "medium";
+export const watchBadgesQuery = (ids: string[]) =>
+  queryOptions({
+    queryKey: ["watch-badges", ids.join(",")],
+    queryFn: () => rpc<Record<string, WatchKind>>("get_watch_badges", { p_ids: ids }),
+    enabled: ids.length > 0,
+    staleTime: 10 * 60 * 1000,
+  });
+
 /** Frame-by-frame + word-by-word analysis of one Reel (Gemini at high detail + Sarvam speech numbers). Test rollout. */
 export type DeepWatch = {
   /** "deep" = the full analysis; "medium" = the quicker one (cheaper model, lighter video), shown when there's no deep watch yet. */

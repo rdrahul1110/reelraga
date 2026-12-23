@@ -4,7 +4,8 @@ import { Flame, Sparkles, TrendingUp } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { Cover } from "@/components/reel/Cover";
-import { earlyLookQuery, styleFeedQuery, type StyleFeedReel, type StyleNiche } from "@/lib/api";
+import { useWatchBadges, WatchBadge } from "@/components/reel/WatchBadge";
+import { earlyLookQuery, styleFeedQuery, type StyleFeedReel, type StyleNiche, type WatchKind } from "@/lib/api";
 import { fmtCount, lifestyleFinding, styleNicheWord } from "@/lib/format";
 import { landingNicheStore, useLandingNiche } from "@/lib/landing";
 import { styleLabelText, styleReachLine } from "@/lib/stylePlan";
@@ -20,6 +21,7 @@ function StyleFeedPage() {
   const feed = useQuery(styleFeedQuery(niche));
   const look = useQuery(earlyLookQuery(niche));
   const d = feed.data;
+  const badges = useWatchBadges((d?.reels ?? []).map((r) => r.video_id));
   const findings = (look.data?.findings ?? []).map(lifestyleFinding).filter((x): x is string => Boolean(x)).slice(0, 3);
   const word = styleNicheWord(niche);
 
@@ -76,7 +78,7 @@ function StyleFeedPage() {
         {d && d.reels.length > 0 && (
           <div className="grid grid-cols-2 gap-2.5">
             {d.reels.map((r) => (
-              <StyleTile key={r.video_id} r={r} />
+              <StyleTile key={r.video_id} r={r} watch={badges[r.video_id]} />
             ))}
           </div>
         )}
@@ -88,7 +90,7 @@ function StyleFeedPage() {
   );
 }
 
-function StyleTile({ r }: { r: StyleFeedReel }) {
+function StyleTile({ r, watch }: { r: StyleFeedReel; watch?: WatchKind }) {
   const label = styleLabelText(r.label);
   const reach = styleReachLine(r);
   return (
@@ -105,6 +107,7 @@ function StyleTile({ r }: { r: StyleFeedReel }) {
             {label}
           </span>
         )}
+        <WatchBadge kind={watch} className="absolute right-1.5 top-1.5" />
         {r.views != null && (
           <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">{fmtCount(r.views)} views</span>
         )}
