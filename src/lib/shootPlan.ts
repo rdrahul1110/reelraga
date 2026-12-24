@@ -32,9 +32,16 @@ export interface ShootPlanData {
   shots: ShotBeat[];
 }
 
-/** Plan version from the Reel's own tags: guitar in the Reel → guitarist plan, otherwise singer. */
-export const roleForReel = (d: Pick<ReelDetail, "how_it_was_made">): Role =>
-  (d.how_it_was_made?.instrument ?? "").includes("guitar") ? "guitarist" : "singer";
+/**
+ * What the person does comes first: a singer gets a singing plan even when the Reel has a guitar in it, and a guitarist a guitar plan.
+ * Only when we don't know (or a singer opened a Reel with no singing) do the Reel's own tags decide.
+ */
+export const roleForReel = (d: Pick<ReelDetail, "how_it_was_made">, niche?: string | null): Role => {
+  if (niche === "guitar") return "guitarist";
+  const voice = d.how_it_was_made?.voice ?? "";
+  if (niche === "singing" && voice && !/\bno (voice|vocals?|singing)\b|^(none|n\/a|instrumental)/i.test(voice)) return "singer";
+  return (d.how_it_was_made?.instrument ?? "").includes("guitar") ? "guitarist" : "singer";
+};
 
 const reasonValue = (d: ReelDetail, field: string): string | null => {
   const r = (d.reasons ?? []).find((x) => x.field === field) as { value?: string | null } | undefined;
