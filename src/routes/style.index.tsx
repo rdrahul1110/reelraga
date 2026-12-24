@@ -1,8 +1,10 @@
+import { Fragment } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Flame, Sparkles, TrendingUp } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
+import { CreatorsBlock } from "@/components/creators/CreatorsBlock";
 import { Cover } from "@/components/reel/Cover";
 import { useWatchBadges, WatchBadge } from "@/components/reel/WatchBadge";
 import { earlyLookQuery, styleFeedQuery, type StyleFeedReel, type StyleNiche, type WatchKind } from "@/lib/api";
@@ -77,9 +79,13 @@ function StyleFeedPage() {
 
         {d && d.reels.length > 0 && (
           <div className="grid grid-cols-2 gap-2.5">
-            {d.reels.map((r) => (
-              <StyleTile key={r.video_id} r={r} watch={badges[r.video_id]} />
+            {d.reels.map((r, i) => (
+              <Fragment key={r.video_id}>
+                {i === 6 && <CreatorsBlock key={niche} niche={niche} />}
+                <StyleTile r={r} watch={badges[r.video_id]} />
+              </Fragment>
             ))}
+            {d.reels.length <= 6 && <CreatorsBlock key={niche} niche={niche} />}
           </div>
         )}
         {d && d.reels.length === 0 && (

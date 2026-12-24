@@ -52,7 +52,11 @@ export type PageEvent =
   | "pick_open"
   | "picks_rating"
   | "line_use"
-  | "script_ready";
+  | "script_ready"
+  // Creators worth learning from
+  | "creator_open"
+  | "creator_follow"
+  | "creators_all";
 
 /** Fire-and-forget funnel event. No personal data: a random device id, the event and a small label. */
 export function logEvent(event: PageEvent, props?: Record<string, string | number | boolean>) {

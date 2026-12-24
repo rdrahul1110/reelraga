@@ -5,12 +5,14 @@ import { Bookmark, ChevronRight } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { ErrorState, TileGridSkeleton } from "@/components/app/States";
 import { chipBase, chipOff, chipOn } from "@/components/app/ui-classes";
+import { CreatorsBlock } from "@/components/creators/CreatorsBlock";
 import { ReelsMode } from "@/components/reel/ReelsMode";
 import { ReelTile } from "@/components/reel/ReelTile";
 import { useWatchBadges } from "@/components/reel/WatchBadge";
 import { feedQuery, type Feedback, type FeedItem } from "@/lib/api";
 import { useReact } from "@/lib/feedback";
 import { fmtCount, humanise } from "@/lib/format";
+import { appNiche, startAnswersStore } from "@/lib/landing";
 import { cleanProfile, profileStore, savedStore, useLocal, useProfile } from "@/lib/local";
 
 export const Route = createFileRoute("/feed")({
@@ -37,6 +39,7 @@ function Feed() {
   const react = useReact();
   const [playAt, setPlayAt] = useState<number | null>(null);
   const saved = useLocal(savedStore);
+  const musicNiche = appNiche(useLocal(startAnswersStore), profile) === "guitar" ? "guitar" : "singing";
 
   const all = useMemo(() => feed.data?.items ?? [], [feed.data]);
   const visible = useMemo(() => all.filter((i) => !i.mine.includes("not_my_style")), [all]);
@@ -82,9 +85,11 @@ function Feed() {
                     <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
                   </Link>
                 )}
+                {i === 6 && <CreatorsBlock key={musicNiche} niche={musicNiche} />}
                 <ReelTile item={item} eager={i < 4} onOpen={() => setPlayAt(i)} onLove={() => onReact(item, "love")} watch={badges[item.video_id]} />
               </Fragment>
             ))}
+            {visible.length <= 6 && <CreatorsBlock key={musicNiche} niche={musicNiche} />}
           </div>
         )}
 
