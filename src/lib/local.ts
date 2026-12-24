@@ -130,6 +130,8 @@ export interface SavedReel {
   thumbnail_url: string | null;
   reach_x: number | null;
   link: string;
+  /** "style" = fashion, GRWM or fitness. Missing = a music Reel. */
+  page?: "style";
 }
 export const savedStore = createLocalStore<SavedReel[]>("rr_saved", []);
 

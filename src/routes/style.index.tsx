@@ -7,6 +7,7 @@ import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { CreatorsBlock } from "@/components/creators/CreatorsBlock";
 import { Cover } from "@/components/reel/Cover";
 import { useWatchBadges, WatchBadge } from "@/components/reel/WatchBadge";
+import { SaveButton } from "@/components/style/SaveButton";
 import { earlyLookQuery, styleFeedQuery, type StyleFeedReel, type StyleNiche, type WatchKind } from "@/lib/api";
 import { fmtCount, lifestyleFinding, styleNicheWord } from "@/lib/format";
 import { landingNicheStore, useLandingNiche } from "@/lib/landing";
@@ -100,6 +101,7 @@ function StyleTile({ r, watch }: { r: StyleFeedReel; watch?: WatchKind }) {
   const label = styleLabelText(r.label);
   const reach = styleReachLine(r);
   return (
+    <div className="relative">
     <Link to="/style/$id" params={{ id: r.video_id }} className="block overflow-hidden rounded-xl border border-border bg-card transition-transform active:scale-[0.98]">
       <div className="relative aspect-[9/16]">
         <Cover src={r.thumb} alt={`Reel by @${r.handle}`} />
@@ -125,5 +127,12 @@ function StyleTile({ r, watch }: { r: StyleFeedReel; watch?: WatchKind }) {
         {r.hook && <p className="truncate text-[11.5px] text-muted-foreground">Opens: {r.hook.toLowerCase()}</p>}
       </div>
     </Link>
+      {/* Beside the link, not inside it: same box as the cover, so the button sits in its corner. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[9/16]">
+        <div className="pointer-events-auto absolute bottom-0 right-0 size-11">
+          <SaveButton variant="tile" from="feed" reel={{ video_id: r.video_id, handle: r.handle, thumbnail_url: r.thumb, reach_x: r.reach_x }} />
+        </div>
+      </div>
+    </div>
   );
 }

@@ -117,13 +117,13 @@ function Ready() {
           <h2 className={H2}>Saved to shoot{saved.length > 0 && ` · ${saved.length}`}</h2>
           {saved.length === 0 ? (
             <p className="mt-2 rounded-xl border border-border bg-card p-5 text-center text-[13px] text-muted-foreground">
-              Tap 🔖 “Shoot later” on any Reel and it waits here until you're ready.
+              Tap 🔖 on any Reel and it waits here until you're ready.
             </p>
           ) : (
             <ul className="mt-2 grid grid-cols-3 gap-2">
               {saved.map((r) => (
                 <li key={r.video_id}>
-                  <Link to="/reel/$id" params={{ id: r.video_id }} aria-label={`Reel by @${r.handle}`} className="relative block aspect-[9/16] overflow-hidden rounded-xl bg-secondary active:scale-[0.98]">
+                  <Link to={r.page === "style" ? "/style/$id" : "/reel/$id"} params={{ id: r.video_id }} aria-label={`Reel by @${r.handle}`} className="relative block aspect-[9/16] overflow-hidden rounded-xl bg-secondary active:scale-[0.98]">
                     <Cover src={r.thumbnail_url} alt={`Cover of a Reel by @${r.handle}`} />
                     <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 to-transparent px-2 pb-1.5 pt-8 text-primary-foreground">
                       <span className="block truncate text-[11px] font-bold">@{r.handle}</span>
@@ -134,8 +134,8 @@ function Ready() {
                       </span>
                     )}
                   </Link>
-                  <Link to="/shoot/$id" params={{ id: r.video_id }} className="mt-1 flex min-h-9 items-center justify-center rounded-lg bg-primary-soft text-[11.5px] font-bold text-primary-strong">
-                    Make my plan
+                  <Link to={r.page === "style" ? "/style/$id" : "/shoot/$id"} params={{ id: r.video_id }} className="mt-1 flex min-h-9 items-center justify-center rounded-lg bg-primary-soft text-[11.5px] font-bold text-primary-strong">
+                    {r.page === "style" ? "Open the plan" : "Make my plan"}
                   </Link>
                 </li>
               ))}

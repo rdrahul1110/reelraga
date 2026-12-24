@@ -17,6 +17,7 @@ import { RecipeChips, MomentsList } from "@/components/style/Moments";
 import { Fold } from "@/components/app/Fold";
 import { DeepWatch } from "@/components/style/DeepWatch";
 import { MakeItMine } from "@/components/style/MakeItMine";
+import { SaveButton } from "@/components/style/SaveButton";
 import { buildMoments, recipeChips } from "@/lib/moments";
 import { buildStylePlan, deepStylePlan, styleLabelText, styleReachLine, styleWhyLines, type WhyLine } from "@/lib/stylePlan";
 
@@ -289,19 +290,22 @@ function StyleReelPage() {
 
       {/* One main button: write my script when this Reel is ready for it, else take the plan along. */}
       <BottomDock>
+        <div className="flex gap-2">
+        <SaveButton variant="dock" from="reel" reel={{ video_id: d.video_id, handle: d.handle, thumbnail_url: d.thumb, reach_x: d.reach_x, link: d.permalink }} />
         {scriptReady ? (
-          <Link to="/script/$id" params={{ id: d.video_id }} className="inline-flex h-13 w-full items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground shadow-ig">
+          <Link to="/script/$id" params={{ id: d.video_id }} className="inline-flex h-13 min-w-0 flex-1 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground shadow-ig">
             Make my version
           </Link>
         ) : (
           <button
             type="button"
             onClick={() => void copyPlan()}
-            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-ig-gradient text-[15px] font-bold text-primary-foreground shadow-ig"
+            className="inline-flex h-13 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-ig-gradient text-[15px] font-bold text-primary-foreground shadow-ig"
           >
             <Copy className="size-4" aria-hidden /> Copy my shot plan
           </button>
         )}
+        </div>
       </BottomDock>
     </>
   );
