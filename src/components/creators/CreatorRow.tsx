@@ -13,7 +13,7 @@ export function CreatorPic({ src, handle, className = "size-14" }: { src: string
   return (
     <span className={`grid shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-primary-soft text-[18px] font-bold uppercase text-primary-strong ${className}`} aria-hidden>
       {src && !failed ? (
-        <img src={src} alt="" width={112} height={112} loading="lazy" decoding="async" draggable={false} onError={() => setFailed(true)} className="size-full object-cover object-[50%_25%]" />
+        <img src={src} alt="" width={112} height={112} loading="lazy" decoding="async" draggable={false} onError={() => setFailed(true)} className="size-full object-cover object-[50%_40%]" />
       ) : (
         handle.replace(/[^a-z0-9]/gi, "").charAt(0)
       )}
