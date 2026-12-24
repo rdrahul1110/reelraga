@@ -6,10 +6,10 @@ import { TopBar } from "@/components/app/TopBar";
 import { HandleForm } from "@/components/explore/HandleForm";
 import { PickCard } from "@/components/explore/PickCard";
 import { StepLine } from "@/components/explore/StepLine";
-import { APP_NICHES, cleanHandle, enterNiche, handleOk, handlePicksQuery, isAppNiche, nicheLabel, type HandleReason, type HandleResult } from "@/lib/explore";
+import { APP_NICHES, cleanHandle, enterNiche, handleOk, handlePicksQuery, isAppNiche, myHandleStore, rememberMe, nicheLabel, type HandleReason, type HandleResult } from "@/lib/explore";
 import { fmtCount, fmtReach } from "@/lib/format";
 import { discoverPath, logEvent, type AppNiche } from "@/lib/landing";
-import { useProfile } from "@/lib/local";
+import { useLocal, useProfile } from "@/lib/local";
 
 export const Route = createFileRoute("/picks")({
   // A handle made of digits arrives as a number.
@@ -38,12 +38,16 @@ function Picks() {
   const ready = hydrated && handleOk(handle);
   const q = useQuery({ ...handlePicksQuery(handle, n ?? null), enabled: ready });
   const r = q.data;
+  // Asked once per account: after "yes" the same handle goes straight to its picks.
+  const mine = useLocal(myHandleStore)?.handle === handle;
 
   useEffect(() => {
     if (!r) return;
-    logEvent("handle_result", r.ok ? { ok: true, niche: r.niche ?? "none", picks: r.picks.length } : { ok: false, reason: r.reason });
-    if (r.ok && r.niche) enterNiche(r.niche);
+    logEvent("handle_result", r.ok ? { ok: true, niche: r.niche ?? "none", picks: r.picks.length, ...(r.seems ? { seems: r.seems } : {}) } : { ok: false, reason: r.reason });
   }, [r]);
+  useEffect(() => {
+    if (r?.ok && mine && r.niche) enterNiche(r.niche);
+  }, [r, mine]);
 
   return (
     <>
@@ -56,16 +60,52 @@ function Picks() {
             <Loader2 className="size-9 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden />
             <div>
               <h1 className="text-[22px] font-extrabold tracking-tight">Reading @{handle}</h1>
-              <p className="mt-1 text-[15px] text-muted-foreground">Your public Reels, then three that fit. A few seconds.</p>
+              <p className="mt-1 text-[15px] text-muted-foreground">Looking at the public page and Reels. A few seconds.</p>
             </div>
           </div>
         ) : !r.ok ? (
           <Box title={PROBLEMS[r.reason].title} body={PROBLEMS[r.reason].body} />
+        ) : !mine ? (
+          <IsThisYou key={r.handle} r={r} />
         ) : (
           <Found key={`${r.handle}-${r.niche}`} r={r} />
         )}
       </main>
     </>
+  );
+}
+
+/** The account we found, before any numbers or picks: a typo must not turn into somebody else's results. */
+function IsThisYou({ r }: { r: Extract<HandleResult, { ok: true }> }) {
+  const [no, setNo] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const pic = r.profile?.pic;
+  if (no)
+    return (
+      <div className="space-y-4 pt-3">
+        <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">Which account is yours?</h1>
+        <p className="text-[16px] text-muted-foreground">Type it just like it appears on Instagram.</p>
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <HandleForm from="picks" button="Find it" />
+        </div>
+      </div>
+    );
+  return (
+    <section className="flex min-h-[62vh] flex-col items-center justify-center text-center" aria-labelledby="you-h">
+      <h1 id="you-h" className="text-[26px] font-extrabold tracking-tight">Is this your account?</h1>
+      {pic && !broken ? (
+        <img src={pic} alt="" onError={() => setBroken(true)} className="mt-6 size-28 rounded-full border border-border object-cover" />
+      ) : (
+        <span aria-hidden className="mt-6 grid size-28 place-items-center rounded-full bg-secondary text-[44px] font-extrabold uppercase text-muted-foreground">{(r.profile?.name || r.handle).charAt(0)}</span>
+      )}
+      <p className="mt-4 text-[19px] font-bold">@{r.handle}</p>
+      {r.profile?.name && <p className="text-[15px] text-muted-foreground">{r.profile.name}</p>}
+      {r.followers != null && <p className="mt-0.5 text-[15px] text-muted-foreground tabular-nums">{fmtCount(r.followers)} followers</p>}
+      <div className="mt-7 grid w-full gap-2.5">
+        <button type="button" onClick={() => { logEvent("handle_result", { confirm: "yes" }); rememberMe(r); }} className="min-h-13 rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Yes, that's me</button>
+        <button type="button" onClick={() => { logEvent("handle_result", { confirm: "no" }); setNo(true); }} className="min-h-13 rounded-xl border border-foreground/40 bg-card text-[16px] font-bold active:scale-[0.99]">No, change it</button>
+      </div>
+    </section>
   );
 }
 
@@ -128,8 +168,8 @@ function Found({ r }: { r: Extract<HandleResult, { ok: true }> }) {
       </section>
       {r.niche === null ? (
         <section className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-balance text-[19px] font-extrabold leading-tight tracking-tight">We don't have Reels for your niche yet</h2>
-          <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground">If one of these is close to what you make, we'll match you there.</p>
+          <h2 className="text-balance text-[19px] font-extrabold leading-tight tracking-tight">{r.seems ? `It looks like you make ${r.seems}` : "What do you make?"}</h2>
+          <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground">{r.seems ? "We don't study those Reels yet, only the ones below. Pick the closest and we'll find 3 that can still help you." : "We couldn't tell from your captions. Pick the closest and we'll find 3 Reels for you."}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {APP_NICHES.map((x) => (
               <Link key={x.id} to="/picks" search={{ h: r.handle, n: x.id }} className="inline-flex min-h-11 items-center rounded-full border border-foreground/40 px-4 text-[14px] font-semibold active:scale-[0.98]">
@@ -137,6 +177,7 @@ function Found({ r }: { r: Extract<HandleResult, { ok: true }> }) {
               </Link>
             ))}
           </div>
+          <Link to="/script/new" className="mt-3 inline-flex min-h-11 items-center text-[14.5px] font-semibold underline underline-offset-4">None of these. Write a script from my own thought</Link>
         </section>
       ) : r.picks.length === 0 ? (
         <ExploreInstead title="Nothing close enough yet" />

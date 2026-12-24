@@ -101,7 +101,7 @@ export function enterNiche(niche: AppNiche): void {
 /* ---------- "Pick Reels for me": a handle, nothing else ---------- */
 export type HandleReason = "cant_read" | "no_reels" | "bad_handle" | "busy" | "daily_limit" | "bad_request" | "error";
 export type HandleResult =
-  | { ok: true; handle: string; followers: number | null; reels_read: number; usual_views: number | null; best_views: number | null; niche: AppNiche | null; picks: PickReel[] }
+  | { ok: true; handle: string; followers: number | null; reels_read: number; usual_views: number | null; best_views: number | null; niche: AppNiche | null; picks: PickReel[]; seems?: string | null; profile?: { name: string | null; pic: string | null } }
   | { ok: false; reason: HandleReason };
 
 /** "@name", "name" or a pasted profile link → "name". */
@@ -117,15 +117,15 @@ export const handlePicksQuery = (handle: string, niche: AppNiche | null) =>
     queryFn: async (): Promise<HandleResult> => {
       const { data, error } = await supabase.functions.invoke("handle-picks", { body: { handle, niche, session_id: getSessionId() } });
       if (error) return { ok: false, reason: "error" };
-      const r = data as HandleResult;
-      if (r.ok) {
-        myHandleStore.set({ handle: r.handle, usual_views: r.usual_views, followers: r.followers });
-        // "Did it work?" compares with their usual, so remember it for them.
-        profileStore.set(cleanProfile({ ...(profileStore.get() ?? {}), followers: r.followers, usual_views: r.usual_views }));
-      }
-      return r;
+      return data as HandleResult;
     },
     staleTime: 60 * 60 * 1000,
     retry: false,
   });
+/** Only after they said "yes, that's me": someone else's numbers must never become theirs. */
+export function rememberMe(r: Extract<HandleResult, { ok: true }>): void {
+  myHandleStore.set({ handle: r.handle, usual_views: r.usual_views, followers: r.followers });
+  // "Did it work?" compares with their usual, so remember it for them.
+  profileStore.set(cleanProfile({ ...(profileStore.get() ?? {}), followers: r.followers, usual_views: r.usual_views }));
+}
 export const myHandleStore = createLocalStore<{ handle: string; usual_views: number | null; followers: number | null } | null>("rr_my_handle", null);

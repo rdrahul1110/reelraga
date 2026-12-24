@@ -4,7 +4,7 @@ Implement exactly the screenshot and nothing else
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://reelraga.lovable.app
+**Live app**: https://riyaz-ai.lovable.app
 
 ## Build with Lovable
 
