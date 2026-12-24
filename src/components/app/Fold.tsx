@@ -13,6 +13,7 @@ export function Fold({
   defaultOpen = false,
   children,
   className = "",
+  onToggle,
 }: {
   title: ReactNode;
   summary?: ReactNode;
@@ -21,6 +22,7 @@ export function Fold({
   defaultOpen?: boolean;
   children: ReactNode;
   className?: string;
+  onToggle?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
@@ -29,7 +31,10 @@ export function Fold({
       <div className="flex items-center gap-2 p-3.5">
         <button
           type="button"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => {
+            setOpen(!open);
+            onToggle?.(!open);
+          }}
           aria-expanded={open}
           aria-controls={`${id}-body`}
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left"

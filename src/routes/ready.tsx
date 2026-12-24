@@ -3,8 +3,10 @@ import { Check, Clock, Target, X } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
+import { LineShape } from "@/components/style/PartsCard";
 import { fmtCount, fmtReach, isBreakout } from "@/lib/format";
 import { fmtClock, savedMomentsStore } from "@/lib/moments";
+import { savedLinesStore, setSavedLine } from "@/lib/saves";
 import { attemptsStore, checkinsStore, checksStore, planPickStore, savedStore, toggleCheck, useLocal } from "@/lib/local";
 
 export const Route = createFileRoute("/ready")({
@@ -28,6 +30,7 @@ function Ready() {
   const saved = useLocal(savedStore);
   const attempts = useLocal(attemptsStore);
   const notes = useLocal(savedMomentsStore);
+  const lines = useLocal(savedLinesStore);
   const checkins = useLocal(checkinsStore);
   const ticked = useLocal(checksStore)["ready"] ?? [];
 
@@ -142,6 +145,25 @@ function Ready() {
             </ul>
           )}
         </section>
+
+        {lines.length > 0 && (
+          <section>
+            <h2 className={H2}>First lines you saved · {lines.length}</h2>
+            <ul className="mt-2 space-y-2">
+              {lines.map((l) => (
+                <li key={l.video_id} className="flex items-start gap-2.5 rounded-xl border border-border bg-card p-3">
+                  <Link to="/style/$id" params={{ id: l.video_id }} className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-semibold leading-relaxed"><LineShape shape={l.shape} /></span>
+                    <span className="mt-0.5 block text-[12px] text-muted-foreground">Shape from @{l.handle}'s Reel</span>
+                  </Link>
+                  <button type="button" aria-label="Remove line" onClick={() => void setSavedLine(l, false)} className="grid size-11 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground">
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {notes.length > 0 && (
           <section>

@@ -544,6 +544,17 @@ export interface StyleTag {
   total: number;
 }
 
+/** "What you can take": four small parts made once per Reel from its deep or quick watch. They describe the creator's Reel; nothing here is typed by the user. */
+export interface ReelParts {
+  idea: { kind: "gap" | "feeling"; short: string; think: string | null; says: string; why: string } | null;
+  /** Missing when the Reel opens with a film clip or a song instead of the creator's own words. */
+  line: { real: string; shape: string; why: string } | null;
+  /** Only when the words move through steps. */
+  steps: { t: string; title: string }[] | null;
+  /** items: camera, light or place, cuts. */
+  look: { short: string; items: string[] } | null;
+}
+
 export interface StyleReel {
   found: boolean;
   video_id: string;
@@ -572,6 +583,7 @@ export interface StyleReel {
   /** Beat-by-beat log from the capture job, when this Reel has one (short on-screen text only). */
   timeline?: { start: number; end: number; beat: string; shot: string | null; text: string | null }[] | null;
   deep_watch?: DeepWatch | null;
+  parts?: ReelParts | null;
   offer?: ReelOffer | null;
 }
 

@@ -56,7 +56,12 @@ export type PageEvent =
   // Creators worth learning from
   | "creator_open"
   | "creator_follow"
-  | "creators_all";
+  | "creators_all"
+  // The "What you can take" card
+  | "part_open"
+  | "breakdown_open"
+  | "line_save"
+  | "make_mine";
 
 /** Fire-and-forget funnel event. No personal data: a random device id, the event and a small label. */
 export function logEvent(event: PageEvent, props?: Record<string, string | number | boolean>) {

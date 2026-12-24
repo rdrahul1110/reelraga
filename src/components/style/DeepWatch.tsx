@@ -24,7 +24,7 @@ export function DeepWatch({ dw, music = false }: { dw: DW; music?: boolean }) {
   const stats = [
     dv.emoji_sticker_count ? { icon: <Smile className="size-3.5" />, label: "Emojis & stickers", value: String(dv.emoji_sticker_count) } : null,
     dv.meme_inserts?.length ? { icon: <Laugh className="size-3.5" />, label: "Meme inserts", value: String(dv.meme_inserts.length) } : null,
-    dw.speech?.words_per_sec ? { icon: <Mic className="size-3.5" />, label: "How fast she talks", value: `${dw.speech.words_per_sec} words/sec` } : null,
+    dw.speech?.words_per_sec ? { icon: <Mic className="size-3.5" />, label: "How fast they talk", value: `${dw.speech.words_per_sec} words/sec` } : null,
     dw.speech ? { icon: <Mic className="size-3.5" />, label: "English words used", value: `${dw.speech.english_pct}%` } : null,
   ].filter((x): x is { icon: ReactNode; label: string; value: string } => x !== null);
   const shown = all ? rows : rows.slice(0, 8);
@@ -54,7 +54,7 @@ export function DeepWatch({ dw, music = false }: { dw: DW; music?: boolean }) {
       ) : null}
       {languageLine && <p className="mt-2 text-[13px] text-muted-foreground">🗣️ {languageLine}</p>}
       {dw.speech?.longest_pause && (
-        <p className="mt-1 text-[13px] text-muted-foreground">⏸️ She goes quiet for {dw.speech.longest_pause.sec}s at {clockFromSec(dw.speech.longest_pause.at_sec)}, right before a joke lands</p>
+        <p className="mt-1 text-[13px] text-muted-foreground">⏸️ They go quiet for {dw.speech.longest_pause.sec}s at {clockFromSec(dw.speech.longest_pause.at_sec)}, right before a joke lands</p>
       )}
 
       {checks.length ? (
@@ -94,7 +94,7 @@ export function DeepWatch({ dw, music = false }: { dw: DW; music?: boolean }) {
 
       {dv.comic_beats?.length ? (
         <div className="mt-4">
-          <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Her jokes</p>
+          <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Their jokes</p>
           <ul className="mt-1.5 space-y-1.5">
             {dv.comic_beats.map((c, i) => (
               <li key={i} className="text-[13.5px] leading-snug">
@@ -107,7 +107,7 @@ export function DeepWatch({ dw, music = false }: { dw: DW; music?: boolean }) {
 
       {dv.meme_inserts?.length ? (
         <div className="mt-4">
-          <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Memes she cut in</p>
+          <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Memes they cut in</p>
           <ul className="mt-1.5 space-y-1.5">
             {dv.meme_inserts.map((m, i) => (
               <li key={i} className="text-[13.5px] leading-snug">
@@ -120,7 +120,7 @@ export function DeepWatch({ dw, music = false }: { dw: DW; music?: boolean }) {
       ) : null}
 
       {rows.length ? (
-        <Fold className="mt-4" title="Second by second" summary="What she shows and says, every few seconds" icon={<Sparkles className="size-4 text-pink-strong" aria-hidden />}>
+        <Fold className="mt-4" title="Second by second" summary="What they show and say, every few seconds" icon={<Sparkles className="size-4 text-pink-strong" aria-hidden />}>
           <ol className="space-y-2.5">
             {shown.map((r, i) => (
               <li key={i} className="border-l-2 border-pink-strong/40 pl-2.5">

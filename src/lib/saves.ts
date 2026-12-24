@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
-import { getSessionId, savedStore, useLocal, type SavedReel } from "./local";
+import { createLocalStore, getSessionId, savedStore, useLocal, type SavedReel } from "./local";
 import { supabase } from "./supabase";
 
 /** Everything the Plan tab needs to show a saved fashion, GRWM or fitness Reel. */
@@ -32,5 +32,38 @@ export function useSave(reel: StyleSave, from: string) {
     toast(on ? "Saved. Find it in Plan" : "Removed from Plan", { id: "save" });
     if (!(await setSaved(reel, on, from))) toast.error("That didn't save. Check your connection and try again.", { id: "save" });
   }, [reel, from]);
+  return { saved, toggle };
+}
+
+/* ---------- First lines: the shape of an opening, kept for a later script ---------- */
+export interface SavedLine {
+  video_id: string;
+  handle: string;
+  shape: string;
+}
+export const savedLinesStore = createLocalStore<SavedLine[]>("rr_saved_lines", []);
+
+export async function setSavedLine(line: SavedLine, on: boolean): Promise<boolean> {
+  const before = savedLinesStore.get();
+  const rest = before.filter((l) => l.video_id !== line.video_id);
+  savedLinesStore.set(on ? [line, ...rest] : rest);
+  const { error } = await supabase.rpc("set_saved_line", { p_session_id: getSessionId(), p_video_id: line.video_id, p_on: on });
+  if (!error) return true;
+  const was = before.find((l) => l.video_id === line.video_id);
+  savedLinesStore.update((list) => {
+    const others = list.filter((l) => l.video_id !== line.video_id);
+    return was ? [was, ...others] : others;
+  });
+  return false;
+}
+
+export function useSaveLine(line: SavedLine) {
+  const saved = useLocal(savedLinesStore).some((l) => l.video_id === line.video_id);
+  const toggle = async () => {
+    const on = !saved;
+    toast(on ? "Line saved. Find it in Plan" : "Line removed", { id: "save-line" });
+    if (!(await setSavedLine(line, on))) toast.error("That didn't save. Check your connection and try again.", { id: "save-line" });
+    return on;
+  };
   return { saved, toggle };
 }

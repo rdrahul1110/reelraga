@@ -1,6 +1,7 @@
 import type { DeepPlan } from "./api";
 import type { StyleLabel, StyleReel, StyleTag } from "./api";
 import { styleNicheWord } from "./format";
+import { ownWords } from "./ownWords";
 
 /**
  * Fashion & GRWM: turns one Reel's tags into
@@ -259,15 +260,18 @@ export function buildStylePlan(r: Pick<StyleReel, "tags" | "niche" | "first_3s_t
  * The plan from a deep watch: opening, beat-by-beat filming with fill-in blanks, editing, delivery and a
  * before-you-post check. Setup (place and light) still comes from the tags, so it goes first.
  */
-export function deepStylePlan(p: DeepPlan, tagPlan: StyleStage[]): StyleStage[] {
-  const step = (prefix: string) => (x: { title: string; detail: string }, i: number): StyleStep => ({ id: `${prefix}:${i}`, title: x.title, detail: x.detail });
+export function deepStylePlan(p: DeepPlan, tagPlan: StyleStage[], theirs: string[] = []): StyleStage[] {
+  const step = (prefix: string) => (x: { title: string; detail: string }, i: number): StyleStep => ({ id: `${prefix}:${i}`, title: x.title, detail: ownWords(x.detail, theirs) ?? "" });
   const setup = tagPlan.find((s) => s.id === "setup");
   const stages: StyleStage[] = [];
   if (setup) stages.push(setup);
   if (p.opening?.length) stages.push({ id: "opening", title: "The first 3 seconds", steps: p.opening.map(step("dw-open")) });
   if (p.beats?.length)
     stages.push({ id: "film", title: `Film it beat by beat${p.length ? ` (${p.length})` : ""}`,
-      steps: p.beats.map((b, i) => ({ id: `dw-beat:${i}`, title: `${b.t} · ${b.title}`, detail: b.detail, fill: b.fill })) });
+      steps: p.beats.map((b, i) => {
+        const fill = b.fill ? ownWords(b.fill, theirs) : null;
+        return { id: `dw-beat:${i}`, title: `${b.t} · ${b.title}`, detail: ownWords(b.detail, theirs) ?? "", ...(fill ? { fill } : {}) };
+      }) });
   if (p.delivery?.length) stages.push({ id: "deliver", title: "How to perform it", steps: p.delivery.map(step("dw-deliver")) });
   if (p.edit?.length) stages.push({ id: "edit", title: "Edit it", steps: p.edit.map(step("dw-edit")) });
   if (p.before_post?.length) stages.push({ id: "post", title: "Before you post", steps: p.before_post.map((q, i) => ({ id: `dw-post:${i}`, title: q, detail: "" })) });

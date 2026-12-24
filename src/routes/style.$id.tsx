@@ -12,11 +12,13 @@ import { OfferCard } from "@/components/reel/OfferCard";
 import { ReelPlayer } from "@/components/reel/ReelPlayer";
 import { styleReelQuery } from "@/lib/api";
 import { fmtCount, styleNicheWord } from "@/lib/format";
+import { logEvent } from "@/lib/landing";
 import { checksStore, toggleCheck, useLocal } from "@/lib/local";
 import { RecipeChips, MomentsList } from "@/components/style/Moments";
 import { Fold } from "@/components/app/Fold";
 import { DeepWatch } from "@/components/style/DeepWatch";
 import { MakeItMine } from "@/components/style/MakeItMine";
+import { PartsCard } from "@/components/style/PartsCard";
 import { SaveButton } from "@/components/style/SaveButton";
 import { buildMoments, recipeChips } from "@/lib/moments";
 import { buildStylePlan, deepStylePlan, styleLabelText, styleReachLine, styleWhyLines, type WhyLine } from "@/lib/stylePlan";
@@ -65,7 +67,9 @@ function StyleReelPage() {
 
   const why = styleWhyLines(d);
   const tagPlan = buildStylePlan(d);
-  const plan = d.deep_watch?.plan ? deepStylePlan(d.deep_watch.plan, tagPlan) : tagPlan;
+  // Everything the creator said or wrote: our tips must not hand these sentences back as "your version".
+  const theirs = [d.parts?.line?.real, d.first_3s_text, ...(d.deep_watch?.timeline ?? []).flatMap((r) => [r.screen_text, r.spoken])].filter((x): x is string => Boolean(x));
+  const plan = d.deep_watch?.plan ? deepStylePlan(d.deep_watch.plan, tagPlan, theirs) : tagPlan;
   const done = checks[`style:${id}`] ?? [];
   const total = plan.reduce((n, s) => n + s.steps.length, 0);
   const scriptReady = Boolean(d.deep_watch?.plan && d.deep_watch.script_questions?.length);
@@ -86,41 +90,8 @@ function StyleReelPage() {
     }
   };
 
-  return (
+  const breakdown = (
     <>
-      <AppHeader back title="Why it worked" />
-      <main className="space-y-4 px-3 pb-40 pt-3">
-        <StepLine at={1} />
-        <ReelPlayer
-          link={d.permalink}
-          handle={d.handle}
-          showOpenLink={false}
-          instagramOnly={d.licensed_audio === true}
-          poster={
-            <div className="relative mx-auto aspect-[9/16] h-[46vh] max-h-[420px] overflow-hidden rounded-2xl border border-border bg-secondary">
-              <Cover src={d.thumb} alt={`Reel by @${d.handle}`} eager />
-            </div>
-          }
-        />
-        <section className="flex gap-3">
-          <div className="min-w-0 flex-1 space-y-1.5 pt-1">
-            {label && (
-              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-bold ${d.label === "breakout" ? "bg-rising-strong text-white" : "bg-rising-soft text-rising-strong"}`}>
-                {d.label === "breakout" ? <Flame className="size-3.5" aria-hidden /> : null} {label}
-              </span>
-            )}
-            {!label && d.pinned && <span className="inline-flex rounded-full bg-secondary px-2.5 py-0.5 text-[12px] font-bold">📌 Pinned by the creator</span>}
-            <p className="text-[15px] font-bold">@{d.handle}</p>
-            {reach && <p className="text-[14px] font-semibold text-rising-strong">{reach}</p>}
-            <p className="flex items-center gap-1 text-[12.5px] text-muted-foreground tabular-nums">
-              <Eye className="size-3.5" aria-hidden /> {fmtCount(d.views)} views · {fmtCount(d.followers)} followers
-            </p>
-            {d.usual_views ? <p className="text-[12.5px] text-muted-foreground tabular-nums">Their usual Reel: {fmtCount(d.usual_views)} views</p> : null}
-          </div>
-        </section>
-
-        <OfferCard offer={d.offer} />
-
         {d.deep_watch ? <DeepWatch dw={d.deep_watch} /> : null}
 
         {moments ? (
@@ -214,21 +185,9 @@ function StyleReelPage() {
 
           </>
         )}
-
-        {d.deep_watch?.plan && (
-          <button type="button" onClick={() => setMine(true)} className="w-full rounded-xl border-[1.5px] border-pink-strong/40 bg-pink-soft p-3.5 text-left">
-            <span className="block text-[15px] font-extrabold">✨ Make it mine</span>
-            <span className="block text-[12.5px] text-muted-foreground">Your own version of this recipe: fitted to where and how you film, with your script.</span>
-          </button>
-        )}
-        {d.deep_watch?.plan && d.deep_watch.script_questions?.length ? (
-          <Link to="/script/$id" params={{ id: d.video_id }} className="block w-full rounded-xl border-[1.5px] border-violet-300 bg-violet-50 p-3.5 text-left">
-            <span className="block text-[15px] font-extrabold">🎬 Write my script</span>
-            <span className="block text-[12.5px] text-muted-foreground">Your word-for-word script, then a shot list: what to film, how to stand, what to say. Voice is optional.</span>
-          </Link>
-        ) : null}
-        {d.deep_watch?.plan && <MakeItMine open={mine} onClose={() => setMine(false)} videoId={d.video_id} dw={d.deep_watch} />}
-
+    </>
+  );
+  const checklist = (
         <section aria-labelledby="plan-h">
           <div className="flex items-end justify-between px-1">
             <h2 id="plan-h" className="text-[18px] font-extrabold">Shoot your version</h2>
@@ -281,6 +240,72 @@ function StyleReelPage() {
             ))}
           </div>
         </section>
+  );
+
+  return (
+    <>
+      <AppHeader back title="Why it worked" />
+      <main className="space-y-4 px-3 pb-40 pt-3">
+        <StepLine at={1} />
+        <ReelPlayer
+          link={d.permalink}
+          handle={d.handle}
+          showOpenLink={false}
+          instagramOnly={d.licensed_audio === true}
+          poster={
+            <div className="relative mx-auto aspect-[9/16] h-[46vh] max-h-[420px] overflow-hidden rounded-2xl border border-border bg-secondary">
+              <Cover src={d.thumb} alt={`Reel by @${d.handle}`} eager />
+            </div>
+          }
+        />
+        <section className="flex gap-3">
+          <div className="min-w-0 flex-1 space-y-1.5 pt-1">
+            {label && (
+              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-bold ${d.label === "breakout" ? "bg-rising-strong text-white" : "bg-rising-soft text-rising-strong"}`}>
+                {d.label === "breakout" ? <Flame className="size-3.5" aria-hidden /> : null} {label}
+              </span>
+            )}
+            {!label && d.pinned && <span className="inline-flex rounded-full bg-secondary px-2.5 py-0.5 text-[12px] font-bold">📌 Pinned by the creator</span>}
+            <p className="text-[15px] font-bold">@{d.handle}</p>
+            {reach && <p className="text-[14px] font-semibold text-rising-strong">{reach}</p>}
+            <p className="flex items-center gap-1 text-[12.5px] text-muted-foreground tabular-nums">
+              <Eye className="size-3.5" aria-hidden /> {fmtCount(d.views)} views · {fmtCount(d.followers)} followers
+            </p>
+            {d.usual_views ? <p className="text-[12.5px] text-muted-foreground tabular-nums">Their usual Reel: {fmtCount(d.usual_views)} views</p> : null}
+          </div>
+        </section>
+
+        <OfferCard offer={d.offer} />
+
+        {d.parts ? (
+          <>
+            <PartsCard parts={d.parts} videoId={d.video_id} handle={d.handle} />
+            <Fold title="See the full breakdown" summary="Second by second, key checks, why it works" onToggle={(open) => open && logEvent("breakdown_open", { video_id: d.video_id, what: "watch" })}>
+              <div className="space-y-4">{breakdown}</div>
+            </Fold>
+            <Fold title="Filming checklist" summary={`${done.length} of ${total} done`} onToggle={(open) => open && logEvent("breakdown_open", { video_id: d.video_id, what: "checklist" })}>
+              {checklist}
+            </Fold>
+          </>
+        ) : (
+          <>
+            {breakdown}
+        {d.deep_watch?.plan && (
+          <button type="button" onClick={() => setMine(true)} className="w-full rounded-xl border-[1.5px] border-pink-strong/40 bg-pink-soft p-3.5 text-left">
+            <span className="block text-[15px] font-extrabold">✨ Make it mine</span>
+            <span className="block text-[12.5px] text-muted-foreground">Your own version of this recipe: fitted to where and how you film, with your script.</span>
+          </button>
+        )}
+        {d.deep_watch?.plan && d.deep_watch.script_questions?.length ? (
+          <Link to="/script/$id" params={{ id: d.video_id }} className="block w-full rounded-xl border-[1.5px] border-violet-300 bg-violet-50 p-3.5 text-left">
+            <span className="block text-[15px] font-extrabold">🎬 Write my script</span>
+            <span className="block text-[12.5px] text-muted-foreground">Your word-for-word script, then a shot list: what to film, how to stand, what to say. Voice is optional.</span>
+          </Link>
+        ) : null}
+        {d.deep_watch?.plan && <MakeItMine open={mine} onClose={() => setMine(false)} videoId={d.video_id} dw={d.deep_watch} />}
+            {checklist}
+          </>
+        )}
         {d.permalink && (
           <a href={d.permalink} target="_blank" rel="noreferrer" className="mx-auto flex min-h-11 w-fit items-center gap-1 text-[13px] font-semibold text-muted-foreground">
             Open on Instagram <ExternalLink className="size-3.5" aria-hidden />
@@ -293,7 +318,7 @@ function StyleReelPage() {
         <div className="flex gap-2">
         <SaveButton variant="dock" from="reel" reel={{ video_id: d.video_id, handle: d.handle, thumbnail_url: d.thumb, reach_x: d.reach_x, link: d.permalink }} />
         {scriptReady ? (
-          <Link to="/script/$id" params={{ id: d.video_id }} className="inline-flex h-13 min-w-0 flex-1 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground shadow-ig">
+          <Link to="/script/$id" params={{ id: d.video_id }} onClick={() => logEvent("make_mine", { video_id: d.video_id, card: Boolean(d.parts) })} className="inline-flex h-13 min-w-0 flex-1 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground shadow-ig">
             Make my version
           </Link>
         ) : (
