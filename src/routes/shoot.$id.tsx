@@ -14,6 +14,7 @@ import { rateTutorial, reelQuery, tutorialsQuery, type ReelDetail, type Tutorial
 import { editAppStore, shotStepsStore, toggleShotStep, useLocal, useProfile } from "@/lib/local";
 import { buildEditKit, EDIT_APPS } from "@/lib/editKit";
 import { buildShootPlan, roleForReel, type CardKey } from "@/lib/shootPlan";
+import { appNiche, startAnswersStore } from "@/lib/landing";
 import { toast } from "sonner";
 import { FocusBanner, TrackPlanCard } from "@/components/loop/LoopBits";
 
@@ -76,7 +77,7 @@ function AddButton({ on, onClick, label }: { on: boolean; onClick: () => void; l
 
 function Plan({ id, d }: { id: string; d: ReelDetail }) {
   const profile = useProfile();
-  const role = roleForReel(d);
+  const role = roleForReel(d, appNiche(useLocal(startAnswersStore), profile));
   const editApp = useLocal(editAppStore);
   const plan = buildShootPlan(d, profile, role);
   const added = useLocal(shotStepsStore);
