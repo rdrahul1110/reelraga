@@ -6,6 +6,7 @@ import { Cover } from "@/components/reel/Cover";
 import { LineShape } from "@/components/style/PartsCard";
 import { fmtCount, fmtReach, isBreakout } from "@/lib/format";
 import { fmtClock, savedMomentsStore } from "@/lib/moments";
+import { flowsStore, removeFlow } from "@/lib/scriptFlow";
 import { savedLinesStore, setSavedLine } from "@/lib/saves";
 import { attemptsStore, checkinsStore, checksStore, planPickStore, savedStore, toggleCheck, useLocal } from "@/lib/local";
 
@@ -31,6 +32,7 @@ function Ready() {
   const attempts = useLocal(attemptsStore);
   const notes = useLocal(savedMomentsStore);
   const lines = useLocal(savedLinesStore);
+  const scripts = Object.entries(useLocal(flowsStore)).filter(([, f]) => f.script && f.saved !== undefined).sort(([, a], [, b]) => b.at.localeCompare(a.at));
   const checkins = useLocal(checkinsStore);
   const ticked = useLocal(checksStore)["ready"] ?? [];
 
@@ -115,6 +117,25 @@ function Ready() {
             </>
           )}
         </section>
+
+        {scripts.length > 0 && (
+          <section>
+            <h2 className={H2}>Your scripts · {scripts.length}</h2>
+            <ul className="mt-2 space-y-2">
+              {scripts.map(([k, f]) => (
+                <li key={k} className="flex items-start gap-2.5 rounded-xl border border-border bg-card p-3">
+                  <Link {...(f.video_id ? { to: "/script/$id" as const, params: { id: f.video_id } } : { to: "/script/new" as const, search: { k } })} className="min-w-0 flex-1">
+                    <span className="block text-[14.5px] font-bold leading-snug">{f.script!.title}</span>
+                    <span className="mt-0.5 block text-[12.5px] text-muted-foreground">{f.saved ? "" : "Not saved yet. "}{f.handle ? `Started from @${f.handle}'s Reel` : "From your own thought"}</span>
+                  </Link>
+                  <button type="button" aria-label={`Delete ${f.script!.title}`} onClick={() => void removeFlow(k)} className="grid size-11 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground">
+                    <X className="size-4" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section>
           <h2 className={H2}>Saved to shoot{saved.length > 0 && ` · ${saved.length}`}</h2>

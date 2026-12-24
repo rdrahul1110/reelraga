@@ -5,7 +5,7 @@ import { logEvent } from "@/lib/landing";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, Clapperboard, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, Play, Sun, Type, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, Clapperboard, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, PenLine, Play, Sun, Type, type LucideIcon } from "lucide-react";
 import { AppHeader } from "@/components/app/AppHeader";
 import { StepLine } from "@/components/explore/StepLine";
 import { BottomDock } from "@/components/app/BottomDock";
@@ -266,7 +266,14 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
 
       <OfferCard offer={d.offer} />
 
-      {d.parts ? <PartsCard parts={d.parts} videoId={id} handle={d.handle} /> : null}
+      {d.parts ? (
+        <>
+          <PartsCard parts={d.parts} videoId={id} handle={d.handle} />
+          <Link to="/script/$id" params={{ id }} onClick={() => logEvent("make_mine", { video_id: id, card: true })} className={`${secondaryButton} w-full`}>
+            <PenLine className="size-4" aria-hidden /> Plan my version of this
+          </Link>
+        </>
+      ) : null}
 
       {d.deep_watch ? (
         d.parts ? (

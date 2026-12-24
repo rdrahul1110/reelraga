@@ -30,8 +30,8 @@ export function shotTiming(shots: Pick<Shot, "n" | "words" | "pause_after" | "t0
   return { shots: out, total: at };
 }
 
-/** Changes when any spoken line changes, so an old shot list is never shown for a new script. */
-export const scriptFingerprint = (s: WrittenScript) => s.beats.map((b) => b.lines.map((l) => l.text).join("|")).join("||");
+/** Changes when any spoken line (or, in a silent part, its text on screen) changes, so an old shot list is never shown for a new script. */
+export const scriptFingerprint = (s: WrittenScript) => s.beats.map((b) => (b.lines.length ? b.lines.map((l) => l.text).join("|") : b.on_screen)).join("||");
 
 /** The filming order as plain steps: same phone position together, then same framing together. */
 export function filmingSteps(b: ShotBoard, sizeLabel: (s: string) => string) {

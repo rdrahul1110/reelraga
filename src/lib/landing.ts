@@ -61,7 +61,12 @@ export type PageEvent =
   | "part_open"
   | "breakdown_open"
   | "line_save"
-  | "make_mine";
+  | "make_mine"
+  // Writing a script
+  | "flow_step"
+  | "flow_script"
+  | "flow_resize"
+  | "flow_save";
 
 /** Fire-and-forget funnel event. No personal data: a random device id, the event and a small label. */
 export function logEvent(event: PageEvent, props?: Record<string, string | number | boolean>) {

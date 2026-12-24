@@ -72,7 +72,7 @@ function StyleReelPage() {
   const plan = d.deep_watch?.plan ? deepStylePlan(d.deep_watch.plan, tagPlan, theirs) : tagPlan;
   const done = checks[`style:${id}`] ?? [];
   const total = plan.reduce((n, s) => n + s.steps.length, 0);
-  const scriptReady = Boolean(d.deep_watch?.plan && d.deep_watch.script_questions?.length);
+  const scriptReady = Boolean(d.parts || d.deep_watch?.plan);
   const label = styleLabelText(d.label);
   const reach = styleReachLine(d);
   const word = styleNicheWord(d.niche);

@@ -780,6 +780,8 @@ export interface ScriptLine {
   text: string;
   stress: string[];
   pause_after: number;
+  /** Written or edited by the person: kept word for word when the script gets shorter or longer. */
+  mine?: boolean;
 }
 export interface ScriptBeat {
   name: string;
@@ -793,6 +795,8 @@ export interface WrittenScript {
   title: string;
   hooks: string[];
   beats: ScriptBeat[];
+  /** For Reels without talking: the caption of the post. */
+  caption?: string;
 }
 export interface ScriptResult {
   script?: WrittenScript;

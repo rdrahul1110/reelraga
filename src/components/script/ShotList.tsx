@@ -9,7 +9,7 @@ import { filmingSteps, shotTiming, type Shot, type ShotBoard, type VoiceClip } f
 
 /** The shot list for the creator's own script: preview player, optional voice (made only on tap), setup, takes and filming order. */
 export function ShotList({ videoId, board, stale, busy, error, onMake, voice }: {
-  videoId: string; board: ShotBoard | null; stale: boolean; busy: boolean; error: string | null; onMake: () => void; voice?: "he" | "she";
+  videoId: string; board: ShotBoard | null; stale: boolean; busy: boolean; error: string | null; onMake: () => void; voice?: "he" | "she" | undefined;
 }) {
   if (busy)
     return (
@@ -31,7 +31,7 @@ export function ShotList({ videoId, board, stale, busy, error, onMake, voice }: 
   return <Board key={board.shots.map((s) => s.say.join(" ")).join("|")} videoId={videoId} board={board} voice={voice} />;
 }
 
-function Board({ videoId, board, voice }: { videoId: string; board: ShotBoard; voice?: "he" | "she" }) {
+function Board({ videoId, board, voice }: { videoId: string; board: ShotBoard; voice?: "he" | "she" | undefined }) {
   const { shots } = board;
   const [speaker, setSpeaker] = useState<ShotVoice>(voice === "she" ? "ritu" : "shubh");
   const [clips, setClips] = useState<VoiceClip[] | null>(null);
@@ -155,7 +155,7 @@ function Board({ videoId, board, voice }: { videoId: string; board: ShotBoard; v
           ))}
         </div>
 
-        <div className="mt-4 border-t border-white/15 pt-3">
+        {shots.some((x) => x.say.length > 0) && <div className="mt-4 border-t border-white/15 pt-3">
           <p className="flex items-center gap-1.5 text-[14px] font-bold"><Volume2 className="size-4" aria-hidden /> Hear it in a voice <span className="font-normal opacity-70">(optional)</span></p>
           <div className="mt-2 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Voice">
             {SHOT_VOICES.map((v) => (
@@ -173,7 +173,7 @@ function Board({ videoId, board, voice }: { videoId: string; board: ShotBoard; v
             </button>
           )}
           {voiceError && <p className="mt-2 text-[13px] font-semibold text-[#ffb3c9]" role="alert">{voiceError}</p>}
-        </div>
+        </div>}
       </div>
 
       <section>

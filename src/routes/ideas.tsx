@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ChevronRight, Music, Pause, PenLine, Play, Sparkles, TrendingUp, Users } from "lucide-react";
+import { CalendarDays, ChevronRight, Lightbulb, Music, Pause, PenLine, Play, Sparkles, TrendingUp, Users } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { Cover } from "@/components/reel/Cover";
 import { OpeningLines } from "@/components/explore/OpeningLines";
@@ -76,6 +76,17 @@ function Ideas() {
             )}
           </section>
         )}
+
+        <Link to="/script/new" className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 active:scale-[0.99]">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10">
+            <Lightbulb className="size-5 text-primary-strong" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-extrabold">Start from your own thought</span>
+            <span className="block text-[12.5px] text-muted-foreground">{music ? "Tell us the song, and we'll plan the Reel with you" : "Tell us one thing, and we'll write the script with you"}</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
 
         <Link to="/scripts" className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 active:scale-[0.99]">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10">
