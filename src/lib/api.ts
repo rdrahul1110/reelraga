@@ -110,6 +110,7 @@ export interface Beat {
   position_pct?: number | null;
 }
 export interface ReelDetail {
+  parts?: ReelParts | null;
   found: boolean;
   video_id?: string;
   handle: string;
@@ -546,11 +547,16 @@ export interface StyleTag {
 
 /** "What you can take": four small parts made once per Reel from its deep or quick watch. They describe the creator's Reel; nothing here is typed by the user. */
 export interface ReelParts {
-  idea: { kind: "gap" | "feeling"; short: string; think: string | null; says: string; why: string } | null;
+  niche: "fitness" | "fashion" | "grwm" | "music";
+  idea: { kind: "gap" | "feeling" | "song"; short: string; think: string | null; says: string; why: string } | null;
   /** Missing when the Reel opens with a film clip or a song instead of the creator's own words. */
   line: { real: string; shape: string; why: string } | null;
-  /** Only when the words move through steps. */
+  /** How it opens, when there are no words of the creator's own to show. */
+  start?: { short: string; why: string } | null;
+  /** Only when something moves through steps. */
   steps: { t: string; title: string }[] | null;
+  /** Music only: the voice and instruments. */
+  sound?: { short: string; items: string[] } | null;
   /** items: camera, light or place, cuts. */
   look: { short: string; items: string[] } | null;
 }

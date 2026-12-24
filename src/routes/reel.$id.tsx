@@ -1,5 +1,7 @@
 import { OfferCard } from "@/components/reel/OfferCard";
 import { DeepWatch } from "@/components/style/DeepWatch";
+import { PartsCard } from "@/components/style/PartsCard";
+import { logEvent } from "@/lib/landing";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -264,7 +266,17 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
 
       <OfferCard offer={d.offer} />
 
-      {d.deep_watch ? <DeepWatch dw={d.deep_watch} music /> : null}
+      {d.parts ? <PartsCard parts={d.parts} videoId={id} handle={d.handle} /> : null}
+
+      {d.deep_watch ? (
+        d.parts ? (
+          <Fold title="See the full breakdown" summary="Second by second, key checks, why it works" onToggle={(open) => open && logEvent("breakdown_open", { video_id: id, what: "watch" })}>
+            <DeepWatch dw={d.deep_watch} music />
+          </Fold>
+        ) : (
+          <DeepWatch dw={d.deep_watch} music />
+        )
+      ) : null}
 
       {d.for_you && (d.for_you.this_would_be || d.for_you.like_you_tags.length > 0) && (
         <section className="rounded-xl border border-primary/30 bg-primary-soft p-4">

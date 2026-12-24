@@ -8,6 +8,7 @@ import { savedLinesStore } from "@/lib/saves";
 import { deepStylePlan } from "@/lib/stylePlan";
 
 const parts: ReelParts = {
+  niche: "fitness",
   idea: { kind: "gap", short: "Starting again is a skill.", think: "If I lose, it's over.", says: "I can begin again.", why: "It's a common fear." },
   line: { real: "I don't fear losing. I know how to start from zero.", shape: "I don't fear [a fear]. I know how to [your answer].", why: "A fear, then a calm answer." },
   steps: null,
@@ -28,6 +29,12 @@ describe("What you can take", () => {
     const { container } = render(<PartsCard parts={parts} videoId="1" handle="a" />);
     screen.getAllByRole("button", { expanded: false }).forEach((b) => fireEvent.click(b));
     expect(container.querySelectorAll("input, textarea, select, [contenteditable]")).toHaveLength(0);
+  });
+  it("names the parts for the niche: a song has a sound, not an idea or steps", () => {
+    const song: ReelParts = { niche: "music", idea: { kind: "song", short: "A known song", think: null, says: "They play the chorus.", why: "People name the tune." }, line: null, start: { short: "Plugging in", why: "It builds up." }, steps: null, sound: { short: "Guitar only", items: ["No singing", "Clean tone"] }, look: parts.look };
+    render(<PartsCard parts={song} videoId="1" handle="a" />);
+    expect(screen.getAllByRole("button", { expanded: false }).map((r) => r.querySelector("span span")?.textContent)).toEqual(["The song", "The start", "The sound", "The look"]);
+    expect(screen.queryByText("The idea")).toBeNull();
   });
   it("saves the shape, not the sentence", () => {
     render(<PartsCard parts={parts} videoId="1" handle="a" />);

@@ -1,10 +1,18 @@
 import { useState, type ReactNode } from "react";
-import { Bookmark, Camera, ChevronDown, Lightbulb, ListOrdered, Quote, Scissors, Sun, type LucideIcon } from "lucide-react";
+import { AudioLines, Bookmark, Camera, ChevronDown, Lightbulb, ListOrdered, Music, Play, Quote, Scissors, Shirt, Sparkles, Sun, type LucideIcon } from "lucide-react";
 import type { ReelParts } from "@/lib/api";
 import { logEvent } from "@/lib/landing";
 import { useSaveLine } from "@/lib/saves";
 
-type PartId = "idea" | "line" | "order" | "look";
+type PartId = "idea" | "line" | "start" | "order" | "sound" | "look";
+
+/** The first part has a different name in each niche, because each works for a different reason: words, clothes, the occasion or the song. */
+const FIRST: Record<ReelParts["niche"], { label: string; Icon: LucideIcon; says: string }> = {
+  fitness: { label: "The idea", Icon: Lightbulb, says: "The feeling" },
+  fashion: { label: "The idea", Icon: Shirt, says: "What it shows" },
+  grwm: { label: "The moment", Icon: Sparkles, says: "What it shows" },
+  music: { label: "The song", Icon: Music, says: "How they used it" },
+};
 
 /** A first line with its blanks shown as small tinted labels. */
 export function LineShape({ shape }: { shape: string }) {
@@ -29,19 +37,20 @@ export function LineShape({ shape }: { shape: string }) {
  */
 export function PartsCard({ parts, videoId, handle }: { parts: ReelParts; videoId: string; handle: string }) {
   const [open, setOpen] = useState<PartId | null>(null);
-  const { idea, line, steps, look } = parts;
+  const { idea, line, start, steps, sound, look } = parts;
+  const first = FIRST[parts.niche] ?? FIRST.fitness;
   const rows: { id: PartId; label: string; Icon: LucideIcon; short: ReactNode; body: ReactNode }[] = [];
 
   if (idea)
     rows.push({
       id: "idea",
-      label: "The idea",
-      Icon: Lightbulb,
+      label: first.label,
+      Icon: first.Icon,
       short: idea.short,
       body: (
         <div className="space-y-2.5">
           {idea.think && <Said label="People think">{idea.think}</Said>}
-          <Said label={idea.think ? "This Reel says" : "The feeling"}>{idea.says}</Said>
+          <Said label={idea.think ? "This Reel says" : first.says}>{idea.says}</Said>
           <Why label="Why people may have cared">{idea.why}</Why>
         </div>
       ),
@@ -60,6 +69,8 @@ export function PartsCard({ parts, videoId, handle }: { parts: ReelParts; videoI
         </div>
       ),
     });
+  else if (start)
+    rows.push({ id: "start", label: "The start", Icon: Play, short: start.short, body: <Why label="Why it works">{start.why}</Why> });
   if (steps?.length)
     rows.push({
       id: "order",
@@ -75,6 +86,22 @@ export function PartsCard({ parts, videoId, handle }: { parts: ReelParts; videoI
             </li>
           ))}
         </ol>
+      ),
+    });
+  if (sound)
+    rows.push({
+      id: "sound",
+      label: "The sound",
+      Icon: AudioLines,
+      short: sound.short,
+      body: (
+        <ul className="space-y-2">
+          {sound.items.map((x) => (
+            <li key={x} className="text-[14px] leading-snug">
+              {x}
+            </li>
+          ))}
+        </ul>
       ),
     });
   if (look)
