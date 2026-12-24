@@ -288,7 +288,7 @@ function LineStep({ f, patch, busy, onMore }: { f: Flow; patch: Patch; busy: str
   return (
     <section>
       <h1 className="text-[21px] font-extrabold tracking-tight">Pick your first line</h1>
-      <p className="mt-0.5 text-[14px] text-muted-foreground">{said ? "It's the first thing you say." : "It's the text people see first."} Each one is built like a line that did well in a real Reel.</p>
+      <p className="mt-0.5 text-[14px] text-muted-foreground">{said ? "It's the first thing you say." : "It's the text people see first."} Some come from your own words, some are built like a line from a real Reel.</p>
       <ul className="mt-3 space-y-2.5">
         {f.lines.map((l) => {
           const on = f.line?.shape_id === l.shape_id;
@@ -303,7 +303,7 @@ function LineStep({ f, patch, busy, onMore }: { f: Flow; patch: Patch; busy: str
                 <button type="button" onClick={() => patch({ line: { text: l.text, shape_id: l.shape_id, mine: false } })} className="block w-full px-3.5 pt-3.5 text-left text-[16.5px] font-bold leading-snug">{l.text}</button>
               )}
               <p className="px-3.5 pb-3 pt-1.5 text-[12.5px] text-muted-foreground tabular-nums">
-                {l.from_reel ? `Built like @${l.handle}'s first line in this Reel` : `Built like @${l.handle}'s line`}{l.views ? `, ${fmtCount(l.views)} views` : ""}
+                {!l.handle ? "From your own words" : l.from_reel ? `Built like @${l.handle}'s first line in this Reel` : `Built like @${l.handle}'s line`}{l.views ? `, ${fmtCount(l.views)} views` : ""}
               </p>
             </li>
           );
