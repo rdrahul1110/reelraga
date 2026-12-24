@@ -385,7 +385,7 @@ function ScriptStep({ flowKey, f, script, patch, profile, setProfile, busy, run 
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-[21px] font-extrabold leading-tight tracking-tight">{script.title}</h1>
-            <p className="mt-0.5 text-[14px] text-muted-foreground tabular-nums">About {totalSecs(script)} seconds. Tap any {talk ? "sentence" : "text"} to change it.</p>
+            <p className="mt-0.5 text-[14px] text-muted-foreground tabular-nums">About {totalSecs(script)} seconds. Check it's all true for you, and tap any {talk ? "sentence" : "text"} to change it.</p>
           </div>
           <button type="button" onClick={() => void copy()} aria-label="Copy my script" className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-card"><Copy className="size-4" aria-hidden /></button>
         </div>

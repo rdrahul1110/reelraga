@@ -275,7 +275,7 @@ export const answerLabel = (a: string) => (/^[a-z0-9]+(_[a-z0-9]+)+$/.test(a) ? 
 
 const MINE_LABELS: Record<string, string> = {
   face_talking: "Face + talking", voiceover: "Voiceover only", text_only: "Text on screen only",
-  bedroom: "Bedroom", mirror: "Mirror", gym: "Gym", outdoors: "Outdoors", car: "Car", kitchen: "Kitchen", office_desk: "Desk",
+  bedroom: "Bedroom", mirror: "Mirror", gym: "Gym", outdoors: "Outdoors", car: "Parked car", kitchen: "Kitchen", office_desk: "Desk",
   phone_only: "Phone only", tripod: "Tripod", ring_light: "Ring light", mic: "Mic",
   hindi: "Mostly Hindi", hinglish: "Hinglish", english: "Mostly English",
   funny: "Funny", calm: "Calm", bold: "Bold", relatable: "Relatable", expert: "Expert",
