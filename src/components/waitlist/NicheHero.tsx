@@ -105,7 +105,7 @@ function ProofStrip({ niche, other }: { niche: string; other: boolean }) {
   return (
     <div className="mt-5">
       <p className="mb-2 text-[12px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-        {other ? "Here's what it looks like for singers" : d.kind === "early_look" ? "Early look · real Reels we studied" : "Live this week · breakouts (views vs followers) and songs to cover"}
+        {other ? "Here's what it looks like for singers" : d.kind === "early_look" ? "Early look · real Reels we studied" : "Recent breakouts (views vs followers) and songs to cover"}
       </p>
       {d.kind === "music" ? <MusicProof d={d} /> : <EarlyProof d={d} />}
     </div>
