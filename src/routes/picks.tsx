@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { HandleForm } from "@/components/explore/HandleForm";
-import { NotStudiedYet } from "@/components/explore/NotStudiedYet";
+import { FirstLook } from "@/components/explore/FirstLook";
 import { PickCard } from "@/components/explore/PickCard";
 import { StepLine } from "@/components/explore/StepLine";
 import { APP_NICHES, cleanHandle, enterNiche, handleOk, handlePicksQuery, isAppNiche, isMine, namesFrom, myHandleStore, rememberMe, nicheLabel, stillReading, type HandleReason, type HandleResult } from "@/lib/explore";
@@ -158,6 +158,7 @@ function Found({ r, names }: { r: Extract<HandleResult, { ok: true }>; names: st
   const profile = useProfile();
   const [rated, setRated] = useState<string | null>(null);
   const best = r.usual_views && r.best_views && r.best_views >= r.usual_views * 1.3 ? r.best_views / r.usual_views : null;
+  if (r.niche === null) return <FirstLook r={r} names={names} />;
   return (
     <>
       <StepLine at={0} className="pt-1" />
@@ -170,9 +171,7 @@ function Found({ r, names }: { r: Extract<HandleResult, { ok: true }>; names: st
           From your last {r.reels_read} {r.reels_read === 1 ? "Reel" : "Reels"}.{best ? ` Your best did ${fmtReach(best)} that.` : ""}
         </p>
       </section>
-      {r.niche === null ? (
-        <NotStudiedYet handle={r.handle} about={r.seems ?? null} names={names} />
-      ) : r.picks.length === 0 ? (
+      {r.picks.length === 0 ? (
         <ExploreInstead title="Nothing close enough yet" />
       ) : (
         <>

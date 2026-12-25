@@ -101,7 +101,7 @@ export function enterNiche(niche: AppNiche): void {
 /* ---------- "Pick Reels for me": a handle, nothing else ---------- */
 export type HandleReason = "cant_read" | "no_reels" | "bad_handle" | "busy" | "daily_limit" | "bad_request" | "error" | "reading";
 export type HandleResult =
-  | { ok: true; handle: string; followers: number | null; reels_read: number; usual_views: number | null; best_views: number | null; niche: AppNiche | null; picks: PickReel[]; seems?: string | null; profile?: { name: string | null; pic: string | null } }
+  | { ok: true; handle: string; followers: number | null; reels_read: number; usual_views: number | null; best_views: number | null; niche: AppNiche | null; picks: PickReel[]; seems?: string | null; profile?: { name: string | null; pic: string | null }; best?: { link: string; views: number; day: string; thumb: string | null } | null }
   | { ok: false; reason: HandleReason };
 
 /** "@name", "name" or a pasted profile link → "name". */

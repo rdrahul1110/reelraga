@@ -1,0 +1,288 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, Check, ExternalLink, Loader2, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { Cover } from "@/components/reel/Cover";
+import { NamedCards } from "@/components/explore/NotStudiedYet";
+import { APP_NICHES, cleanHandle, handleOk, namedPicksQuery, type HandleResult } from "@/lib/explore";
+import { keptLookStore, lookMeQuery, lookThemQuery, startScriptFrom, type LookMe, type LookThem } from "@/lib/firstLook";
+import { fmtCount, fmtReach } from "@/lib/format";
+import { logEvent } from "@/lib/landing";
+import { useLocal } from "@/lib/local";
+
+type Me = Extract<HandleResult, { ok: true }>;
+const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const CARD = "rounded-2xl border border-border bg-card p-4";
+
+/** Someone whose Reels we don't study yet: about them first, then the creators they like, then their next Reel. Each part shows as soon as it is ready. */
+export function FirstLook({ r, names }: { r: Me; names: string[] }) {
+  const about = r.seems ?? null;
+  const [editing, setEditing] = useState(false);
+  const me = useQuery(lookMeQuery(r.handle));
+  const asking = !names.length || editing;
+  return (
+    <>
+      <YourBest r={r} look={me.data} />
+      {asking ? <AskCreators handle={r.handle} names={names} about={about} onDone={() => setEditing(false)} /> : <Compared r={r} names={names} about={about} me={me.data} onChange={() => setEditing(true)} />}
+      <section>
+        <h2 className="text-[16px] font-bold">Or explore a kind of Reel we already study</h2>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {APP_NICHES.map((x) => (
+            <Link key={x.id} to="/picks" search={{ h: r.handle, n: x.id }} className="inline-flex min-h-11 items-center rounded-full border border-foreground/40 bg-card px-4 text-[14px] font-semibold active:scale-[0.98]">
+              {x.label}
+            </Link>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function YourBest({ r, look }: { r: Me; look: LookMe | undefined }) {
+  const times = r.best && r.usual_views ? r.best.views / r.usual_views : 0;
+  const stands = times >= 1.5;
+  return (
+    <section aria-labelledby="best-h">
+      <p className="text-[14px] text-muted-foreground">@{r.handle}</p>
+      <h1 id="best-h" className="mt-0.5 text-balance text-[28px] font-extrabold leading-[1.12] tracking-tight">
+        {stands ? `One of your Reels did ${fmtReach(times)} better` : r.usual_views != null ? `You usually get about ${fmtCount(r.usual_views)} views` : "We found your Reels"}
+      </h1>
+      {r.best && (
+        <div className={`mt-3.5 ${CARD}`}>
+          <div className="flex gap-4">
+            <a href={r.best.link} target="_blank" rel="noreferrer" aria-label="Watch your best Reel on Instagram" className="block aspect-[9/16] w-[96px] shrink-0 overflow-hidden rounded-xl bg-secondary">
+              <Cover src={r.best.thumb} alt="" eager />
+            </a>
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-4">
+              <Bar label={`This one, ${day(r.best.day)}`} value={fmtCount(r.best.views)} part={1} strong />
+              {r.usual_views != null && <Bar label="Your usual" value={fmtCount(r.usual_views)} part={Math.min(1, r.usual_views / r.best.views)} />}
+            </div>
+          </div>
+          <div className="mt-3.5 min-h-[44px]" aria-live="polite">
+            {!look ? (
+              <p className="flex items-center gap-2 text-[14.5px] text-muted-foreground">
+                <Loader2 className="size-4 shrink-0 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden /> Watching this Reel and two usual ones. About 30 seconds.
+              </p>
+            ) : look.ok && look.different ? (
+              <p className="text-[16px] font-semibold leading-snug">{look.different}</p>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+function Bar({ label, value, part, strong = false }: { label: string; value: string; part: number; strong?: boolean }) {
+  return (
+    <div>
+      <p className="flex items-baseline justify-between gap-2 text-[13px] text-muted-foreground">
+        <span className="truncate">{label}</span>
+        <span className={`tabular-nums text-foreground ${strong ? "text-[20px] font-extrabold tracking-tight" : "text-[15px] font-bold"}`}>{value}</span>
+      </p>
+      <span className="mt-1 block h-2 overflow-hidden rounded-full bg-secondary">
+        <span className={`block h-full rounded-full ${strong ? "bg-pink-strong" : "bg-muted-foreground"}`} style={{ width: `${Math.max(3, part * 100)}%` }} />
+      </span>
+    </div>
+  );
+}
+
+function AskCreators({ handle, names, about, onDone }: { handle: string; names: string[]; about: string | null; onDone: () => void }) {
+  const navigate = useNavigate();
+  const [text, setText] = useState(names.length ? names : [""]);
+  const [error, setError] = useState("");
+  return (
+    <form
+      noValidate
+      className={CARD}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const list = [...new Set(text.map(cleanHandle).filter(Boolean))];
+        if (!list.length) return setError("Type one creator first");
+        const bad = list.find((h) => !handleOk(h));
+        if (bad) return setError(`"${bad.slice(0, 30)}" doesn't look like an Instagram handle`);
+        if (list.includes(handle)) return setError("Name another creator, not your own account");
+        logEvent("named_search", { count: list.length, about: about ?? "unknown" });
+        onDone();
+        void navigate({ to: "/picks", search: { h: handle, c: list.join(",") }, resetScroll: false });
+      }}
+    >
+      <h2 className="text-balance text-[19px] font-extrabold leading-tight tracking-tight">Whose Reels do you wish you had made?</h2>
+      <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground">Name a creator who makes {about ?? "what you make"}. We watch their best Reel and compare it with yours.</p>
+      <div className="mt-3.5 space-y-2">
+        {text.map((v, i) => (
+          <label key={i} className="flex items-center rounded-xl border border-foreground/50 bg-card pl-3.5 focus-within:border-foreground">
+            <span className="sr-only">Creator {i + 1}</span>
+            <span aria-hidden className="text-[17px] font-bold text-muted-foreground">@</span>
+            <input
+              value={v}
+              autoFocus={i > 0 && i === text.length - 1 && !v}
+              onChange={(e) => {
+                const next = e.target.value;
+                setText((t) => t.map((x, j) => (j === i ? next : x)));
+                setError("");
+              }}
+              placeholder={i ? "one more creator" : "a creator you love"}
+              maxLength={100}
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              className="min-h-12 w-full min-w-0 bg-transparent px-2 text-[17px] font-semibold outline-none placeholder:font-medium placeholder:text-muted-foreground"
+            />
+          </label>
+        ))}
+      </div>
+      {text.length < 3 && (
+        <button type="button" onClick={() => setText((t) => [...t, ""])} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-[14.5px] font-semibold">
+          <Plus className="size-4" aria-hidden /> Add another. Three gives a better answer
+        </button>
+      )}
+      <p aria-live="polite" className="min-h-5 text-[13px] font-semibold text-crowded">{error}</p>
+      <button type="submit" className="mt-1 min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Compare with mine</button>
+      <Link to="/script/new" search={{ about: about ?? "general" }} className="mt-2 flex min-h-11 items-center justify-center text-[14.5px] font-semibold underline underline-offset-4">Skip, write a script from my own thought</Link>
+    </form>
+  );
+}
+
+function Compared({ r, names, about, me, onChange }: { r: Me; names: string[]; about: string | null; me: LookMe | undefined; onChange: () => void }) {
+  // The creators' lists come first (a few seconds), then their best Reels are watched.
+  const found = useQuery(namedPicksQuery(names, about));
+  const ready = found.data?.ok === true && found.data.picks.length > 0;
+  const q = useQuery({ ...lookThemQuery(r.handle, names, about), enabled: ready });
+  const look = q.data;
+  const [tries, setTries] = useState(0);
+  useEffect(() => { if (q.dataUpdatedAt) setTries((n) => n + 1); }, [q.dataUpdatedAt]);
+  useEffect(() => {
+    if (look) logEvent("look_shown", { ok: look.ok, gap: look.ok ? (look.gap?.do ?? look.same?.do ?? "none") : look.reason, about: about ?? "unknown" });
+  }, [look, about]);
+  const covers = new Map(found.data?.ok ? found.data.picks.map((p) => [p.link, p.thumb]) : []);
+
+  // Nobody could be read, or the free look-ups for today are used up: the simpler version, never a dead end.
+  if (found.data && !ready) return <NamedCards about={about} names={names} onChange={onChange} />;
+  if (look && !look.ok) return <NamedCards about={about} names={names} onChange={onChange} />;
+  if (!look?.ok)
+    return (
+      <section className={CARD} role="status">
+        <h2 className="text-[19px] font-extrabold tracking-tight">Comparing you with {names.length === 1 ? `@${names[0]}` : `${names.length} creators`}</h2>
+        <ul className="mt-3 space-y-2.5 text-[15px]">
+          <Step done={ready} now={!ready}>Finding their best Reels</Step>
+          <Step done={ready && !!me} now={ready && !me}>Watching your Reels</Step>
+          <Step done={false} now={ready && !!me}>Watching theirs and comparing</Step>
+        </ul>
+        <p className="mt-3 text-[13.5px] text-muted-foreground">Usually 20 to 60 seconds.</p>
+      </section>
+    );
+  return <Result look={look} r={r} names={names} about={about} me={me} covers={covers} writing={!look.lines.length && tries < 3} onChange={onChange} />;
+}
+function Step({ done, now, children }: { done: boolean; now: boolean; children: string }) {
+  return (
+    <li className={`flex items-center gap-2.5 ${done || now ? "font-semibold" : "text-muted-foreground"}`}>
+      {done ? <Check className="size-5 shrink-0 text-pink-strong" aria-hidden /> : now ? <Loader2 className="size-5 shrink-0 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden /> : <span className="size-5 shrink-0 rounded-full border-2 border-border" aria-hidden />}
+      {children}
+    </li>
+  );
+}
+
+function Result({ look, r, names, about, me, covers, writing, onChange }: { look: Extract<LookThem, { ok: true }>; r: Me; names: string[]; about: string | null; me: LookMe | undefined; covers: Map<string, string | null>; writing: boolean; onChange: () => void }) {
+  const navigate = useNavigate();
+  const mine = useLocal(keptLookStore);
+  const isKept = mine?.handle === r.handle && mine.names === names.join(",");
+  const main = look.gap ?? look.same;
+  return (
+    <>
+      {main && (
+        <section className={CARD}>
+          <p className="text-[14px] text-muted-foreground">{look.gap ? "Try this in your next Reel" : "You already do what they do. Keep doing it"}</p>
+          <h2 className="mt-0.5 text-balance text-[24px] font-extrabold leading-tight tracking-tight">{main.do}</h2>
+          <div className="mt-4 space-y-3">
+            <Share label={look.creators.length === 1 ? "Their best Reel" : "Their best Reels"} of={main.theirs} strong />
+            <Share label="Your Reels we watched" of={main.yours} />
+          </div>
+          {look.shared && (
+            <p className="mt-4 rounded-xl bg-pink-soft p-3.5 text-[14.5px] leading-snug">
+              <span className="font-bold">Already working for you:</span> {look.shared.do.charAt(0).toLowerCase() + look.shared.do.slice(1)}. Your best Reel did it, and so did {look.shared.theirs[0]} of theirs.
+            </p>
+          )}
+        </section>
+      )}
+      <section>
+        <h2 className="text-[19px] font-extrabold tracking-tight">{look.lines.length > 1 ? `${look.lines.length} first lines` : "First lines"} for your next Reel</h2>
+        <p className="mt-0.5 text-[14px] text-muted-foreground">{look.lines.length ? "Tap one. We help you turn it into a script with your own story." : writing ? "Writing them now…" : "We couldn't write them just now. Start from your own thought instead."}</p>
+        {!look.lines.length && !writing && <Link to="/script/new" search={{ about: about ?? "general" }} className="mt-3 flex min-h-13 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Write my script</Link>}
+        <ul className="mt-3 space-y-2.5">
+          {look.lines.map((l) => (
+            <li key={l.text}>
+              <button
+                type="button"
+                onClick={() => {
+                  logEvent("look_line", { about: about ?? "unknown" });
+                  startScriptFrom(l, about ?? "general");
+                  void navigate({ to: "/script/new", search: { about: about ?? "general" } });
+                }}
+                className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left active:scale-[0.99]"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-bold leading-snug">{l.text}</span>
+                  <span className="mt-1 block text-[13.5px] leading-snug text-muted-foreground">{l.idea}</span>
+                </span>
+                <ArrowRight className="size-5 shrink-0 text-pink-strong" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+        {look.lines.length > 0 && <button
+          type="button"
+          aria-pressed={isKept}
+          onClick={() => {
+            if (isKept) return;
+            keptLookStore.set({ handle: r.handle, names: names.join(","), me: me ?? null, them: look, at: new Date().toISOString() });
+            logEvent("look_keep", { about: about ?? "unknown" });
+            toast("Kept on this phone. You'll find it on the first page.");
+          }}
+          className="mt-3 min-h-12 w-full rounded-xl border border-foreground/40 bg-card text-[15px] font-bold active:scale-[0.99]"
+        >
+          {isKept ? "Kept on this phone" : "Keep my results"}
+        </button>}
+      </section>
+      <section>
+        <h2 className="text-[19px] font-extrabold tracking-tight">What we watched</h2>
+        <ul className="mt-3 space-y-2.5">
+          {look.creators.map((c) => (
+            <li key={c.link}>
+              <a href={c.link} target="_blank" rel="noreferrer" onClick={() => logEvent("named_open", { handle: c.handle })} className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-3 active:scale-[0.99]">
+                <span className="block aspect-[9/16] w-[72px] shrink-0 overflow-hidden rounded-xl bg-secondary">
+                  <Cover src={covers.get(c.link)} alt="" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold leading-snug">Starts with {c.starts.replace(/\.$/, "")}</span>
+                  <span className="mt-1 block truncate text-[13px] text-muted-foreground tabular-nums">@{c.handle}, {fmtCount(c.views)} views</span>
+                  <span className="block text-[13px] font-semibold text-pink-strong tabular-nums">{fmtReach(c.times)} their usual</span>
+                </span>
+                <ExternalLink className="size-4 shrink-0 text-muted-foreground" aria-label="Watch on Instagram" />
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2.5 text-[13px] leading-relaxed text-muted-foreground">These are a few Reels, so take it as something to try, not as proof.</p>
+        <button type="button" onClick={onChange} className="min-h-11 text-[14.5px] font-semibold underline underline-offset-4">Change the creators</button>
+      </section>
+    </>
+  );
+}
+function Share({ label, of, strong = false }: { label: string; of: [number, number]; strong?: boolean }) {
+  return (
+    <div>
+      <p className="flex items-baseline justify-between text-[14px]">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="font-bold tabular-nums">{of[0]} of {of[1]}</span>
+      </p>
+      <span className="mt-1.5 flex gap-1.5" aria-hidden>
+        {Array.from({ length: of[1] }, (_, i) => (
+          <span key={i} className={`h-2 flex-1 rounded-full ${i < of[0] ? (strong ? "bg-pink-strong" : "bg-foreground") : "bg-secondary"}`} />
+        ))}
+      </span>
+    </div>
+  );
+}

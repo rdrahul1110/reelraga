@@ -1,0 +1,44 @@
+import { queryOptions } from "@tanstack/react-query";
+import { createLocalStore, getSessionId } from "./local";
+import { supabase } from "./supabase";
+import { flowsStore, freshFlow } from "./scriptFlow";
+
+/*
+ * The first look: for people whose kind of Reels we don't study yet. Their own best Reel first, then one thing
+ * the creators they like do that they rarely do, then 3 first lines for their next Reel.
+ */
+type Count = [number, number];
+export type LookMe =
+  | { ok: true; best: { views: number; day: string; link: string; about: string }; usual: number; watched: number; different: string }
+  | { ok: false; reason: string };
+export interface LookCreator { handle: string; link: string; views: number; times: number; starts: string; about: string }
+export interface LookLine { text: string; idea: string }
+export type LookThem =
+  | { ok: true; creators: LookCreator[]; gap: { do: string; theirs: Count; yours: Count; best: boolean } | null; same: { do: string; theirs: Count; yours: Count } | null; shared: { do: string; theirs: Count } | null; lines: LookLine[] }
+  | { ok: false; reason: string };
+
+/** Kept on this phone, so the result is there when they come back. */
+export interface KeptLook { handle: string; names: string; me: LookMe | null; them: LookThem; at: string }
+export const keptLookStore = createLocalStore<KeptLook | null>("rr_first_look", null);
+const kept = (handle: string, names?: string[]) => {
+  const k = keptLookStore.get();
+  return k?.handle === handle && (!names || k.names === names.join(",")) ? k : null;
+};
+
+async function call<T>(body: Record<string, unknown>): Promise<T | { ok: false; reason: string }> {
+  const { data, error } = await supabase.functions.invoke("first-look", { body: { ...body, session_id: getSessionId() } });
+  return error || !data ? { ok: false, reason: "error" } : (data as T);
+}
+const HOUR = 60 * 60 * 1000;
+export const lookMeQuery = (handle: string) =>
+  queryOptions({ queryKey: ["first-look", "me", handle], queryFn: async () => kept(handle)?.me ?? (await call<LookMe>({ handle, step: "me" })), staleTime: HOUR, retry: false });
+export const lookThemQuery = (handle: string, names: string[], about: string | null) =>
+  queryOptions({ queryKey: ["first-look", "them", handle, names.join(","), about], queryFn: async () => kept(handle, names)?.them ?? (await call<LookThem>({ handle, step: "them", names, about })),
+    // The AI was busy while writing the lines: ask twice more, the comparison is already on screen.
+    refetchInterval: (q) => (q.state.data?.ok && !q.state.data.lines.length && q.state.dataUpdateCount < 3 ? 8000 : false),
+    staleTime: HOUR, retry: false });
+
+/** Opens the script steps with the line they picked: it stays theirs, word for word, and they add their own story to it. */
+export function startScriptFrom(line: LookLine, about: string): void {
+  flowsStore.update((m) => ({ ...m, "new-other": freshFlow("other", { about, thought: line.text, line: { text: line.text, mine: true } }) }));
+}

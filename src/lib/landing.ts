@@ -66,7 +66,9 @@ export type PageEvent =
   | "flow_step"
   | "flow_script"
   | "flow_resize"
-  | "flow_save" | "named_search" | "named_open";
+  | "flow_save" | "named_search" | "named_open"
+  // The first look, for kinds of Reels we don't study yet
+  | "look_shown" | "look_line" | "look_keep";
 
 /** Fire-and-forget funnel event. No personal data: a random device id, the event and a small label. */
 export function logEvent(event: PageEvent, props?: Record<string, string | number | boolean>) {

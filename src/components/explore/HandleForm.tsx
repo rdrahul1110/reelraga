@@ -1,7 +1,9 @@
 import { useId, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { askAgain, cleanHandle, handleOk } from "@/lib/explore";
+import { keptLookStore } from "@/lib/firstLook";
 import { logEvent } from "@/lib/landing";
+import { useLocal } from "@/lib/local";
 import { PREVIEW_KEY, unlockPreview } from "@/lib/waitlist";
 
 /** The handle box. No password, no sign-up: it only opens /picks. */
@@ -10,6 +12,7 @@ export function HandleForm({ from, button = "Show my 3 Reels" }: { from: "landin
   const navigate = useNavigate();
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const kept = useLocal(keptLookStore);
   return (
     // Works even if someone submits before the page's code has loaded: the browser then opens /picks by itself.
     <form
@@ -61,6 +64,11 @@ export function HandleForm({ from, button = "Show my 3 Reels" }: { from: "landin
       <p id={`${id}-e`} aria-live="polite" className="mt-1.5 min-h-5 text-[13px] font-semibold text-crowded">
         {error}
       </p>
+      {kept && (
+        <Link to="/picks" search={{ h: kept.handle, c: kept.names }} onClick={() => unlockPreview()} className="inline-flex min-h-11 items-center text-[14.5px] font-semibold underline underline-offset-4">
+          See my results for @{kept.handle}
+        </Link>
+      )}
       <input type="hidden" name="preview" value={PREVIEW_KEY} />
     </form>
   );
