@@ -66,7 +66,7 @@ export type PageEvent =
   | "flow_step"
   | "flow_script"
   | "flow_resize"
-  | "flow_save";
+  | "flow_save" | "named_search" | "named_open";
 
 /** Fire-and-forget funnel event. No personal data: a random device id, the event and a small label. */
 export function logEvent(event: PageEvent, props?: Record<string, string | number | boolean>) {

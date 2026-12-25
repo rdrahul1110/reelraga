@@ -34,3 +34,20 @@ describe("taste", () => {
     expect(tastePicks(cards.slice(0, 3), { liked: [], passed: [] })).toHaveLength(3);
   });
 });
+
+describe("whose account is it", () => {
+  it("asks again for handles saved before we asked, and after every new search", async () => {
+    const { askAgain, isMine, myHandleStore, rememberMe } = await import("@/lib/explore");
+    myHandleStore.set({ handle: "a", usual_views: 1, followers: 1 });
+    expect(isMine(myHandleStore.get(), "a")).toBe(false);
+    rememberMe({ ok: true, handle: "a", followers: 1, reels_read: 5, usual_views: 1, best_views: 2, niche: null, picks: [] });
+    expect(isMine(myHandleStore.get(), "a")).toBe(true);
+    expect(isMine(myHandleStore.get(), "b")).toBe(false);
+    askAgain();
+    expect(isMine(myHandleStore.get(), "a")).toBe(false);
+  });
+  it("reads up to 3 creator names, also from pasted links", async () => {
+    const { namesFrom } = await import("@/lib/explore");
+    expect(namesFrom("@One,https://www.instagram.com/two.x/,one,bad name,three,four")).toEqual(["one", "two.x", "three"]);
+  });
+});

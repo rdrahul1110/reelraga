@@ -7,8 +7,9 @@ import type { ShotBoard } from "./shotList";
  * The script: about YOU. Four steps (thought, twist, first line, script) that work the same with or without a Reel.
  * It only reads the "What you can take" card of a Reel and never writes to it, so nothing is typed or stored twice.
  */
-export type FlowNiche = "fitness" | "fashion" | "grwm" | "singing" | "guitar";
-export const FLOW_NICHES: readonly FlowNiche[] = ["fitness", "fashion", "grwm", "singing", "guitar"];
+/** "other" = a kind of Reel we don't study yet (poetry, food...): the same steps, with the kind kept in "about". */
+export type FlowNiche = "fitness" | "fashion" | "grwm" | "singing" | "guitar" | "other";
+export const FLOW_NICHES: readonly FlowNiche[] = ["fitness", "fashion", "grwm", "singing", "guitar", "other"];
 export const isMusic = (n: FlowNiche) => n === "singing" || n === "guitar";
 
 export interface Twist { think: string; found: string; like_reel?: boolean }
@@ -16,6 +17,7 @@ export interface FirstLine { text: string; fill?: boolean; shape_id: string; sha
 export interface Flow {
   step: 0 | 1 | 2 | 3;
   niche: FlowNiche;
+  about?: string | undefined;
   /** The Reel it started from; empty when it started from their own thought. */
   video_id?: string | undefined;
   handle?: string | undefined;
@@ -41,7 +43,7 @@ export interface Flow {
   at: string;
 }
 export const flowsStore = createLocalStore<Record<string, Flow>>("rr_script_flows", {});
-export const freshFlow = (niche: FlowNiche, over: Partial<Flow> = {}): Flow => ({ step: 0, niche, thought: "", extra: "", talk: niche === "fitness", twists: [], twist: null, lines: [], seen: [], line: null, at: new Date().toISOString(), ...over });
+export const freshFlow = (niche: FlowNiche, over: Partial<Flow> = {}): Flow => ({ step: 0, niche, thought: "", extra: "", talk: niche === "fitness" || niche === "other", twists: [], twist: null, lines: [], seen: [], line: null, at: new Date().toISOString(), ...over });
 const twistsKey = (f: Flow) => [f.thought.trim(), f.extra.trim()].join("|");
 const linesKey = (f: Flow) => [twistsKey(f), f.talk, f.twist?.think, f.twist?.found].join("|");
 export const basisOf = (f: Flow) => ({ twists: twistsKey(f), lines: linesKey(f), script: [linesKey(f), f.line?.text].join("|") });
@@ -58,6 +60,7 @@ export const ASK: Record<FlowNiche, { title: string; placeholder: string; extra?
   fitness: { title: "What's on your mind?", placeholder: "e.g. I missed two weeks of gym and was scared to go back", think: "People think", found: "You found" },
   fashion: { title: "What's on your mind?", placeholder: "e.g. I wear the same white shirt to office and to parties", extra: { label: "Which clothes will you use?", placeholder: "e.g. white shirt, blue jeans, brown belt" }, think: "People think", found: "You found" },
   grwm: { title: "What's on your mind?", placeholder: "e.g. My cousin's haldi, and I have 20 minutes to get ready", extra: { label: "Where are you going?", placeholder: "e.g. my cousin's haldi" }, think: "People think", found: "You found" },
+  other: { title: "What's on your mind?", placeholder: "e.g. I still have the last voice note my best friend sent me", think: "People think", found: "You found" },
   singing: { title: "Why this song?", placeholder: "e.g. My dad used to sing it in the car", extra: { label: "Which song?", placeholder: "e.g. Kabira" }, think: "Most covers", found: "Your version" },
   guitar: { title: "Why this song?", placeholder: "e.g. It's the first song I learnt on guitar", extra: { label: "Which song?", placeholder: "e.g. Kabira" }, think: "Most covers", found: "Your version" },
 };
@@ -112,7 +115,7 @@ export function scriptText(s: WrittenScript): string {
 type Lang = { language: string; voice?: string | undefined };
 interface Fail { error?: string; message?: string; resting_until?: string }
 async function call<T>(f: Flow, mode: string, lang: Lang, more: Record<string, unknown> = {}): Promise<T & Fail> {
-  const body = { mode, session_id: getSessionId(), video_id: f.video_id ?? "", niche: f.niche, thought: f.thought, extra: f.extra, talk: f.talk, asked: f.asked === true, twist: f.twist, language: lang.language, voice: lang.voice ?? "", ...more };
+  const body = { mode, session_id: getSessionId(), video_id: f.video_id ?? "", niche: f.niche, about: f.about ?? "", thought: f.thought, extra: f.extra, talk: f.talk, asked: f.asked === true, twist: f.twist, language: lang.language, voice: lang.voice ?? "", ...more };
   const { data, error } = await supabase.functions.invoke("script-flow", { body });
   if (!error) return data as T & Fail;
   try {

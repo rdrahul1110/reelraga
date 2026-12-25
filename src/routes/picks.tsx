@@ -4,18 +4,20 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { HandleForm } from "@/components/explore/HandleForm";
+import { NotStudiedYet } from "@/components/explore/NotStudiedYet";
 import { PickCard } from "@/components/explore/PickCard";
 import { StepLine } from "@/components/explore/StepLine";
-import { APP_NICHES, cleanHandle, enterNiche, handleOk, handlePicksQuery, isAppNiche, myHandleStore, rememberMe, nicheLabel, type HandleReason, type HandleResult } from "@/lib/explore";
+import { APP_NICHES, cleanHandle, enterNiche, handleOk, handlePicksQuery, isAppNiche, isMine, namesFrom, myHandleStore, rememberMe, nicheLabel, type HandleReason, type HandleResult } from "@/lib/explore";
 import { fmtCount, fmtReach } from "@/lib/format";
 import { discoverPath, logEvent, type AppNiche } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
 
 export const Route = createFileRoute("/picks")({
   // A handle made of digits arrives as a number.
-  validateSearch: ({ h, n }: { h?: unknown; n?: unknown }): { h?: string; n?: AppNiche } => ({
+  validateSearch: ({ h, n, c }: { h?: unknown; n?: unknown; c?: unknown }): { h?: string; n?: AppNiche; c?: string } => ({
     ...(typeof h === "string" ? { h: h.slice(0, 120) } : typeof h === "number" ? { h: String(h) } : {}),
     ...(isAppNiche(n) ? { n } : {}),
+    ...(typeof c === "string" && c ? { c: c.slice(0, 100) } : typeof c === "number" ? { c: String(c) } : {}),
   }),
   head: () => ({ meta: [{ title: "Your 3 picks · Riyaz.ai" }, { name: "description", content: "Three Reels that fit you, from your Instagram handle." }] }),
   component: Picks,
@@ -33,13 +35,13 @@ const PROBLEMS: Record<HandleReason, { title: string; body: string }> = {
 
 function Picks() {
   const hydrated = useHydrated();
-  const { h, n } = Route.useSearch();
+  const { h, n, c } = Route.useSearch();
   const handle = cleanHandle(h ?? "");
   const ready = hydrated && handleOk(handle);
   const q = useQuery({ ...handlePicksQuery(handle, n ?? null), enabled: ready });
   const r = q.data;
-  // Asked once per account: after "yes" the same handle goes straight to its picks.
-  const mine = useLocal(myHandleStore)?.handle === handle;
+  // Asked every time a handle is typed; going back or changing the niche doesn't ask again.
+  const mine = isMine(useLocal(myHandleStore), handle);
 
   useEffect(() => {
     if (!r) return;
@@ -68,7 +70,7 @@ function Picks() {
         ) : !mine ? (
           <IsThisYou key={r.handle} r={r} />
         ) : (
-          <Found key={`${r.handle}-${r.niche}`} r={r} />
+          <Found key={`${r.handle}-${r.niche}`} r={r} names={namesFrom(c)} />
         )}
       </main>
     </>
@@ -150,7 +152,7 @@ function ExploreInstead({ title }: { title: string }) {
   );
 }
 
-function Found({ r }: { r: Extract<HandleResult, { ok: true }> }) {
+function Found({ r, names }: { r: Extract<HandleResult, { ok: true }>; names: string[] }) {
   const profile = useProfile();
   const [rated, setRated] = useState<string | null>(null);
   const best = r.usual_views && r.best_views && r.best_views >= r.usual_views * 1.3 ? r.best_views / r.usual_views : null;
@@ -167,18 +169,7 @@ function Found({ r }: { r: Extract<HandleResult, { ok: true }> }) {
         </p>
       </section>
       {r.niche === null ? (
-        <section className="rounded-2xl border border-border bg-card p-5">
-          <h2 className="text-balance text-[19px] font-extrabold leading-tight tracking-tight">{r.seems ? `It looks like you make ${r.seems}` : "What do you make?"}</h2>
-          <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground">{r.seems ? "We don't study those Reels yet, only the ones below. Pick the closest and we'll find 3 that can still help you." : "We couldn't tell from your captions. Pick the closest and we'll find 3 Reels for you."}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {APP_NICHES.map((x) => (
-              <Link key={x.id} to="/picks" search={{ h: r.handle, n: x.id }} className="inline-flex min-h-11 items-center rounded-full border border-foreground/40 px-4 text-[14px] font-semibold active:scale-[0.98]">
-                {x.label}
-              </Link>
-            ))}
-          </div>
-          <Link to="/script/new" className="mt-3 inline-flex min-h-11 items-center text-[14.5px] font-semibold underline underline-offset-4">None of these. Write a script from my own thought</Link>
-        </section>
+        <NotStudiedYet handle={r.handle} about={r.seems ?? null} names={names} />
       ) : r.picks.length === 0 ? (
         <ExploreInstead title="Nothing close enough yet" />
       ) : (

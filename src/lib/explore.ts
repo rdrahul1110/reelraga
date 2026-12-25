@@ -122,10 +122,34 @@ export const handlePicksQuery = (handle: string, niche: AppNiche | null) =>
     staleTime: 60 * 60 * 1000,
     retry: false,
   });
+/* ---------- A kind of Reel we don't study yet: they name creators, we find those creators' breakout Reels ---------- */
+export interface NamedPick { handle: string; followers: number | null; link: string; views: number; times: number; usual_views: number | null; thumb: string | null }
+export type NamedResult = { ok: true; picks: NamedPick[]; creators: { handle: string; status: string }[] } | { ok: false; reason: HandleReason };
+/** "a,b,c" in the address, so Back and refresh keep the result. */
+export const namesFrom = (c: string | undefined): string[] => [...new Set((c ?? "").split(",").map(cleanHandle).filter(handleOk))].slice(0, 3);
+export const namedPicksQuery = (names: string[], about: string | null) =>
+  queryOptions({
+    queryKey: ["named-picks", names.join(","), about],
+    queryFn: async (): Promise<NamedResult> => {
+      const { data, error } = await supabase.functions.invoke("named-picks", { body: { names, about, session_id: getSessionId() } });
+      if (error) return { ok: false, reason: "error" };
+      return data as NamedResult;
+    },
+    staleTime: 60 * 60 * 1000,
+    retry: false,
+  });
+
 /** Only after they said "yes, that's me": someone else's numbers must never become theirs. */
 export function rememberMe(r: Extract<HandleResult, { ok: true }>): void {
-  myHandleStore.set({ handle: r.handle, usual_views: r.usual_views, followers: r.followers });
+  myHandleStore.set({ handle: r.handle, usual_views: r.usual_views, followers: r.followers, yes: true });
   // "Did it work?" compares with their usual, so remember it for them.
   profileStore.set(cleanProfile({ ...(profileStore.get() ?? {}), followers: r.followers, usual_views: r.usual_views }));
 }
-export const myHandleStore = createLocalStore<{ handle: string; usual_views: number | null; followers: number | null } | null>("rr_my_handle", null);
+/** "yes" = they confirmed the account. Handles saved before we asked don't have it, so those people are asked too. */
+export const myHandleStore = createLocalStore<{ handle: string; usual_views: number | null; followers: number | null; yes?: boolean } | null>("rr_my_handle", null);
+export const isMine = (m: { handle: string; yes?: boolean } | null | undefined, handle: string) => m?.handle === handle && m.yes === true;
+/** Typing a handle always asks "Is this your account?" again, even for the same one. */
+export function askAgain(): void {
+  const m = myHandleStore.get();
+  if (m?.yes) myHandleStore.set({ ...m, yes: false });
+}

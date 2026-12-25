@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { cleanHandle, handleOk } from "@/lib/explore";
+import { askAgain, cleanHandle, handleOk } from "@/lib/explore";
 import { logEvent } from "@/lib/landing";
 import { PREVIEW_KEY, unlockPreview } from "@/lib/waitlist";
 
@@ -23,6 +23,7 @@ export function HandleForm({ from, button = "Show my 3 Reels" }: { from: "landin
         if (!handleOk(h)) return setError("That doesn't look like an Instagram handle. Try it without spaces.");
         logEvent("handle_search", { from });
         unlockPreview();
+        askAgain();
         void navigate({ to: "/picks", search: { h } });
       }}
     >
