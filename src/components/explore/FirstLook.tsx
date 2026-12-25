@@ -23,7 +23,7 @@ export function FirstLook({ r, names }: { r: Me; names: string[] }) {
   const asking = !names.length || editing;
   return (
     <>
-      <YourBest r={r} look={me.data} />
+      <YourBest r={r} look={me.data} trying={me.isFetching} onRetry={() => void me.refetch()} />
       {asking ? <AskCreators handle={r.handle} names={names} about={about} onDone={() => setEditing(false)} /> : <Compared r={r} names={names} about={about} me={me.data} onChange={() => setEditing(true)} />}
       <section>
         <h2 className="text-[16px] font-bold">Or explore a kind of Reel we already study</h2>
@@ -39,7 +39,7 @@ export function FirstLook({ r, names }: { r: Me; names: string[] }) {
   );
 }
 
-function YourBest({ r, look }: { r: Me; look: LookMe | undefined }) {
+function YourBest({ r, look, trying, onRetry }: { r: Me; look: LookMe | undefined; trying: boolean; onRetry: () => void }) {
   const times = r.best && r.usual_views ? r.best.views / r.usual_views : 0;
   const stands = times >= 1.5;
   return (
@@ -62,11 +62,18 @@ function YourBest({ r, look }: { r: Me; look: LookMe | undefined }) {
           <div className="mt-3.5 min-h-[44px]" aria-live="polite">
             {!look ? (
               <p className="flex items-center gap-2 text-[14.5px] text-muted-foreground">
-                <Loader2 className="size-4 shrink-0 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden /> Watching this Reel and two usual ones. About 30 seconds.
+                <Loader2 className="size-4 shrink-0 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden /> Watching this Reel and two usual ones. Up to a minute.
               </p>
             ) : look.ok && look.different ? (
               <p className="text-[16px] font-semibold leading-snug">{look.different}</p>
-            ) : null}
+            ) : look.ok || look.reason === "few_reels" ? null : look.reason === "full" ? (
+              <p className="text-[14.5px] text-muted-foreground">That's all the Reels we can watch today. You can still name creators below and see their best Reels.</p>
+            ) : (
+              <p className="text-[14.5px] text-muted-foreground">
+                We couldn't watch your Reels this time.{" "}
+                <button type="button" onClick={onRetry} disabled={trying} className="min-h-11 font-semibold text-foreground underline underline-offset-4">{trying ? "Trying again…" : "Try again"}</button>
+              </p>
+            )}
           </div>
         </div>
       )}
