@@ -847,3 +847,14 @@ export type ShotVoice = (typeof SHOT_VOICES)[number]["id"];
 /** Sarvam reads the shots aloud. PAID per character: call only when the creator taps the button, never ahead of time. */
 export const makeShotVoice = (args: { video_id: string; speaker: ShotVoice; shots: { n: number; text: string }[] }) =>
   invokeScript<{ clips?: VoiceClip[]; left?: number | null; error?: string; message?: string }>(args, "shot-voice");
+
+/** The mic on iPhones: our server turns a short recording into text in English letters. */
+export async function hearRecording(audio: Blob): Promise<{ text: string; why?: "limit" | "silent" | "failed" }> {
+  const body = new FormData();
+  body.append("audio", audio, "say");
+  body.append("session_id", getSessionId());
+  const { data, error } = await supabase.functions.invoke("say-it", { body });
+  if (error) return { text: "", why: (error as { context?: Response }).context?.status === 429 ? "limit" : "failed" };
+  const text = String((data as { text?: string } | null)?.text ?? "").trim();
+  return text ? { text } : { text: "", why: "silent" };
+}

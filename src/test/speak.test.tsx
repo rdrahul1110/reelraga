@@ -3,6 +3,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react";
 import { addSpoken, SpeakButton } from "@/components/script/SpeakButton";
 
+const hearRecording = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api", () => ({ hearRecording }));
+
 const w = window as unknown as Record<string, unknown>;
 let r: Record<string, any> = {};
 const TAP = "Say it instead of typing", STOP = "Stop listening";
@@ -25,14 +28,14 @@ it("shows no mic where the browser can't listen", () => {
   render(<Box />);
   expect(screen.queryByRole("button")).toBeNull();
 });
-it("iPhone: unfinished results fill the box while talking, without repeating words", () => {
+it("unfinished results fill the box while talking, without repeating words", () => {
   render(<Box />);
   fireEvent.click(screen.getByRole("button", { name: TAP }));
   expect(r["interimResults"]).toBe(true);
   hear("roz"); hear("roz gym"); hear("roz gym jaata hoon");
   expect(box()).toBe("Hi roz gym jaata hoon");
 });
-it("iPhone: stops on tap even if the phone never says it ended, and late words before that still count", () => {
+it("stops on tap even if the browser never says it ended, and late words before that still count", () => {
   render(<Box />);
   fireEvent.click(screen.getByRole("button", { name: TAP }));
   fireEvent.click(screen.getByRole("button", { name: STOP }));
@@ -55,4 +58,26 @@ it("keeps what they type while the mic is on", () => {
   fireEvent.change(screen.getByLabelText("box"), { target: { value: "Hello" } });
   hear("two");
   expect(box()).toBe("Hello two");
+});
+
+it("iPhone: records, sends it, and works again a second time", async () => {
+  vi.useRealTimers();
+  const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_7) CriOS/140");
+  const stopTrack = vi.fn();
+  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: stopTrack }] })) } });
+  w["MediaRecorder"] = class {
+    state = "inactive"; mimeType = "audio/mp4"; ondataavailable: any; onstop: any;
+    start() { this.state = "recording"; }
+    stop() { this.state = "inactive"; this.ondataavailable({ data: new Blob(["x"]) }); void this.onstop(); }
+  };
+  render(<Box />);
+  for (const [said, now] of [["roz gym", "Hi roz gym"], ["phir se", "Hi roz gym phir se"]] as const) {
+    hearRecording.mockResolvedValueOnce({ text: said });
+    fireEvent.click(screen.getByRole("button", { name: TAP }));
+    fireEvent.click(await screen.findByRole("button", { name: STOP }));
+    await screen.findByRole("button", { name: TAP });
+    expect(box()).toBe(now);
+  }
+  expect(stopTrack).toHaveBeenCalledTimes(2);
+  ua.mockRestore(); delete w["MediaRecorder"];
 });

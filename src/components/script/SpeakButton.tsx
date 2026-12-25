@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useHydrated } from "@tanstack/react-router";
-import { Mic, Square } from "lucide-react";
+import { Loader2, Mic, Square } from "lucide-react";
 import { toast } from "sonner";
+import { hearRecording } from "@/lib/api";
 
 type Rec = {
   lang: string; continuous: boolean; interimResults: boolean; maxAlternatives: number; start: () => void; stop: () => void; abort: () => void;
@@ -14,10 +15,14 @@ const maker = () => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 };
 
-/** True when this browser can turn speech into text (Chrome, Edge, Safari). Words about the mic are only shown then. */
+/** Every browser on an iPhone or iPad runs on Apple's engine, whose speech-to-text often works once and then goes silent. There we record and send. */
+export const isApplePhone = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const canRecord = () => typeof MediaRecorder !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
+
+/** True when the mic can work here. Words about the mic are only shown then. */
 export function useCanSpeak() {
   const hydrated = useHydrated();
-  return hydrated && Boolean(maker());
+  return hydrated && (isApplePhone() ? canRecord() : Boolean(maker()));
 }
 
 /** Adds what was heard after what is already typed. */
@@ -26,12 +31,14 @@ export const addSpoken = (typed: string, heard: string, max: number) => `${typed
 const LISTEN_MS = 9000; // no words after this long: say so, never keep listening in silence
 const LAST_WORDS_MS = 1500; // after "stop", some phones send the words a moment later, or never say they ended
 
+interface Props { value: string; max: number; onChange: (text: string) => void }
+type MicState = "off" | "on" | "busy";
+
 /**
- * Mic inside a text box: tap, say it, and the words appear while the person talks. The browser's own speech-to-text, so it costs us nothing.
- * iPhones often send only unfinished ("interim") results, and may never report the end, so every result is used and we have our own timers.
+ * The browser's own speech-to-text (Android, computers): words appear while the person talks, and it costs us nothing.
+ * Some browsers send only unfinished ("interim") results, or never report the end, so every result is used and we have our own timers.
  */
-export function SpeakButton({ value, max, onChange }: { value: string; max: number; onChange: (text: string) => void }) {
-  const can = useCanSpeak();
+function BrowserMic({ value, max, onChange }: Props) {
   const [on, setOn] = useState(false);
   const rec = useRef<Rec | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -49,8 +56,6 @@ export function SpeakButton({ value, max, onChange }: { value: string; max: numb
     try { r.abort(); } catch { /* already stopped */ }
   };
   useEffect(() => close, []);
-  if (!can) return null;
-
   const tap = () => {
     if (on) {
       stopping.current = true;
@@ -95,15 +100,82 @@ export function SpeakButton({ value, max, onChange }: { value: string; max: numb
       finish("The mic didn't start. Try again, or type it.");
     }
   };
+  return <MicButton state={on ? "on" : "off"} onClick={tap} />;
+}
+
+const MAX_SECONDS = 20;
+
+/** Records up to 20 seconds and lets our server turn it into text. The recording is not kept anywhere. */
+function RecordMic({ value, max, onChange }: Props) {
+  const [state, setState] = useState<MicState>("off");
+  const rec = useRef<MediaRecorder | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const gone = useRef(false);
+  const now = useRef({ value, onChange });
+  useEffect(() => { now.current = { value, onChange }; });
+  useEffect(() => {
+    gone.current = false;
+    return () => { gone.current = true; clearTimeout(timer.current); if (rec.current?.state === "recording") rec.current.stop(); };
+  }, []);
+
+  const tap = async () => {
+    if (state === "on") return rec.current?.stop();
+    if (state !== "off") return;
+    setState("busy");
+    let mic: MediaStream;
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setState("off");
+      return void toast("Allow the microphone for this site, then tap again. Or use the mic on your keyboard.");
+    }
+    const free = () => mic.getTracks().forEach((t) => t.stop());
+    if (gone.current) return free();
+    try {
+      const r = new MediaRecorder(mic, { audioBitsPerSecond: 48000 });
+      const bits: Blob[] = [];
+      rec.current = r;
+      r.ondataavailable = (e) => { if (e.data.size) bits.push(e.data); };
+      r.onstop = async () => {
+        clearTimeout(timer.current);
+        free();
+        if (gone.current) return;
+        setState("busy");
+        const got = await hearRecording(new Blob(bits, { type: r.mimeType || "audio/mp4" }));
+        if (gone.current) return;
+        setState("off");
+        if (got.text) now.current.onChange(addSpoken(now.current.value, got.text, max));
+        else toast(got.why === "limit" ? "The mic is used up for today. Type it, or use the mic on your keyboard." : got.why === "silent" ? "Didn't catch any words. Try again, or type it." : "Couldn't write that down. Try again, or type it.");
+      };
+      r.start();
+      timer.current = setTimeout(() => { if (r.state === "recording") r.stop(); }, MAX_SECONDS * 1000);
+      setState("on");
+    } catch {
+      free();
+      setState("off");
+      toast("The mic didn't start. Try again, or type it.");
+    }
+  };
+  return <MicButton state={state} onClick={() => void tap()} />;
+}
+
+/** Mic inside a text box: tap, say it, and the words are added to what is typed. */
+export function SpeakButton(p: Props) {
+  if (!useCanSpeak()) return null;
+  return isApplePhone() ? <RecordMic {...p} /> : <BrowserMic {...p} />;
+}
+
+function MicButton({ state, onClick }: { state: MicState; onClick: () => void }) {
   return (
     <button
       type="button"
-      onClick={tap}
-      aria-pressed={on}
-      aria-label={on ? "Stop listening" : "Say it instead of typing"}
-      className={`absolute bottom-2.5 right-2 grid size-11 place-items-center rounded-full ${on ? "animate-pulse bg-primary text-primary-foreground motion-reduce:animate-none" : "bg-secondary text-foreground"}`}
+      onClick={onClick}
+      disabled={state === "busy"}
+      aria-pressed={state === "on"}
+      aria-label={state === "on" ? "Stop listening" : state === "busy" ? "Writing it down" : "Say it instead of typing"}
+      className={`absolute bottom-2.5 right-2 grid size-11 place-items-center rounded-full ${state === "on" ? "animate-pulse bg-primary text-primary-foreground motion-reduce:animate-none" : "bg-secondary text-foreground"}`}
     >
-      {on ? <Square className="size-4 fill-current" aria-hidden /> : <Mic className="size-5" aria-hidden />}
+      {state === "on" ? <Square className="size-4 fill-current" aria-hidden /> : state === "busy" ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Mic className="size-5" aria-hidden />}
     </button>
   );
 }
