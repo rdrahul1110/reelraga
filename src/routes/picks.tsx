@@ -7,7 +7,7 @@ import { HandleForm } from "@/components/explore/HandleForm";
 import { NotStudiedYet } from "@/components/explore/NotStudiedYet";
 import { PickCard } from "@/components/explore/PickCard";
 import { StepLine } from "@/components/explore/StepLine";
-import { APP_NICHES, cleanHandle, enterNiche, handleOk, handlePicksQuery, isAppNiche, isMine, namesFrom, myHandleStore, rememberMe, nicheLabel, type HandleReason, type HandleResult } from "@/lib/explore";
+import { APP_NICHES, cleanHandle, enterNiche, handleOk, handlePicksQuery, isAppNiche, isMine, namesFrom, myHandleStore, rememberMe, nicheLabel, stillReading, type HandleReason, type HandleResult } from "@/lib/explore";
 import { fmtCount, fmtReach } from "@/lib/format";
 import { discoverPath, logEvent, type AppNiche } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
@@ -24,12 +24,13 @@ export const Route = createFileRoute("/picks")({
 });
 
 const PROBLEMS: Record<HandleReason, { title: string; body: string }> = {
-  cant_read: { title: "We can't read this account", body: "It may be a personal or private account, or spelled differently. Instagram only lets us read Creator and Business accounts." },
+  cant_read: { title: "We can't read this account", body: "It may be a private account, or spelled differently. We can only read accounts that everyone can see." },
   no_reels: { title: "No Reels here yet", body: "We couldn't find any Reels on this account, so there's nothing to match with." },
   bad_handle: { title: "That handle doesn't look right", body: "Try it without spaces, just like it appears on Instagram." },
   busy: { title: "Lots of people are here right now", body: "We can only look up so many handles an hour. Try again a little later, or explore without it." },
   daily_limit: { title: "That's all the look-ups for today", body: "You can search again tomorrow. Everything else still works." },
   bad_request: { title: "Something went wrong", body: "Please try again." },
+  reading: { title: "Still reading", body: "This one takes about a minute." }, // shown as the waiting screen, never as a problem
   error: { title: "Something went wrong", body: "We couldn't reach Instagram just now. Please try again." },
 };
 
@@ -39,7 +40,8 @@ function Picks() {
   const handle = cleanHandle(h ?? "");
   const ready = hydrated && handleOk(handle);
   const q = useQuery({ ...handlePicksQuery(handle, n ?? null), enabled: ready });
-  const r = q.data;
+  const slow = stillReading(q.data);
+  const r = slow ? undefined : q.data;
   // Asked every time a handle is typed; going back or changing the niche doesn't ask again.
   const mine = isMine(useLocal(myHandleStore), handle);
 
@@ -62,7 +64,7 @@ function Picks() {
             <Loader2 className="size-9 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden />
             <div>
               <h1 className="text-[22px] font-extrabold tracking-tight">Reading @{handle}</h1>
-              <p className="mt-1 text-[15px] text-muted-foreground">Looking at the public page and Reels. A few seconds.</p>
+              <p className="mx-auto mt-1 max-w-[300px] text-balance text-[15px] text-muted-foreground">{slow ? "This account takes a little longer to read, about a minute. Keep this page open." : "Looking at the public page and Reels. A few seconds."}</p>
             </div>
           </div>
         ) : !r.ok ? (

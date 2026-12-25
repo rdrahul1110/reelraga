@@ -99,7 +99,7 @@ export function enterNiche(niche: AppNiche): void {
 }
 
 /* ---------- "Pick Reels for me": a handle, nothing else ---------- */
-export type HandleReason = "cant_read" | "no_reels" | "bad_handle" | "busy" | "daily_limit" | "bad_request" | "error";
+export type HandleReason = "cant_read" | "no_reels" | "bad_handle" | "busy" | "daily_limit" | "bad_request" | "error" | "reading";
 export type HandleResult =
   | { ok: true; handle: string; followers: number | null; reels_read: number; usual_views: number | null; best_views: number | null; niche: AppNiche | null; picks: PickReel[]; seems?: string | null; profile?: { name: string | null; pic: string | null } }
   | { ok: false; reason: HandleReason };
@@ -111,15 +111,20 @@ export function cleanHandle(raw: string): string {
 }
 export const handleOk = (h: string) => /^[a-z0-9._]{1,30}$/.test(h);
 
+/** Not a problem, just slow: the account is being read the longer way. */
+export const stillReading = (r: HandleResult | undefined): boolean => r?.ok === false && r.reason === "reading";
 export const handlePicksQuery = (handle: string, niche: AppNiche | null) =>
   queryOptions({
     queryKey: ["handle-picks", handle, niche],
     queryFn: async (): Promise<HandleResult> => {
-      const { data, error } = await supabase.functions.invoke("handle-picks", { body: { handle, niche, session_id: getSessionId() } });
+      const { data, error } = await supabase.functions.invoke("handle-picks", { body: { handle, niche, slow: true, session_id: getSessionId() } });
       if (error) return { ok: false, reason: "error" };
       return data as HandleResult;
     },
-    staleTime: 60 * 60 * 1000,
+    // A personal account takes about a minute to read: ask again until it's ready (the server gives up after 5 minutes).
+    refetchInterval: (q) => (stillReading(q.state.data) ? 6000 : false),
+    refetchIntervalInBackground: true,
+    staleTime: (q) => (stillReading(q.state.data) ? 0 : 60 * 60 * 1000),
     retry: false,
   });
 /* ---------- A kind of Reel we don't study yet: they name creators, we find those creators' breakout Reels ---------- */
