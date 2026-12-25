@@ -6,7 +6,7 @@ import { BottomDock } from "@/components/app/BottomDock";
 import { Fold } from "@/components/app/Fold";
 import { chipBase, chipOff, chipOn, igButton, secondaryButton } from "@/components/app/ui-classes";
 import { ShotList } from "@/components/script/ShotList";
-import { addSpoken, SpeakButton, useCanSpeak } from "@/components/script/SpeakButton";
+import { SpeakButton, useCanSpeak } from "@/components/script/SpeakButton";
 import { Teleprompter } from "@/components/script/Teleprompter";
 import { makeShotList, type MineProfile, type ReelParts, type WrittenScript } from "@/lib/api";
 import { fmtCount, mineLabel, reelClock } from "@/lib/format";
@@ -135,7 +135,7 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
               <p className="mt-0.5 text-[14px] text-muted-foreground">One sentence is enough.{canSpeak ? " Type it, or tap the mic and say it." : ""}</p>
               <div className="relative mt-2 flex">
                 <textarea id="thought" rows={3} maxLength={600} value={f.thought} onChange={(e) => { patch({ thought: e.target.value, asked: false }); setFollowUp(null); }} placeholder={ask.placeholder} className={`${FIELD} resize-none ${canSpeak ? "pr-14" : ""}`} />
-                <SpeakButton onText={(heard) => { patch((x) => ({ thought: addSpoken(x.thought, heard, 600), asked: false })); setFollowUp(null); }} />
+                <SpeakButton value={f.thought} max={600} onChange={(thought) => { patch({ thought, asked: false }); setFollowUp(null); }} />
               </div>
               {hintFrom(parts) && !f.thought.trim() && (
                 <p className="mt-2 rounded-xl bg-secondary px-3.5 py-3 text-[14px] leading-snug">
@@ -149,7 +149,7 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
                 <label htmlFor="follow" className="block text-[15.5px] font-bold leading-snug">{followUp.question}</label>
                 <div className="relative mt-2 flex">
                   <textarea id="follow" rows={2} maxLength={240} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder={followUp.example ? `e.g. ${followUp.example}` : ""} className={`${FIELD} resize-none ${canSpeak ? "pr-14" : ""}`} />
-                  <SpeakButton onText={(heard) => setAnswer((x) => addSpoken(x, heard, 240))} />
+                  <SpeakButton value={answer} max={240} onChange={setAnswer} />
                 </div>
               </div>
             )}
