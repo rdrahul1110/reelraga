@@ -6,6 +6,7 @@ import { BottomDock } from "@/components/app/BottomDock";
 import { Fold } from "@/components/app/Fold";
 import { chipBase, chipOff, chipOn, igButton, secondaryButton } from "@/components/app/ui-classes";
 import { ShotList } from "@/components/script/ShotList";
+import { addSpoken, SpeakButton, useCanSpeak } from "@/components/script/SpeakButton";
 import { Teleprompter } from "@/components/script/Teleprompter";
 import { makeShotList, type MineProfile, type ReelParts, type WrittenScript } from "@/lib/api";
 import { fmtCount, mineLabel, reelClock } from "@/lib/format";
@@ -28,6 +29,7 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const lang = { language: profile.language, voice: profile.voice };
+  const canSpeak = useCanSpeak();
   const music = isMusic(f.niche);
   const ask = ASK[f.niche];
 
@@ -130,8 +132,11 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
             {music && ask.extra && <Extra f={f} patch={patch} />}
             <div>
               <label htmlFor="thought" className="block text-[21px] font-extrabold tracking-tight">{ask.title}</label>
-              <p className="mt-0.5 text-[14px] text-muted-foreground">One sentence is enough. You can also tap the mic on your keyboard and say it.</p>
-              <textarea id="thought" rows={3} maxLength={600} value={f.thought} onChange={(e) => { patch({ thought: e.target.value, asked: false }); setFollowUp(null); }} placeholder={ask.placeholder} className={`${FIELD} mt-2 resize-none`} />
+              <p className="mt-0.5 text-[14px] text-muted-foreground">One sentence is enough.{canSpeak ? " Type it, or tap the mic and say it." : ""}</p>
+              <div className="relative mt-2 flex">
+                <textarea id="thought" rows={3} maxLength={600} value={f.thought} onChange={(e) => { patch({ thought: e.target.value, asked: false }); setFollowUp(null); }} placeholder={ask.placeholder} className={`${FIELD} resize-none ${canSpeak ? "pr-14" : ""}`} />
+                <SpeakButton onText={(heard) => { patch((x) => ({ thought: addSpoken(x.thought, heard, 600), asked: false })); setFollowUp(null); }} />
+              </div>
               {hintFrom(parts) && !f.thought.trim() && (
                 <p className="mt-2 rounded-xl bg-secondary px-3.5 py-3 text-[14px] leading-snug">
                   <span className="block text-[12.5px] text-muted-foreground">An idea from @{f.handle}'s Reel</span>
@@ -142,7 +147,10 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
             {followUp && (
               <div className="rounded-xl border border-primary/40 bg-primary-soft p-3.5">
                 <label htmlFor="follow" className="block text-[15.5px] font-bold leading-snug">{followUp.question}</label>
-                <textarea id="follow" rows={2} maxLength={240} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder={followUp.example ? `e.g. ${followUp.example}` : ""} className={`${FIELD} mt-2 resize-none`} />
+                <div className="relative mt-2 flex">
+                  <textarea id="follow" rows={2} maxLength={240} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder={followUp.example ? `e.g. ${followUp.example}` : ""} className={`${FIELD} resize-none ${canSpeak ? "pr-14" : ""}`} />
+                  <SpeakButton onText={(heard) => setAnswer((x) => addSpoken(x, heard, 240))} />
+                </div>
               </div>
             )}
             {!music && ask.extra && <Extra f={f} patch={patch} />}
