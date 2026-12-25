@@ -26,6 +26,8 @@ export interface Flow {
   talk: boolean;
   /** One follow-up question is asked at most once, when the thought is vague. */
   asked?: boolean | undefined;
+  /** Two quick questions about their story, asked once per thought. An empty answer means they skipped it. */
+  questions?: { q: string; example: string; a: string }[] | undefined;
   twists: Twist[];
   twist: Twist | null;
   lines: FirstLine[];
@@ -44,7 +46,7 @@ export interface Flow {
 }
 export const flowsStore = createLocalStore<Record<string, Flow>>("rr_script_flows", {});
 export const freshFlow = (niche: FlowNiche, over: Partial<Flow> = {}): Flow => ({ step: 0, niche, thought: "", extra: "", talk: niche === "fitness" || niche === "other", twists: [], twist: null, lines: [], seen: [], line: null, at: new Date().toISOString(), ...over });
-const twistsKey = (f: Flow) => [f.thought.trim(), f.extra.trim()].join("|");
+const twistsKey = (f: Flow) => [f.thought.trim(), f.extra.trim(), ...(f.questions ?? []).map((x) => x.a.trim())].join("|");
 const linesKey = (f: Flow) => [twistsKey(f), f.talk, f.twist?.think, f.twist?.found].join("|");
 export const basisOf = (f: Flow) => ({ twists: twistsKey(f), lines: linesKey(f), script: [linesKey(f), f.line?.text].join("|") });
 
@@ -115,7 +117,7 @@ export function scriptText(s: WrittenScript): string {
 type Lang = { language: string; voice?: string | undefined };
 interface Fail { error?: string; message?: string; resting_until?: string }
 async function call<T>(f: Flow, mode: string, lang: Lang, more: Record<string, unknown> = {}): Promise<T & Fail> {
-  const body = { mode, session_id: getSessionId(), video_id: f.video_id ?? "", niche: f.niche, about: f.about ?? "", thought: f.thought, extra: f.extra, talk: f.talk, asked: f.asked === true, twist: f.twist, language: lang.language, voice: lang.voice ?? "", ...more };
+  const body = { mode, session_id: getSessionId(), video_id: f.video_id ?? "", niche: f.niche, about: f.about ?? "", thought: f.thought, extra: f.extra, talk: f.talk, asked: f.asked === true, answers: (f.questions ?? []).filter((x) => x.a.trim()).map((x) => ({ q: x.q, a: x.a.trim() })), twist: f.twist, language: lang.language, voice: lang.voice ?? "", ...more };
   const { data, error } = await supabase.functions.invoke("script-flow", { body });
   if (!error) return data as T & Fail;
   try {
@@ -126,6 +128,7 @@ async function call<T>(f: Flow, mode: string, lang: Lang, more: Record<string, u
   }
   return { error: "ai", message: "Couldn't reach the AI. Check your connection and try again." } as T & Fail;
 }
+export const askQuestions = (f: Flow, l: Lang) => call<{ questions?: { q: string; example: string }[] }>(f, "ask", l);
 export const askTwists = (f: Flow, l: Lang) => call<{ question?: string; example?: string; twists?: Twist[] }>(f, "twists", l);
 export const askLines = (f: Flow, l: Lang, saved: string[]) => call<{ lines?: FirstLine[] }>(f, "lines", l, { seen: f.seen, saved });
 export const askScript = (f: Flow, l: Lang) => call<{ script?: WrittenScript; longer_question?: string; left?: number }>(f, "write", l, { line: f.line?.text, line_mine: f.line?.mine === true });

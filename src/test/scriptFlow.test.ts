@@ -35,6 +35,12 @@ describe("script flow", () => {
     expect(hintFrom(parts({ niche: "music" }))).toBeNull();
     expect(hintFrom(null)).toBeNull();
   });
+  it("an answered question is new material, a skipped one is not", () => {
+    const f = freshFlow("fitness", { thought: "a b c", questions: [{ q: "Q", example: "", a: "" }] });
+    const g = { ...f, questions: [{ q: "Q", example: "", a: "it was raining" }] };
+    expect(basisOf(g).twists).not.toBe(basisOf(f).twists);
+    expect(basisOf(g).script).not.toBe(basisOf(f).script);
+  });
   it("only asks the AI again when something it was built on changed", () => {
     const f = freshFlow("fitness", { thought: "a b c" });
     expect(basisOf({ ...f, twist: { think: "x", found: "y" } }).twists).toBe(basisOf(f).twists);

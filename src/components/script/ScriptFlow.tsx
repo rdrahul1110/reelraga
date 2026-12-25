@@ -13,7 +13,7 @@ import { fmtCount, mineLabel, reelClock } from "@/lib/format";
 import { logEvent } from "@/lib/landing";
 import { mineProfileStore, useLocal } from "@/lib/local";
 import { savedLinesStore } from "@/lib/saves";
-import { ASK, askLines, askResize, askScript, askTwists, basisOf, editLine, editText, failText, flowsStore, hasBlank, hintFrom, isMusic, saveFlow, scriptText, totalSecs, WPS, type Flow } from "@/lib/scriptFlow";
+import { ASK, askLines, askQuestions, askResize, askScript, askTwists, basisOf, editLine, editText, failText, flowsStore, hasBlank, hintFrom, isMusic, saveFlow, scriptText, totalSecs, WPS, type Flow } from "@/lib/scriptFlow";
 import { scriptFingerprint, type ShotBoard } from "@/lib/shotList";
 
 const STEPS = ["Thought", "Twist", "First line", "Script"] as const;
@@ -58,25 +58,38 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
   /* ---------- 1. Thought ---------- */
   const needVoice = profile.language !== "english" && !profile.voice;
   const thoughtReady = f.thought.trim().split(/\s+/).length >= 3 && (!ask.extra || f.extra.trim().length > 1) && (!f.talk || !needVoice);
-  const [followUp, setFollowUp] = useState<{ question: string; example: string } | null>(null);
-  const [answer, setAnswer] = useState("");
-  const loadTwists = (more = false) =>
+  const questions = f.questions ?? [];
+  const setThought = (thought: string) => patch({ thought, questions: undefined });
+  const setAnswer = (i: number, a: string) => patch((x) => ({ questions: x.questions?.map((q, j) => (j === i ? { ...q, a } : q)) }));
+  const loadTwists = (next: Flow, more = false) =>
     run(more ? "more" : "twists", async () => {
-      const said = followUp && answer.trim() ? `${f.thought.trim().replace(/[.!?]?$/, ".")} ${answer.trim()}`.slice(0, 600) : f.thought;
-      const next: Flow = { ...f, thought: said, asked: f.asked || followUp !== null || more };
-      const r = await askTwists(next, lang);
-      if (r.question && !more) {
-        setFollowUp({ question: r.question, example: r.example ?? "" });
-        return null;
-      }
+      const r = await askTwists({ ...next, asked: true }, lang);
       if (!r.twists?.length) return failText(r);
-      setFollowUp(null);
-      setAnswer("");
-      patch({ thought: said, asked: next.asked, twists: r.twists, twist: null, basis: { ...f.basis, twists: basisOf(next).twists } });
+      patch({ asked: true, twists: r.twists, twist: null, basis: { ...f.basis, twists: basisOf(next).twists } });
       if (!more) go(1);
       return null;
     });
-  const fromThought = () => (f.basis?.twists === basisOf(f).twists && !followUp ? go(1) : void loadTwists());
+  /** Two quick questions first: the more true details we have, the less the AI is tempted to make things up. */
+  const loadQuestions = () =>
+    run("ask", async () => {
+      const r = await askQuestions(f, lang);
+      if (r.error === "refused" || r.error === "limit" || r.error === "resting") return failText(r);
+      if (!r.questions?.length) {
+        setTimeout(() => void loadTwists(f), 0); // no questions this time: never a dead end
+        return null;
+      }
+      patch({ questions: r.questions.map((q) => ({ ...q, a: "" })) });
+      logEvent("flow_step", { step: "questions", niche: f.niche, reel: Boolean(f.video_id) });
+      setTimeout(() => document.getElementById("two-questions")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      return null;
+    });
+  const skipQuestions = () => {
+    const next = { ...f, questions: questions.map((q) => ({ ...q, a: "" })) };
+    patch({ questions: next.questions });
+    void loadTwists(next);
+  };
+  const fromThought = () => (f.twists.length && f.basis?.twists === basisOf(f).twists ? go(1) : questions.length ? void loadTwists(f) : void loadQuestions());
+  const answered = questions.some((q) => q.a.trim().split(/\s+/).filter(Boolean).length >= 2);
 
   /* ---------- 3. First line ---------- */
   const loadLines = (next: Flow, more = false) =>
@@ -134,8 +147,8 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
               <label htmlFor="thought" className="block text-[21px] font-extrabold tracking-tight">{ask.title}</label>
               <p className="mt-0.5 text-[14px] text-muted-foreground">One sentence is enough.{canSpeak ? " Type it, or tap the mic and say it." : ""}</p>
               <div className="relative mt-2 flex">
-                <textarea id="thought" rows={3} maxLength={600} value={f.thought} onChange={(e) => { patch({ thought: e.target.value, asked: false }); setFollowUp(null); }} placeholder={ask.placeholder} className={`${FIELD} resize-none ${canSpeak ? "pr-14" : ""}`} />
-                <SpeakButton value={f.thought} max={600} onChange={(thought) => { patch({ thought, asked: false }); setFollowUp(null); }} />
+                <textarea id="thought" rows={3} maxLength={600} value={f.thought} onChange={(e) => setThought(e.target.value)} placeholder={ask.placeholder} className={`${FIELD} resize-none ${canSpeak ? "pr-14" : ""}`} />
+                <SpeakButton value={f.thought} max={600} onChange={setThought} />
               </div>
               {hintFrom(parts) && !f.thought.trim() && (
                 <p className="mt-2 rounded-xl bg-secondary px-3.5 py-3 text-[14px] leading-snug">
@@ -144,15 +157,6 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
                 </p>
               )}
             </div>
-            {followUp && (
-              <div className="rounded-xl border border-primary/40 bg-primary-soft p-3.5">
-                <label htmlFor="follow" className="block text-[15.5px] font-bold leading-snug">{followUp.question}</label>
-                <div className="relative mt-2 flex">
-                  <textarea id="follow" rows={2} maxLength={240} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder={followUp.example ? `e.g. ${followUp.example}` : ""} className={`${FIELD} resize-none ${canSpeak ? "pr-14" : ""}`} />
-                  <SpeakButton value={answer} max={240} onChange={setAnswer} />
-                </div>
-              </div>
-            )}
             {!music && ask.extra && <Extra f={f} patch={patch} />}
             {!music && (
               <Choice label="Will you talk in it?" options={[[true, "Yes, I'll talk"], [false, "No, text and shots only"]] as const} value={f.talk} onPick={(talk) => patch({ talk })} />
@@ -161,11 +165,27 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
             {profile.language !== "english" && (
               <Choice label={profile.language === "hindi" ? "In Hindi you say" : "In Hinglish you say"} options={[["he", "kar raha hoon"], ["she", "kar rahi hoon"]] as const} value={profile.voice} onPick={(voice) => setProfile({ voice })} />
             )}
+            {questions.length > 0 && (
+              <section id="two-questions" aria-labelledby="two-q" className="scroll-mt-20 rounded-2xl border border-primary/40 bg-primary-soft p-4">
+                <h2 id="two-q" className="text-[18px] font-extrabold tracking-tight">Two quick questions</h2>
+                <p className="mt-0.5 text-[14px] text-muted-foreground">Your real details make the script sound like you. One answer is enough.</p>
+                {questions.map((q, i) => (
+                  <div key={q.q} className="mt-3.5">
+                    <label htmlFor={`q-${i}`} className="block text-[15.5px] font-bold leading-snug">{q.q}</label>
+                    <div className="relative mt-1.5 flex">
+                      <textarea id={`q-${i}`} rows={2} maxLength={240} value={q.a} onChange={(e) => setAnswer(i, e.target.value)} placeholder={q.example ? `e.g. ${q.example}` : ""} className={`${FIELD} resize-none ${canSpeak ? "pr-14" : ""}`} />
+                      <SpeakButton value={q.a} max={240} onChange={(a) => setAnswer(i, a)} />
+                    </div>
+                  </div>
+                ))}
+                <button type="button" disabled={busy !== null} onClick={skipQuestions} className="mt-1.5 min-h-11 text-[14px] font-semibold underline underline-offset-4">Skip these</button>
+              </section>
+            )}
           </>
         )}
 
         {f.step === 1 && (
-          <TwistStep f={f} patch={patch} busy={busy} onMore={() => void loadTwists(true)} onSkip={() => fromTwist(null)} />
+          <TwistStep f={f} patch={patch} busy={busy} onMore={() => void loadTwists(f, true)} onSkip={() => fromTwist(null)} />
         )}
         {f.step === 2 && <LineStep f={f} patch={patch} busy={busy} onMore={() => void loadLines(f, true)} />}
         {f.step === 3 && f.script && <ScriptStep flowKey={flowKey} f={f} script={f.script} patch={patch} profile={profile} setProfile={setProfile} busy={busy} run={run} />}
@@ -174,8 +194,8 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
       <BottomDock>
         {problem && <p role="alert" className="mb-2 rounded-xl border border-border bg-card px-3.5 py-2.5 text-[14px] font-medium leading-snug shadow-sm">{problem}</p>}
         {f.step === 0 && (
-          <Main busy={busy === "twists"} working="Thinking about your story…" disabled={!thoughtReady || (followUp !== null && answer.trim().length < 2) || busy !== null} onClick={fromThought}>
-            {music ? "Find my version" : "Find my twist"}
+          <Main busy={busy === "ask" || busy === "twists"} working={busy === "ask" ? "Reading your thought…" : "Thinking about your story…"} disabled={!thoughtReady || (questions.length > 0 && !answered && f.basis?.twists !== basisOf(f).twists) || busy !== null} onClick={fromThought}>
+            {questions.length === 0 ? "Next" : music ? "Find my version" : "Find my twist"}
           </Main>
         )}
         {f.step === 1 && (
