@@ -96,13 +96,13 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
     run(more ? "more" : "lines", async () => {
       const r = await askLines(next, lang, savedLinesStore.get().map((l) => l.video_id));
       if (!r.lines?.length) return failText(r);
-      patch((x) => ({ twist: next.twist, lines: r.lines!, seen: [...x.seen, ...r.lines!.map((l) => l.shape_id)].slice(-60), line: next.line?.mine ? next.line : null, basis: { ...x.basis, lines: basisOf(next).lines } }));
+      patch((x) => ({ twist: next.twist, lines: r.lines!, seen: [...x.seen, ...r.lines!.map((l) => l.shape_id)].slice(-60), line: next.line?.mine && next.line.text.trim() && !hasBlank(next.line.text) ? { text: next.line.text, mine: true } : { text: r.lines![0]!.text, shape_id: r.lines![0]!.shape_id, mine: false }, basis: { ...x.basis, lines: basisOf(next).lines } }));
       if (!more) go(2);
       return r.resting_until ? failText({ error: "resting", resting_until: r.resting_until }) : null;
     });
   const fromTwist = (twist: Flow["twist"]) => {
     const next = { ...f, twist };
-    if (f.basis?.lines === basisOf(next).lines && f.lines.length) return go(2);
+    if (f.basis?.lines === basisOf(next).lines && f.lines.length && !f.lines.some((l) => hasBlank(l.text))) return go(2);
     void loadLines(next);
   };
 
@@ -205,7 +205,7 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
         )}
         {f.step === 2 && (
           <Main busy={busy === "write"} working={f.talk && !music ? "Writing your script…" : "Planning your Reel…"} disabled={!lineReady || busy !== null} onClick={() => (sameScript ? go(3) : void write())}>
-            {sameScript ? "Back to my script" : f.line && hasBlank(f.line.text) ? "Fill in the blanks first" : f.talk && !music ? "Write my script" : "Plan my Reel"}
+            {sameScript ? "Back to my script" : f.talk && !music ? "Write my script" : "Plan my Reel"}
           </Main>
         )}
         {f.step === 3 && f.script && (
@@ -316,7 +316,7 @@ function LineStep({ f, patch, busy, onMore }: { f: Flow; patch: Patch; busy: str
   return (
     <section>
       <h1 className="text-[21px] font-extrabold tracking-tight">Pick your first line</h1>
-      <p className="mt-0.5 text-[14px] text-muted-foreground">{said ? "It's the first thing you say." : "It's the text people see first."} Some come from your own words, some are built like a line from a real Reel.</p>
+      <p className="mt-0.5 text-[14px] text-muted-foreground">{said ? "It's the first thing you say." : "It's the text people see first."} We picked one for you. Tap another if you like it more.</p>
       <ul className="mt-3 space-y-2.5">
         {f.lines.map((l) => {
           const on = f.line?.shape_id === l.shape_id;
@@ -324,7 +324,7 @@ function LineStep({ f, patch, busy, onMore }: { f: Flow; patch: Patch; busy: str
             <li key={l.shape_id} className={`rounded-xl border-2 bg-card ${on ? "border-primary" : "border-border"}`}>
               {on ? (
                 <div className="px-3.5 pt-3.5">
-                  <label htmlFor="line" className="block text-[13px] text-muted-foreground">{hasBlank(f.line!.text) ? "Replace the parts in [brackets]" : "Change any word you like"}</label>
+                  <label htmlFor="line" className="block text-[13px] text-muted-foreground">Change any word you like</label>
                   <textarea id="line" rows={2} maxLength={160} value={f.line!.text} onChange={(e) => patch({ line: { text: e.target.value.replace(/\n/g, " "), shape_id: l.shape_id, mine: e.target.value !== l.text } })} className={`${FIELD} mt-1 resize-none font-bold`} />
                 </div>
               ) : (
