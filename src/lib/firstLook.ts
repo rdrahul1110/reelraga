@@ -59,8 +59,10 @@ export const lookThemQuery = (handle: string, names: string[], about: string | n
     staleTime: HOUR, retry: false });
 
 /** Opens the script steps with "try this next" on top. The thought stays empty: the true detail has to come from them. */
-export function startScriptWith(tip: string, about: string): void {
-  flowsStore.update((m) => ({ ...m, "new-other": freshFlow("other", { about, tip }) }));
+export function startScriptWith(tip: string, about: string): { about?: string } {
+  const music = about === "singing" || about === "guitar";
+  flowsStore.update((m) => ({ ...m, ...(music ? { new: freshFlow(about, { tip }) } : { "new-other": freshFlow("other", { about, tip }) }) }));
+  return music ? {} : { about }; // where the script screen finds it
 }
 
 /** Opens the script steps with the line they picked: it stays theirs, word for word, and they add their own story to it. */

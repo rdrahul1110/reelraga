@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { HandleForm } from "@/components/explore/HandleForm";
-import { FirstLook } from "@/components/explore/FirstLook";
+import { FirstLook, OwnReels } from "@/components/explore/FirstLook";
 import { PickCard } from "@/components/explore/PickCard";
 import { StepLine } from "@/components/explore/StepLine";
 import { APP_NICHES, cleanHandle, enterNiche, handleOk, handlePicksQuery, isAppNiche, isMine, namesFrom, myHandleStore, rememberMe, nicheLabel, stillReading, type HandleReason, type HandleResult } from "@/lib/explore";
@@ -161,8 +161,7 @@ function Found({ r, names }: { r: Extract<HandleResult, { ok: true }>; names: st
   if (r.niche === null) return <FirstLook r={r} names={names} />;
   return (
     <>
-      <StepLine at={0} className="pt-1" />
-      <section>
+      <OwnReels key={r.handle} r={r}>
         <p className="text-[14px] text-muted-foreground">@{r.handle}</p>
         <h1 className="mt-0.5 text-balance text-[28px] font-extrabold leading-[1.12] tracking-tight">
           {r.usual_views != null ? `You usually get about ${fmtCount(r.usual_views)} views` : "We found your Reels"}
@@ -170,7 +169,8 @@ function Found({ r, names }: { r: Extract<HandleResult, { ok: true }>; names: st
         <p className="mt-1.5 text-[15px] text-muted-foreground tabular-nums">
           From your last {r.reels_read} {r.reels_read === 1 ? "Reel" : "Reels"}.{best ? ` Your best did ${fmtReach(best)} that.` : ""}
         </p>
-      </section>
+      </OwnReels>
+      <StepLine at={0} className="pt-3" />
       {r.picks.length === 0 ? (
         <ExploreInstead title="Nothing close enough yet" />
       ) : (

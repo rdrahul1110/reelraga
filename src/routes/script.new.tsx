@@ -32,7 +32,7 @@ function NewScript() {
     if (!hydrated) return;
     const now = flowsStore.get()[key];
     // an empty draft follows the niche the person has picked since
-    if (!now || (!k && (now.niche !== niche || now.about !== about) && !now.thought.trim())) flowsStore.update((m) => ({ ...m, [key]: freshFlow(niche, about ? { about } : {}) }));
+    if (!now || (!k && (now.niche !== niche || now.about !== about) && !now.thought.trim() && !now.tip)) flowsStore.update((m) => ({ ...m, [key]: freshFlow(niche, about ? { about } : {}) }));
   }, [hydrated, key, k, niche, about]);
 
   const written = !k && Boolean(flow?.script);

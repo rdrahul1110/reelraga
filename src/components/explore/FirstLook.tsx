@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, ExternalLink, Loader2, Plus } from "lucide-react";
@@ -40,6 +40,48 @@ export function FirstLook({ r, names }: { r: Me; names: string[] }) {
         </div>
       </section>
     </>
+  );
+}
+
+/**
+ * The same answer for creators whose kind of Reels we do study: it sits above their picks. "children" is what they see meanwhile.
+ * It takes a minute or two, so it may arrive when they are already further down: what they are reading must not jump.
+ */
+export function OwnReels({ r, children }: { r: Me; children: ReactNode }) {
+  const me = useQuery(lookMeQuery(r.handle));
+  const report = me.data?.ok ? me.data.report : null;
+  const box = useRef<HTMLDivElement>(null);
+  const height = useRef(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const before = height.current, now = el.offsetHeight;
+    height.current = now;
+    if (!report || !before || el.getBoundingClientRect().top + before > 80) return;
+    if (!CSS.supports("overflow-anchor", "none")) window.scrollBy(0, now - before); // Safari doesn't keep the place by itself
+    toast("Your own Reels are ready", { action: { label: "See", onClick: () => box.current?.scrollIntoView({ behavior: "smooth", block: "start" }) } });
+  }, [report]);
+  return (
+    <div ref={box} className="scroll-mt-16">
+      {report ? (
+        <Report handle={r.handle} report={report} about={r.niche} />
+      ) : (
+        <>
+          {children}
+          {me.isFetching ? (
+            <p role="status" className="mt-3.5 flex items-start gap-2.5 rounded-2xl border border-border bg-card p-4 text-[14.5px] leading-snug">
+              <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden />
+              <span><span className="block font-bold">Watching your own Reels</span><span className="text-muted-foreground">What your best ones do differently, and what to film next. One to two minutes. Look at your picks meanwhile.</span></span>
+            </p>
+          ) : me.data && !me.data.ok && me.data.reason !== "few_reels" && me.data.reason !== "full" ? (
+            <p className="mt-2 text-[14.5px] text-muted-foreground">
+              We couldn't watch your Reels this time.{" "}
+              <button type="button" onClick={() => void me.refetch()} className="min-h-11 font-semibold text-foreground underline underline-offset-4">Try again</button>
+            </p>
+          ) : null}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -135,8 +177,7 @@ function Report({ handle, report: p, about }: { handle: string; report: LookRepo
           type="button"
           onClick={() => {
             logEvent("look_next", { about: about ?? "unknown" });
-            startScriptWith(p.next.do, about ?? "general");
-            void navigate({ to: "/script/new", search: { about: about ?? "general" } });
+            void navigate({ to: "/script/new", search: startScriptWith(p.next.do, about ?? "general") });
           }}
           className="mt-3.5 min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]"
         >
