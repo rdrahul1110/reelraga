@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ChevronRight, Lightbulb, Music, Pause, PenLine, Play, Sparkles, TrendingUp, Users } from "lucide-react";
+import { Bookmark, CalendarDays, ChevronRight, Lightbulb, Music, Pause, PenLine, Play, Sparkles, TrendingUp, Users } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { Cover } from "@/components/reel/Cover";
+import { IdeaCard } from "@/components/explore/IdeaCard";
 import { OpeningLines } from "@/components/explore/OpeningLines";
 import { HookCard, RephraseSheet } from "@/components/hooks/Hooks";
 import { WallSheet } from "@/components/start/WallSheet";
@@ -12,6 +13,7 @@ import { earlySongsQuery, hookTemplatesQuery, startWallQuery, trendingSongsQuery
 import { bestPartLine, fmtCount, fmtReach, styleNicheWord } from "@/lib/format";
 import { appNiche, isStyleNiche, startAnswersStore } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
+import { savedIdeasStore } from "@/lib/saves";
 
 export const Route = createFileRoute("/ideas")({
   head: () => ({ meta: [{ title: "Ideas — Riyaz" }, { name: "description", content: "Songs to cover, songs rising early, creators your size who broke out, and moments coming up." }] }),
@@ -32,6 +34,8 @@ function Ideas() {
   const peers = useQuery(startWallQuery(niche, size ?? 10000));
   const [open, setOpen] = useState<StartWallReel | null>(null);
   const player = usePreview();
+  const ideas = useLocal(savedIdeasStore);
+  const [allIdeas, setAllIdeas] = useState(false);
   const hookNiche = niche ?? "singing";
   const [hookKind, setHookKind] = useState<HookKind>("screen");
   const [allHooks, setAllHooks] = useState(false);
@@ -48,6 +52,17 @@ function Ideas() {
     <>
       <TopBar title="Ideas" />
       <main className="space-y-6 px-3 pb-28 pt-2">
+        {ideas.length > 0 && (
+          <section aria-label="Saved ideas">
+            <h2 className={H2}>
+              <Bookmark className="size-4.5 text-pink-strong" aria-hidden /> Saved ideas
+            </h2>
+            <ul className="mt-2 space-y-3">
+              {(allIdeas ? ideas : ideas.slice(0, 2)).map((x) => <IdeaCard key={x.id} idea={x} from="ideas" />)}
+            </ul>
+            {ideas.length > 2 && <button type="button" onClick={() => setAllIdeas((v) => !v)} className="mt-1 min-h-11 text-[14px] font-semibold text-primary-strong">{allIdeas ? "Show fewer" : `Show all ${ideas.length}`}</button>}
+          </section>
+        )}
         {!music && niche && <OpeningLines niche={niche} />}
         {music && (
           <section aria-label="Songs to cover this week">

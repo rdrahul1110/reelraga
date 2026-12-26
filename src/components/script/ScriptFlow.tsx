@@ -153,7 +153,7 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
               </div>
               {f.tip && (
                 <p className="mt-2 rounded-xl bg-secondary px-3.5 py-3 text-[14px] leading-snug">
-                  <span className="block text-[12.5px] text-muted-foreground">From your own best Reels</span>
+                  <span className="block text-[12.5px] text-muted-foreground">{f.tip_from ?? "From your own best Reels"}</span>
                   {f.tip}
                 </p>
               )}

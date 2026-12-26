@@ -35,6 +35,44 @@ export function useSave(reel: StyleSave, from: string) {
   return { saved, toggle };
 }
 
+/* ---------- Ideas: the idea under somebody's Reel, in our words, and one question that makes it theirs ---------- */
+export interface SavedIdea {
+  /** The Reel it came from (its Instagram code or our id). */
+  id: string;
+  idea: string;
+  yours: string;
+  handle: string;
+  link: string;
+  about?: string | undefined;
+}
+export const savedIdeasStore = createLocalStore<SavedIdea[]>("rr_saved_ideas", []);
+
+/** On this phone at once, and in our database behind it (this phone's id until there is a login). */
+export async function setSavedIdea(x: SavedIdea, on: boolean): Promise<boolean> {
+  const before = savedIdeasStore.get();
+  const rest = before.filter((y) => y.id !== x.id);
+  savedIdeasStore.set(on ? [x, ...rest] : rest);
+  const { error } = await supabase.rpc("set_saved_idea", { p_session_id: getSessionId(), p_item_id: x.id, p_on: on, p_idea: on ? { idea: x.idea, yours: x.yours, handle: x.handle, about: x.about ?? null } : null });
+  if (!error) return true;
+  const was = before.find((y) => y.id === x.id);
+  savedIdeasStore.update((list) => {
+    const others = list.filter((y) => y.id !== x.id);
+    return was ? [was, ...others] : others;
+  });
+  return false;
+}
+
+export function useSaveIdea(x: SavedIdea) {
+  const saved = useLocal(savedIdeasStore).some((y) => y.id === x.id);
+  const toggle = async () => {
+    const on = !saved;
+    toast(on ? "Idea saved. Find it in Ideas" : "Idea removed", { id: "save-idea" });
+    if (!(await setSavedIdea(x, on))) toast.error("That didn't save. Check your connection and try again.", { id: "save-idea" });
+    return on;
+  };
+  return { saved, toggle };
+}
+
 /* ---------- First lines: the shape of an opening, kept for a later script ---------- */
 export interface SavedLine {
   video_id: string;

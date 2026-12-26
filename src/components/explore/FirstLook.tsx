@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, ExternalLink, Loader2, Plus } from "lucide-react";
+import { Check, ExternalLink, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Cover } from "@/components/reel/Cover";
+import { IdeaCard } from "@/components/explore/IdeaCard";
 import { NamedCards } from "@/components/explore/NotStudiedYet";
 import { APP_NICHES, cleanHandle, handleOk, namedPicksQuery, type HandleResult } from "@/lib/explore";
-import { keptLookStore, lookMeQuery, lookThemQuery, startScriptFrom, startScriptWith, type LookMe, type LookReport, type LookThem, type ReportReel } from "@/lib/firstLook";
+import { keptLookStore, lookMeQuery, lookThemQuery, startScriptWith, type LookMe, type LookReport, type LookThem, type ReportReel } from "@/lib/firstLook";
 import { fmtCount, fmtReach } from "@/lib/format";
 import { logEvent } from "@/lib/landing";
 import { useLocal } from "@/lib/local";
@@ -312,12 +313,12 @@ function Compared({ r, names, about, me, onChange }: { r: Me; names: string[]; a
         <ul className="mt-3 space-y-2.5 text-[15px]">
           <Step done={ready} now={!ready}>Finding their best Reels</Step>
           <Step done={ready && !!me} now={ready && !me}>Watching your Reels</Step>
-          <Step done={false} now={ready && !!me}>Watching theirs and comparing</Step>
+          <Step done={false} now={ready && !!me}>Watching theirs and finding the ideas</Step>
         </ul>
         <p className="mt-3 text-[13.5px] text-muted-foreground">Usually 20 to 60 seconds.</p>
       </section>
     );
-  return <Result look={look} r={r} names={names} about={about} me={me} covers={covers} writing={!look.lines.length && tries < 3} onChange={onChange} />;
+  return <Result look={look} r={r} names={names} about={about} me={me} covers={covers} writing={!look.ideas?.length && tries < 3} onChange={onChange} />;
 }
 function Step({ done, now, children }: { done: boolean; now: boolean; children: string }) {
   return (
@@ -333,6 +334,8 @@ function Result({ look, r, names, about, me, covers, writing, onChange }: { look
   const mine = useLocal(keptLookStore);
   const isKept = mine?.handle === r.handle && mine.names === names.join(",");
   const main = look.gap ?? look.same;
+  const ideas = look.ideas ?? [];
+  const others = look.creators.filter((c) => !ideas.some((x) => x.link === c.link)); // watched, but no idea came out of it
   return (
     <>
       {main && (
@@ -351,31 +354,19 @@ function Result({ look, r, names, about, me, covers, writing, onChange }: { look
         </section>
       )}
       <section>
-        <h2 className="text-[19px] font-extrabold tracking-tight">{look.lines.length > 1 ? `${look.lines.length} first lines` : "First lines"} for your next Reel</h2>
-        <p className="mt-0.5 text-[14px] text-muted-foreground">{look.lines.length ? "Tap one. We help you turn it into a script with your own story." : writing ? "Writing them now…" : "We couldn't write them just now. Start from your own thought instead."}</p>
-        {!look.lines.length && !writing && <Link to="/script/new" search={{ about: about ?? "general" }} className="mt-3 flex min-h-13 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Write my script</Link>}
-        <ul className="mt-3 space-y-2.5">
-          {look.lines.map((l) => (
-            <li key={l.text}>
-              <button
-                type="button"
-                onClick={() => {
-                  logEvent("look_line", { about: about ?? "unknown" });
-                  startScriptFrom(l, about ?? "general");
-                  void navigate({ to: "/script/new", search: { about: about ?? "general" } });
-                }}
-                className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-4 text-left active:scale-[0.99]"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[17px] font-bold leading-snug">{l.text}</span>
-                  <span className="mt-1 block text-[13.5px] leading-snug text-muted-foreground">{l.idea}</span>
-                </span>
-                <ArrowRight className="size-5 shrink-0 text-pink-strong" aria-hidden />
-              </button>
-            </li>
+        <h2 className="text-[19px] font-extrabold tracking-tight">{ideas.length === 1 ? "The idea in their best Reel" : "Ideas from their best Reels"}</h2>
+        <p className="mt-0.5 text-[14px] leading-snug text-muted-foreground">
+          {ideas.length
+            ? `Take the idea, not the Reel. Answer the question and it becomes yours.${me?.ok && me.report?.headline ? ` ${me.report.headline}, so tell it that way.` : ""}`
+            : writing ? "Finding them now…" : "We couldn't find them just now. Start from your own thought instead."}
+        </p>
+        {!ideas.length && !writing && <Link to="/script/new" search={{ about: about ?? "general" }} className="mt-3 flex min-h-13 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Write my script</Link>}
+        <ul className="mt-3 space-y-3">
+          {ideas.map((x) => (
+            <IdeaCard key={x.id} idea={{ id: x.id, idea: x.idea, yours: x.yours, handle: x.handle, link: x.link, about: about ?? undefined }} cover={covers.get(x.link)} views={x.views} times={look.creators.find((c) => c.link === x.link)?.times} from="compare" />
           ))}
         </ul>
-        {look.lines.length > 0 && <button
+        {ideas.length > 0 && <button
           type="button"
           aria-pressed={isKept}
           onClick={() => {
@@ -390,9 +381,9 @@ function Result({ look, r, names, about, me, covers, writing, onChange }: { look
         </button>}
       </section>
       <section>
-        <h2 className="text-[19px] font-extrabold tracking-tight">What we watched</h2>
-        <ul className="mt-3 space-y-2.5">
-          {look.creators.map((c) => (
+        {others.length > 0 && <h2 className="text-[19px] font-extrabold tracking-tight">{ideas.length ? "We also watched" : "What we watched"}</h2>}
+        <ul className={others.length ? "mt-3 space-y-2.5" : ""}>
+          {others.map((c) => (
             <li key={c.link}>
               <a href={c.link} target="_blank" rel="noreferrer" onClick={() => logEvent("named_open", { handle: c.handle })} className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-3 active:scale-[0.99]">
                 <span className="block aspect-[9/16] w-[72px] shrink-0 overflow-hidden rounded-xl bg-secondary">

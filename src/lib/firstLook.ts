@@ -27,9 +27,11 @@ export type LookMe =
   | { ok: true; best: { views: number; day: string; link: string; about: string }; usual: number; watched: number; different: string; report?: LookReport | null }
   | { ok: false; reason: string };
 export interface LookCreator { handle: string; link: string; views: number; times: number; starts: string; about: string }
+/** The idea under a creator's Reel, in our words, and one question that turns it into the reader's own. */
+export interface LookIdea { id: string; link: string; handle: string; views: number; idea: string; yours: string }
 export interface LookLine { text: string; idea: string }
 export type LookThem =
-  | { ok: true; creators: LookCreator[]; gap: { do: string; theirs: Count; yours: Count; best: boolean } | null; same: { do: string; theirs: Count; yours: Count } | null; shared: { do: string; theirs: Count } | null; lines: LookLine[] }
+  | { ok: true; creators: LookCreator[]; gap: { do: string; theirs: Count; yours: Count; best: boolean } | null; same: { do: string; theirs: Count; yours: Count } | null; shared: { do: string; theirs: Count } | null; lines: LookLine[]; ideas?: LookIdea[] }
   | { ok: false; reason: string };
 
 /** Kept on this phone, so the result is there when they come back. */
@@ -49,23 +51,23 @@ async function call<T>(body: Record<string, unknown>): Promise<T | { ok: false; 
   const { data, error } = await supabase.functions.invoke("first-look", { body: { ...body, session_id: getSessionId() } });
   return error || !data ? { ok: false, reason: "error" } : (data as T);
 }
+/** A result kept before there were ideas: ask again, nothing is watched twice. */
+const keptThem = (handle: string, names: string[]) => {
+  const t = kept(handle, names)?.them;
+  return t?.ok && !t.ideas ? null : t;
+};
 const HOUR = 60 * 60 * 1000;
 export const lookMeQuery = (handle: string) =>
   queryOptions({ queryKey: ["first-look", "me", handle], queryFn: async () => keptMe(handle) ?? (await call<LookMe>({ handle, step: "me" })), staleTime: HOUR, retry: false });
 export const lookThemQuery = (handle: string, names: string[], about: string | null) =>
-  queryOptions({ queryKey: ["first-look", "them", handle, names.join(","), about], queryFn: async () => kept(handle, names)?.them ?? (await call<LookThem>({ handle, step: "them", names, about })),
-    // The AI was busy while writing the lines: ask twice more, the comparison is already on screen.
-    refetchInterval: (q) => (q.state.data?.ok && !q.state.data.lines.length && q.state.dataUpdateCount < 3 ? 8000 : false),
+  queryOptions({ queryKey: ["first-look", "them", handle, names.join(","), about], queryFn: async () => keptThem(handle, names) ?? (await call<LookThem>({ handle, step: "them", names, about, ideas: true })),
+    // The AI was busy while writing the ideas: ask twice more, the comparison is already on screen.
+    refetchInterval: (q) => (q.state.data?.ok && !q.state.data.ideas?.length && q.state.dataUpdateCount < 3 ? 8000 : false),
     staleTime: HOUR, retry: false });
 
 /** Opens the script steps with "try this next" on top. The thought stays empty: the true detail has to come from them. */
-export function startScriptWith(tip: string, about: string): { about?: string } {
+export function startScriptWith(tip: string, about: string, tip_from?: string): { about?: string } {
   const music = about === "singing" || about === "guitar";
-  flowsStore.update((m) => ({ ...m, ...(music ? { new: freshFlow(about, { tip }) } : { "new-other": freshFlow("other", { about, tip }) }) }));
+  flowsStore.update((m) => ({ ...m, ...(music ? { new: freshFlow(about, { tip, tip_from }) } : { "new-other": freshFlow("other", { about, tip, tip_from }) }) }));
   return music ? {} : { about }; // where the script screen finds it
-}
-
-/** Opens the script steps with the line they picked: it stays theirs, word for word, and they add their own story to it. */
-export function startScriptFrom(line: LookLine, about: string): void {
-  flowsStore.update((m) => ({ ...m, "new-other": freshFlow("other", { about, thought: line.text, line: { text: line.text, mine: true } }) }));
 }

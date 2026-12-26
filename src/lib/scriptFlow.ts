@@ -24,6 +24,8 @@ export interface Flow {
   handle?: string | undefined;
   /** What we suggested from their own best Reels, shown above the thought. */
   tip?: string | undefined;
+  /** Where the tip came from: "From your own best Reels", "An idea from @name's Reel". */
+  tip_from?: string | undefined;
   thought: string;
   extra: string;
   talk: boolean;
