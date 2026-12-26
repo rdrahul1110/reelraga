@@ -7,7 +7,7 @@ import { Cover } from "@/components/reel/Cover";
 import { IdeaCard } from "@/components/explore/IdeaCard";
 import { NamedCards } from "@/components/explore/NotStudiedYet";
 import { APP_NICHES, cleanHandle, handleOk, namedPicksQuery, type HandleResult } from "@/lib/explore";
-import { keptLookStore, lookMeQuery, lookThemQuery, startScriptWith, type LookMe, type LookReport, type LookThem, type ReportReel } from "@/lib/firstLook";
+import { keptLookStore, lookThemQuery, startScriptWith, useLookMe, type LookMe, type LookReport, type LookThem, type ReportReel } from "@/lib/firstLook";
 import { fmtCount, fmtReach } from "@/lib/format";
 import { logEvent } from "@/lib/landing";
 import { useLocal } from "@/lib/local";
@@ -20,12 +20,12 @@ const CARD = "rounded-2xl border border-border bg-card p-4";
 export function FirstLook({ r, names }: { r: Me; names: string[] }) {
   const about = r.seems ?? null;
   const [editing, setEditing] = useState(false);
-  const me = useQuery(lookMeQuery(r.handle));
+  const me = useLookMe(r.handle);
   const asking = !names.length || editing;
   return (
     <>
       {me.data?.ok && me.data.report ? (
-        <Report handle={r.handle} report={me.data.report} about={about} />
+        <Report handle={r.handle} report={me.data.report} about={about} busy={me.busy} onRetry={() => void me.refetch()} />
       ) : (
         <YourBest r={r} look={me.data} trying={me.isFetching} onRetry={() => void me.refetch()} />
       )}
@@ -49,7 +49,7 @@ export function FirstLook({ r, names }: { r: Me; names: string[] }) {
  * It takes a minute or two, so it may arrive when they are already further down: what they are reading must not jump.
  */
 export function OwnReels({ r, children }: { r: Me; children: ReactNode }) {
-  const me = useQuery(lookMeQuery(r.handle));
+  const me = useLookMe(r.handle);
   const report = me.data?.ok ? me.data.report : null;
   const box = useRef<HTMLDivElement>(null);
   const height = useRef(0);
@@ -65,7 +65,7 @@ export function OwnReels({ r, children }: { r: Me; children: ReactNode }) {
   return (
     <div ref={box} className="scroll-mt-16">
       {report ? (
-        <Report handle={r.handle} report={report} about={r.niche} />
+        <Report handle={r.handle} report={report} about={r.niche} busy={me.busy} onRetry={() => void me.refetch()} />
       ) : (
         <>
           {children}
@@ -74,7 +74,14 @@ export function OwnReels({ r, children }: { r: Me; children: ReactNode }) {
               <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden />
               <span><span className="block font-bold">Watching your own Reels</span><span className="text-muted-foreground">What your best ones do differently, and what to film next. One to two minutes. Look at your picks meanwhile.</span></span>
             </p>
-          ) : me.data && !me.data.ok && me.data.reason !== "few_reels" && me.data.reason !== "full" ? (
+          ) : me.data && !me.data.ok && me.data.reason === "few_reels" ? null : me.data && !me.data.ok && me.data.reason === "full" ? (
+            <p role="status" className="mt-3.5 rounded-2xl border border-border bg-card p-4 text-[14.5px] leading-snug">
+              <span className="block font-bold">We haven't watched your Reels yet</span>
+              <span className="text-muted-foreground">We've reached today's limit for watching new accounts. Come back tomorrow for what your best Reels do differently. The Reels below are matched by topic only.</span>
+            </p>
+          ) : me.data?.ok ? (
+            <p className={`mt-3.5 ${CARD} text-[15px] leading-snug`}>{me.data.different}</p>
+          ) : me.data ? (
             <p className="mt-2 text-[14.5px] text-muted-foreground">
               We couldn't watch your Reels this time.{" "}
               <button type="button" onClick={() => void me.refetch()} className="min-h-11 font-semibold text-foreground underline underline-offset-4">Try again</button>
@@ -131,16 +138,25 @@ function YourBest({ r, look, trying, onRetry }: { r: Me; look: LookMe | undefine
 }
 const round = (n: number) => fmtCount(n >= 1000 ? Math.round(n / 100) * 100 : n >= 100 ? Math.round(n / 10) * 10 : n);
 /** The answer to "what worked, and what should I film next?", with their own Reels as the proof. */
-function Report({ handle, report: p, about }: { handle: string; report: LookReport; about: string | null }) {
+function Report({ handle, report: p, about, busy, onRetry }: { handle: string; report: LookReport; about: string | null; busy: boolean; onRetry: () => void }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  useEffect(() => logEvent("look_report", { pattern: Boolean(p.headline), watched: p.watched }), [p]);
+  useEffect(() => logEvent("look_report", { pattern: Boolean(p.headline), watched: p.watched, ...(p.half ? { half: true } : {}) }), [p]);
   const n = p.best.length, up = p.lately ? p.lately.now > p.lately.before : false;
   return (
     <section aria-labelledby="best-h" className="space-y-3.5">
       <div>
         <p className="text-[14px] text-muted-foreground">@{handle}</p>
-        <h1 id="best-h" className="mt-0.5 text-balance text-[28px] font-extrabold leading-[1.12] tracking-tight">{p.headline || "No clear pattern in your Reels yet"}</h1>
+        <h1 id="best-h" className="mt-0.5 text-balance text-[28px] font-extrabold leading-[1.12] tracking-tight">{p.half ? `We watched ${p.watched} of your Reels` : p.headline || "No clear pattern in your Reels yet"}</h1>
+        {p.half && (
+          <p role="status" className="mt-2 flex items-center gap-2 text-[15px] text-muted-foreground">
+            {busy ? (
+              <><Loader2 className="size-4 shrink-0 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden /> Comparing your best and usual ones</>
+            ) : (
+              <span>We couldn't finish comparing them. <button type="button" onClick={onRetry} className="min-h-11 font-semibold text-foreground underline underline-offset-4">Try again</button></span>
+            )}
+          </p>
+        )}
       </div>
 
       <div className={CARD}>
@@ -171,7 +187,7 @@ function Report({ handle, report: p, about }: { handle: string; report: LookRepo
         </div>
       )}
 
-      <div className="rounded-2xl bg-pink-soft p-4">
+      {!p.half && <div className="rounded-2xl bg-pink-soft p-4">
         <h2 className="text-[19px] font-extrabold tracking-tight">Try this next</h2>
         <p className="mt-1.5 text-[16px] leading-relaxed">{p.next.do}</p>
         <button
@@ -184,7 +200,7 @@ function Report({ handle, report: p, about }: { handle: string; report: LookRepo
         >
           Write this script
         </button>
-      </div>
+      </div>}
 
       <p className="text-[13px] leading-relaxed text-muted-foreground">
         We watched {p.watched} of your last {p.total} Reels. This is a clue, not proof.{p.skipped > 0 && " We left out Reels about weight loss or products."}

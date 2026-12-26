@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createLocalStore, getSessionId } from "./local";
 import { supabase } from "./supabase";
 import { flowsStore, freshFlow } from "./scriptFlow";
@@ -22,6 +22,8 @@ export interface LookReport {
   watched: number;
   total: number;
   skipped: number;
+  /** We watched the Reels, but the AI was busy before the comparison was done. Then an empty headline says nothing about them. */
+  half?: boolean;
 }
 export type LookMe =
   | { ok: true; best: { views: number; day: string; link: string; about: string }; usual: number; watched: number; different: string; report?: LookReport | null }
@@ -44,7 +46,7 @@ const kept = (handle: string, names?: string[]) => {
 /** An answer saved before we compared several Reels: ask again. */
 const keptMe = (handle: string) => {
   const me = kept(handle)?.me;
-  return me?.ok && !me.report ? null : me;
+  return me?.ok && (!me.report || me.report.half) ? null : me;
 };
 
 async function call<T>(body: Record<string, unknown>): Promise<T | { ok: false; reason: string }> {
@@ -57,8 +59,19 @@ const keptThem = (handle: string, names: string[]) => {
   return t?.ok && !t.ideas ? null : t;
 };
 const HOUR = 60 * 60 * 1000;
+const TRIES = 3;
+const notDone = (me: LookMe | undefined) => Boolean(me?.ok && me.report?.half);
 export const lookMeQuery = (handle: string) =>
-  queryOptions({ queryKey: ["first-look", "me", handle], queryFn: async () => keptMe(handle) ?? (await call<LookMe>({ handle, step: "me" })), staleTime: HOUR, retry: false });
+  queryOptions({ queryKey: ["first-look", "me", handle], queryFn: async () => keptMe(handle) ?? (await call<LookMe>({ handle, step: "me" })),
+    // The comparison didn't finish: ask twice more by itself, no Reel is watched twice.
+    refetchInterval: (q) => (notDone(q.state.data) && q.state.dataUpdateCount < TRIES ? 8000 : false),
+    staleTime: HOUR, retry: false });
+/** Their own Reels, and whether we are still busy with them (also between two tries). */
+export function useLookMe(handle: string) {
+  const q = useQuery(lookMeQuery(handle));
+  const tries = useQueryClient().getQueryState(lookMeQuery(handle).queryKey)?.dataUpdateCount ?? 0;
+  return { data: q.data, isFetching: q.isFetching, refetch: q.refetch, busy: q.isFetching || (notDone(q.data) && tries < TRIES) };
+}
 export const lookThemQuery = (handle: string, names: string[], about: string | null) =>
   queryOptions({ queryKey: ["first-look", "them", handle, names.join(","), about], queryFn: async () => keptThem(handle, names) ?? (await call<LookThem>({ handle, step: "them", names, about, ideas: true })),
     // The AI was busy while writing the ideas: ask twice more, the comparison is already on screen.
