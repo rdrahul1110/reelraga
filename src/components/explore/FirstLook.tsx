@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Cover } from "@/components/reel/Cover";
 import { NamedCards } from "@/components/explore/NotStudiedYet";
 import { APP_NICHES, cleanHandle, handleOk, namedPicksQuery, type HandleResult } from "@/lib/explore";
-import { keptLookStore, lookMeQuery, lookThemQuery, startScriptFrom, type LookMe, type LookThem } from "@/lib/firstLook";
+import { keptLookStore, lookMeQuery, lookThemQuery, startScriptFrom, startScriptWith, type LookMe, type LookReport, type LookThem, type ReportReel } from "@/lib/firstLook";
 import { fmtCount, fmtReach } from "@/lib/format";
 import { logEvent } from "@/lib/landing";
 import { useLocal } from "@/lib/local";
@@ -23,7 +23,11 @@ export function FirstLook({ r, names }: { r: Me; names: string[] }) {
   const asking = !names.length || editing;
   return (
     <>
-      <YourBest r={r} look={me.data} trying={me.isFetching} onRetry={() => void me.refetch()} />
+      {me.data?.ok && me.data.report ? (
+        <Report handle={r.handle} report={me.data.report} about={about} />
+      ) : (
+        <YourBest r={r} look={me.data} trying={me.isFetching} onRetry={() => void me.refetch()} />
+      )}
       {asking ? <AskCreators handle={r.handle} names={names} about={about} onDone={() => setEditing(false)} /> : <Compared r={r} names={names} about={about} me={me.data} onChange={() => setEditing(true)} />}
       <section>
         <h2 className="text-[16px] font-bold">Or explore a kind of Reel we already study</h2>
@@ -51,9 +55,11 @@ function YourBest({ r, look, trying, onRetry }: { r: Me; look: LookMe | undefine
       {r.best && (
         <div className={`mt-3.5 ${CARD}`}>
           <div className="flex gap-4">
-            <a href={r.best.link} target="_blank" rel="noreferrer" aria-label="Watch your best Reel on Instagram" className="block aspect-[9/16] w-[96px] shrink-0 overflow-hidden rounded-xl bg-secondary">
-              <Cover src={r.best.thumb} alt="" eager />
-            </a>
+            {r.best.thumb && (
+              <a href={r.best.link} target="_blank" rel="noreferrer" aria-label="Watch your best Reel on Instagram" className="block aspect-[9/16] w-[96px] shrink-0 overflow-hidden rounded-xl bg-secondary">
+                <Cover src={r.best.thumb} alt="" eager />
+              </a>
+            )}
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-4">
               <Bar label={`This one, ${day(r.best.day)}`} value={fmtCount(r.best.views)} part={1} strong />
               {r.usual_views != null && <Bar label="Your usual" value={fmtCount(r.usual_views)} part={Math.min(1, r.usual_views / r.best.views)} />}
@@ -62,7 +68,7 @@ function YourBest({ r, look, trying, onRetry }: { r: Me; look: LookMe | undefine
           <div className="mt-3.5 min-h-[44px]" aria-live="polite">
             {!look ? (
               <p className="flex items-center gap-2 text-[14.5px] text-muted-foreground">
-                <Loader2 className="size-4 shrink-0 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden /> Watching this Reel and two usual ones. Up to a minute.
+                <Loader2 className="size-4 shrink-0 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden /> Watching your best Reels and a few usual ones, to see what is different. One to two minutes.
               </p>
             ) : look.ok && look.different ? (
               <p className="text-[16px] font-semibold leading-snug">{look.different}</p>
@@ -78,6 +84,95 @@ function YourBest({ r, look, trying, onRetry }: { r: Me; look: LookMe | undefine
         </div>
       )}
     </section>
+  );
+}
+const round = (n: number) => fmtCount(n >= 1000 ? Math.round(n / 100) * 100 : n >= 100 ? Math.round(n / 10) * 10 : n);
+/** The answer to "what worked, and what should I film next?", with their own Reels as the proof. */
+function Report({ handle, report: p, about }: { handle: string; report: LookReport; about: string | null }) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  useEffect(() => logEvent("look_report", { pattern: Boolean(p.headline), watched: p.watched }), [p]);
+  const n = p.best.length, up = p.lately ? p.lately.now > p.lately.before : false;
+  return (
+    <section aria-labelledby="best-h" className="space-y-3.5">
+      <div>
+        <p className="text-[14px] text-muted-foreground">@{handle}</p>
+        <h1 id="best-h" className="mt-0.5 text-balance text-[28px] font-extrabold leading-[1.12] tracking-tight">{p.headline || "No clear pattern in your Reels yet"}</h1>
+      </div>
+
+      <div className={CARD}>
+        <Rows title={n === 1 ? "Your best" : `Your best ${n}`} list={p.best} strong />
+        <Rows title={p.usual_are ? `Your usual ones: ${p.usual_are}` : "Your usual ones"} list={p.usual} />
+      </div>
+
+      {p.lines && (
+        <div className={CARD}>
+          <h2 className="text-[19px] font-extrabold tracking-tight">Your first lines are different too</h2>
+          <Quote label={`Your best: ${p.lines.best_way.charAt(0).toLowerCase()}${p.lines.best_way.slice(1)}`} text={p.lines.best} strong />
+          <Quote label={`One of your usual ones: ${p.lines.usual_way.charAt(0).toLowerCase()}${p.lines.usual_way.slice(1)}`} text={p.lines.usual} />
+          {p.lines.rewrite && (open ? (
+            <div aria-live="polite"><Quote label="The same line, the way your best ones start" text={p.lines.rewrite} strong /></div>
+          ) : (
+            <button type="button" onClick={() => { setOpen(true); logEvent("look_rewrite", {}); }} className="mt-3.5 min-h-12 w-full rounded-xl border border-foreground/40 bg-card text-[15px] font-bold active:scale-[0.99]">See this line in your best style</button>
+          ))}
+        </div>
+      )}
+
+      {p.lately && (
+        <div className={CARD}>
+          <h2 className="text-[19px] font-extrabold tracking-tight">{up ? "You're going up lately" : "What changed lately"}</h2>
+          <p className="mt-1.5 text-[15.5px] leading-relaxed">
+            Your last {p.lately.n} Reels got about <b className="tabular-nums">{round(p.lately.now)}</b> views each. The ones before got about <b className="tabular-nums">{round(p.lately.before)}</b>.
+            {p.headline && p.lately.did !== null && ` ${p.lately.did === 0 ? "None" : p.lately.did} of the last ${p.lately.n} did what your best ones do.`}
+          </p>
+        </div>
+      )}
+
+      <div className="rounded-2xl bg-pink-soft p-4">
+        <h2 className="text-[19px] font-extrabold tracking-tight">Try this next</h2>
+        <p className="mt-1.5 text-[16px] leading-relaxed">{p.next.do}</p>
+        <button
+          type="button"
+          onClick={() => {
+            logEvent("look_next", { about: about ?? "unknown" });
+            startScriptWith(p.next.do, about ?? "general");
+            void navigate({ to: "/script/new", search: { about: about ?? "general" } });
+          }}
+          className="mt-3.5 min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]"
+        >
+          Write this script
+        </button>
+      </div>
+
+      <p className="text-[13px] leading-relaxed text-muted-foreground">
+        We watched {p.watched} of your last {p.total} Reels. This is a clue, not proof.{p.skipped > 0 && " We left out Reels about weight loss or products."}
+      </p>
+    </section>
+  );
+}
+function Rows({ title, list, strong = false }: { title: string; list: ReportReel[]; strong?: boolean }) {
+  return (
+    <div className={strong ? "" : "mt-4 border-t border-border pt-4"}>
+      <h2 className={`text-[14px] ${strong ? "font-bold text-pink-strong" : "text-muted-foreground"}`}>{title}</h2>
+      <ul>
+        {list.map((x) => (
+          <li key={x.link}>
+            <a href={x.link} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-between gap-3 py-1.5 text-[15px] leading-snug">
+              <span className={strong ? "font-semibold" : ""}>{x.name}</span>
+              <span className={`shrink-0 tabular-nums ${strong ? "text-[17px] font-extrabold" : "font-semibold text-muted-foreground"}`}>{fmtCount(x.views)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+function Quote({ label, text, strong = false }: { label: string; text: string; strong?: boolean }) {
+  return (
+    <div className="mt-3.5">
+      <p className="text-[13.5px] text-muted-foreground">{label}</p>
+      <p className={`mt-1 border-l-[3px] pl-3 text-[16px] leading-snug ${strong ? "border-pink-strong font-semibold" : "border-border"}`}>“{text}”</p>
+    </div>
   );
 }
 function Bar({ label, value, part, strong = false }: { label: string; value: string; part: number; strong?: boolean }) {

@@ -151,6 +151,12 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
                 <textarea id="thought" rows={3} maxLength={600} value={f.thought} onChange={(e) => setThought(e.target.value)} placeholder={ask.placeholder} className={`${FIELD} resize-none ${canSpeak ? "pr-14" : ""}`} />
                 <SpeakButton value={f.thought} max={600} onChange={setThought} />
               </div>
+              {f.tip && (
+                <p className="mt-2 rounded-xl bg-secondary px-3.5 py-3 text-[14px] leading-snug">
+                  <span className="block text-[12.5px] text-muted-foreground">From your own best Reels</span>
+                  {f.tip}
+                </p>
+              )}
               {hintFrom(parts) && !f.thought.trim() && (
                 <p className="mt-2 rounded-xl bg-secondary px-3.5 py-3 text-[14px] leading-snug">
                   <span className="block text-[12.5px] text-muted-foreground">An idea from @{f.handle}'s Reel</span>

@@ -8,8 +8,23 @@ import { flowsStore, freshFlow } from "./scriptFlow";
  * the creators they like do that they rarely do, then 3 first lines for their next Reel.
  */
 type Count = [number, number];
+export interface ReportReel { name: string; views: number; day: string; link: string }
+/** What their best Reels share that their usual ones don't. Counted on the server; an empty headline means no pattern held. */
+export interface LookReport {
+  headline: string;
+  best: ReportReel[];
+  usual: ReportReel[];
+  did: { best: Count; usual: Count } | null;
+  usual_are?: string;
+  lines: { best: string; usual: string; best_way: string; usual_way: string; rewrite: string } | null;
+  lately: { n: number; now: number; before: number; did: number | null } | null;
+  next: { do: string };
+  watched: number;
+  total: number;
+  skipped: number;
+}
 export type LookMe =
-  | { ok: true; best: { views: number; day: string; link: string; about: string }; usual: number; watched: number; different: string }
+  | { ok: true; best: { views: number; day: string; link: string; about: string }; usual: number; watched: number; different: string; report?: LookReport | null }
   | { ok: false; reason: string };
 export interface LookCreator { handle: string; link: string; views: number; times: number; starts: string; about: string }
 export interface LookLine { text: string; idea: string }
@@ -24,10 +39,10 @@ const kept = (handle: string, names?: string[]) => {
   const k = keptLookStore.get();
   return k?.handle === handle && (!names || k.names === names.join(",")) ? k : null;
 };
-/** An answer saved while the AI was busy only said how the Reel starts: ask again, it is ready on the server. */
+/** An answer saved before we compared several Reels: ask again. */
 const keptMe = (handle: string) => {
   const me = kept(handle)?.me;
-  return me?.ok && /^This one starts with /.test(me.different) ? null : me;
+  return me?.ok && !me.report ? null : me;
 };
 
 async function call<T>(body: Record<string, unknown>): Promise<T | { ok: false; reason: string }> {
@@ -42,6 +57,11 @@ export const lookThemQuery = (handle: string, names: string[], about: string | n
     // The AI was busy while writing the lines: ask twice more, the comparison is already on screen.
     refetchInterval: (q) => (q.state.data?.ok && !q.state.data.lines.length && q.state.dataUpdateCount < 3 ? 8000 : false),
     staleTime: HOUR, retry: false });
+
+/** Opens the script steps with "try this next" on top. The thought stays empty: the true detail has to come from them. */
+export function startScriptWith(tip: string, about: string): void {
+  flowsStore.update((m) => ({ ...m, "new-other": freshFlow("other", { about, tip }) }));
+}
 
 /** Opens the script steps with the line they picked: it stays theirs, word for word, and they add their own story to it. */
 export function startScriptFrom(line: LookLine, about: string): void {

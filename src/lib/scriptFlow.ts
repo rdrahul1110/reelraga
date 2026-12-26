@@ -22,6 +22,8 @@ export interface Flow {
   /** The Reel it started from; empty when it started from their own thought. */
   video_id?: string | undefined;
   handle?: string | undefined;
+  /** What we suggested from their own best Reels, shown above the thought. */
+  tip?: string | undefined;
   thought: string;
   extra: string;
   talk: boolean;
