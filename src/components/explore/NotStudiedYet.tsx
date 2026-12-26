@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { Cover } from "@/components/reel/Cover";
 import { namedPicksQuery, type NamedPick } from "@/lib/explore";
+import { scriptSearch } from "@/lib/firstLook";
 import { fmtCount } from "@/lib/format";
 import { logEvent } from "@/lib/landing";
 
@@ -35,7 +36,7 @@ export function NamedCards({ about, names, onChange }: { about: string | null; n
         <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground">{r.ok ? "Instagram only lets us read Creator and Business accounts with a few Reels. Check the spelling, or try other names." : (PROBLEM[r.reason] ?? "We couldn't reach Instagram just now. Please try again.")}</p>
         <div className="mt-1 flex flex-wrap gap-x-5">
           {change}
-          <Link to="/script/new" search={{ about: about ?? "general" }} className="inline-flex min-h-11 items-center text-[14.5px] font-semibold underline underline-offset-4">Write from my own thought</Link>
+          <Link to="/script/new" search={scriptSearch(about)} className="inline-flex min-h-11 items-center text-[14.5px] font-semibold underline underline-offset-4">Write from my own thought</Link>
         </div>
       </section>
     );
@@ -49,7 +50,7 @@ export function NamedCards({ about, names, onChange }: { about: string | null; n
         ))}
       </div>
       {missing.length > 0 && <p className="mt-2.5 text-[13.5px] text-muted-foreground">We couldn't read {missing.map((c) => `@${c.handle}`).join(", ")}. Instagram only shows us Creator and Business accounts.</p>}
-      <Link to="/script/new" search={{ about: about ?? "general" }} className="mt-4 flex min-h-13 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Write my script</Link>
+      <Link to="/script/new" search={scriptSearch(about)} className="mt-4 flex min-h-13 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Write my script</Link>
       <div className="text-center">{change}</div>
     </section>
   );

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { HandleForm } from "@/components/explore/HandleForm";
-import { FirstLook, OwnReels } from "@/components/explore/FirstLook";
+import { CreatorIdeas, FirstLook, OwnReels } from "@/components/explore/FirstLook";
 import { PickCard } from "@/components/explore/PickCard";
 import { StepLine } from "@/components/explore/StepLine";
 import { APP_NICHES, cleanHandle, enterNiche, handleOk, handlePicksQuery, isAppNiche, isMine, namesFrom, myHandleStore, rememberMe, nicheLabel, stillReading, type HandleReason, type HandleResult } from "@/lib/explore";
@@ -72,7 +72,7 @@ function Picks() {
         ) : !mine ? (
           <IsThisYou key={r.handle} r={r} />
         ) : (
-          <Found key={`${r.handle}-${r.niche}`} r={r} names={namesFrom(c)} />
+          <Found key={`${r.handle}-${r.niche}`} r={r} names={namesFrom(c)} n={n} />
         )}
       </main>
     </>
@@ -154,7 +154,7 @@ function ExploreInstead({ title }: { title: string }) {
   );
 }
 
-function Found({ r, names }: { r: Extract<HandleResult, { ok: true }>; names: string[] }) {
+function Found({ r, names, n }: { r: Extract<HandleResult, { ok: true }>; names: string[]; n?: AppNiche | undefined }) {
   const profile = useProfile();
   const [rated, setRated] = useState<string | null>(null);
   const best = r.usual_views && r.best_views && r.best_views >= r.usual_views * 1.3 ? r.best_views / r.usual_views : null;
@@ -170,6 +170,7 @@ function Found({ r, names }: { r: Extract<HandleResult, { ok: true }>; names: st
           From your last {r.reels_read} {r.reels_read === 1 ? "Reel" : "Reels"}.{best ? ` Your best did ${fmtReach(best)} that.` : ""}
         </p>
       </OwnReels>
+      <CreatorIdeas r={r} names={names} n={n} />
       <StepLine at={0} className="pt-3" />
       {r.picks.length === 0 ? (
         <ExploreInstead title="Nothing close enough yet" />

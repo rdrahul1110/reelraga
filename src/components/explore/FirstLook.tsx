@@ -6,10 +6,10 @@ import { toast } from "sonner";
 import { Cover } from "@/components/reel/Cover";
 import { IdeaCard } from "@/components/explore/IdeaCard";
 import { NamedCards } from "@/components/explore/NotStudiedYet";
-import { APP_NICHES, cleanHandle, handleOk, namedPicksQuery, type HandleResult } from "@/lib/explore";
-import { keptLookStore, lookThemQuery, startScriptWith, useLookMe, type LookMe, type LookReport, type LookThem, type ReportReel } from "@/lib/firstLook";
+import { APP_NICHES, cleanHandle, handleOk, isAppNiche, namedPicksQuery, type HandleResult } from "@/lib/explore";
+import { keptLookStore, lookThemQuery, scriptSearch, startScriptWith, useLookMe, type LookMe, type LookReport, type LookThem, type ReportReel } from "@/lib/firstLook";
 import { fmtCount, fmtReach } from "@/lib/format";
-import { logEvent } from "@/lib/landing";
+import { logEvent, type AppNiche } from "@/lib/landing";
 import { useLocal } from "@/lib/local";
 
 type Me = Extract<HandleResult, { ok: true }>;
@@ -41,6 +41,17 @@ export function FirstLook({ r, names }: { r: Me; names: string[] }) {
         </div>
       </section>
     </>
+  );
+}
+
+/** The same question for creators whose kind of Reels we do study: name someone you admire, get the ideas behind their best Reels. "n" keeps a kind they picked themselves. */
+export function CreatorIdeas({ r, names, n }: { r: Me; names: string[]; n?: AppNiche | undefined }) {
+  const [editing, setEditing] = useState(false);
+  const me = useLookMe(r.handle);
+  return !names.length || editing ? (
+    <AskCreators handle={r.handle} names={names} about={r.niche} n={n} onDone={() => setEditing(false)} />
+  ) : (
+    <Compared r={r} names={names} about={r.niche} me={me.data} onChange={() => setEditing(true)} />
   );
 }
 
@@ -247,7 +258,8 @@ function Bar({ label, value, part, strong = false }: { label: string; value: str
   );
 }
 
-function AskCreators({ handle, names, about, onDone }: { handle: string; names: string[]; about: string | null; onDone: () => void }) {
+function AskCreators({ handle, names, about, n, onDone }: { handle: string; names: string[]; about: string | null; n?: AppNiche | undefined; onDone: () => void }) {
+  const studied = isAppNiche(about); // then their picks are right below, so there is nothing to skip to
   const navigate = useNavigate();
   const [text, setText] = useState(names.length ? names : [""]);
   const [error, setError] = useState("");
@@ -264,11 +276,11 @@ function AskCreators({ handle, names, about, onDone }: { handle: string; names: 
         if (list.includes(handle)) return setError("Name another creator, not your own account");
         logEvent("named_search", { count: list.length, about: about ?? "unknown" });
         onDone();
-        void navigate({ to: "/picks", search: { h: handle, c: list.join(",") }, resetScroll: false });
+        void navigate({ to: "/picks", search: { h: handle, ...(n ? { n } : {}), c: list.join(",") }, resetScroll: false });
       }}
     >
       <h2 className="text-balance text-[19px] font-extrabold leading-tight tracking-tight">Whose Reels do you wish you had made?</h2>
-      <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground">Name a creator who makes {about ?? "what you make"}. We watch their best Reel and compare it with yours.</p>
+      <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground">Name a creator who makes {studied ? `${about === "grwm" ? "GRWM" : about} Reels` : (about ?? "what you make")}. We watch their best Reels and give you the ideas behind them, to make your own.</p>
       <div className="mt-3.5 space-y-2">
         {text.map((v, i) => (
           <label key={i} className="flex items-center rounded-xl border border-foreground/50 bg-card pl-3.5 focus-within:border-foreground">
@@ -300,8 +312,8 @@ function AskCreators({ handle, names, about, onDone }: { handle: string; names: 
         </button>
       )}
       <p aria-live="polite" className="min-h-5 text-[13px] font-semibold text-crowded">{error}</p>
-      <button type="submit" className="mt-1 min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Compare with mine</button>
-      <Link to="/script/new" search={{ about: about ?? "general" }} className="mt-2 flex min-h-11 items-center justify-center text-[14.5px] font-semibold underline underline-offset-4">Skip, write a script from my own thought</Link>
+      <button type="submit" className="mt-1 min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Get ideas from their Reels</button>
+      {!studied && <Link to="/script/new" search={scriptSearch(about)} className="mt-2 flex min-h-11 items-center justify-center text-[14.5px] font-semibold underline underline-offset-4">Skip, write a script from my own thought</Link>}
     </form>
   );
 }
@@ -373,10 +385,10 @@ function Result({ look, r, names, about, me, covers, writing, onChange }: { look
         <h2 className="text-[19px] font-extrabold tracking-tight">{ideas.length === 1 ? "The idea in their best Reel" : "Ideas from their best Reels"}</h2>
         <p className="mt-0.5 text-[14px] leading-snug text-muted-foreground">
           {ideas.length
-            ? `Take the idea, not the Reel. Answer the question and it becomes yours.${me?.ok && me.report?.headline ? ` ${me.report.headline}, so tell it that way.` : ""}`
+            ? `Take the idea, not the Reel. Answer the question and it becomes yours.${me?.ok && me.report?.headline ? ` ${me.report.headline}, so try it that way.` : ""}`
             : writing ? "Finding them now…" : "We couldn't find them just now. Start from your own thought instead."}
         </p>
-        {!ideas.length && !writing && <Link to="/script/new" search={{ about: about ?? "general" }} className="mt-3 flex min-h-13 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Write my script</Link>}
+        {!ideas.length && !writing && <Link to="/script/new" search={scriptSearch(about)} className="mt-3 flex min-h-13 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Write my script</Link>}
         <ul className="mt-3 space-y-3">
           {ideas.map((x) => (
             <IdeaCard key={x.id} idea={{ id: x.id, idea: x.idea, yours: x.yours, handle: x.handle, link: x.link, about: about ?? undefined }} cover={covers.get(x.link)} views={x.views} times={look.creators.find((c) => c.link === x.link)?.times} from="compare" />
