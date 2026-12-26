@@ -24,6 +24,11 @@ const kept = (handle: string, names?: string[]) => {
   const k = keptLookStore.get();
   return k?.handle === handle && (!names || k.names === names.join(",")) ? k : null;
 };
+/** An answer saved while the AI was busy only said how the Reel starts: ask again, it is ready on the server. */
+const keptMe = (handle: string) => {
+  const me = kept(handle)?.me;
+  return me?.ok && /^This one starts with /.test(me.different) ? null : me;
+};
 
 async function call<T>(body: Record<string, unknown>): Promise<T | { ok: false; reason: string }> {
   const { data, error } = await supabase.functions.invoke("first-look", { body: { ...body, session_id: getSessionId() } });
@@ -31,7 +36,7 @@ async function call<T>(body: Record<string, unknown>): Promise<T | { ok: false; 
 }
 const HOUR = 60 * 60 * 1000;
 export const lookMeQuery = (handle: string) =>
-  queryOptions({ queryKey: ["first-look", "me", handle], queryFn: async () => kept(handle)?.me ?? (await call<LookMe>({ handle, step: "me" })), staleTime: HOUR, retry: false });
+  queryOptions({ queryKey: ["first-look", "me", handle], queryFn: async () => keptMe(handle) ?? (await call<LookMe>({ handle, step: "me" })), staleTime: HOUR, retry: false });
 export const lookThemQuery = (handle: string, names: string[], about: string | null) =>
   queryOptions({ queryKey: ["first-look", "them", handle, names.join(","), about], queryFn: async () => kept(handle, names)?.them ?? (await call<LookThem>({ handle, step: "them", names, about })),
     // The AI was busy while writing the lines: ask twice more, the comparison is already on screen.
