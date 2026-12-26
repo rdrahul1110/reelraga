@@ -13,13 +13,15 @@ import { fmtCount, mineLabel, reelClock } from "@/lib/format";
 import { logEvent } from "@/lib/landing";
 import { mineProfileStore, useLocal } from "@/lib/local";
 import { savedLinesStore } from "@/lib/saves";
-import { ASK, askLines, askQuestions, askResize, askScript, askTwists, basisOf, editLine, editText, failText, flowsStore, hasBlank, hintFrom, isMusic, saveFlow, scriptText, totalSecs, WPS, type Flow } from "@/lib/scriptFlow";
+import { ASK, askLines, askQuestions, askResize, askScript, askTwists, basisOf, editLine, editText, failText, flowsStore, hasBlank, hintFrom, isMusic, saveFlow, scriptText, totalSecs, WPS, type Flow, type Question } from "@/lib/scriptFlow";
 import { scriptFingerprint, type ShotBoard } from "@/lib/shotList";
 
 const STEPS = ["Thought", "Twist", "First line", "Script"] as const;
 const PLACES = ["bedroom", "mirror", "gym", "outdoors", "car", "kitchen", "office_desk"];
 const GEAR = ["phone_only", "tripod", "ring_light", "mic"];
 const NEW_PROFILE: MineProfile = { on_camera: "face_talking", places: [], gear: ["phone_only"], language: "hinglish", vibe: "relatable", time: "1_hour" };
+const OWN: Question = { kind: "own", q: "Something true you want in it", example: "", a: "" };
+const SIDE = { moment: "A moment", feeling: "How you feel", opinion: "What you think", own: "" } as const;
 const FIELD = "w-full rounded-xl border border-border bg-card px-3.5 py-3 text-[16px] leading-snug outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/25";
 const QUIET = "inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-primary-strong disabled:opacity-50";
 
@@ -59,7 +61,7 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
   const needVoice = profile.language !== "english" && !profile.voice;
   const thoughtReady = f.thought.trim().split(/\s+/).length >= 3 && (!ask.extra || f.extra.trim().length > 1) && (!f.talk || !needVoice);
   const questions = f.questions ?? [];
-  const setThought = (thought: string) => patch({ thought, questions: undefined });
+  const setThought = (thought: string) => patch({ thought, questions: undefined, asked_before: undefined });
   const setAnswer = (i: number, a: string) => patch((x) => ({ questions: x.questions?.map((q, j) => (j === i ? { ...q, a } : q)) }));
   const loadTwists = (next: Flow, more = false) =>
     run(more ? "more" : "twists", async () => {
@@ -69,25 +71,24 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
       if (!more) go(1);
       return null;
     });
-  /** Two quick questions first: the more true details we have, the less the AI is tempted to make things up. */
-  const loadQuestions = () =>
-    run("ask", async () => {
-      const r = await askQuestions(f, lang);
+  /** One real detail first: the more true details we have, the less the AI is tempted to make things up. */
+  const loadQuestions = (others = false) =>
+    run(others ? "others" : "ask", async () => {
+      const before = others ? [...(f.asked_before ?? []), ...questions.filter((q) => q.kind !== "own").map((q) => q.q)].slice(-12) : [];
+      const r = await askQuestions(f, lang, before);
       if (r.error === "refused" || r.error === "limit" || r.error === "resting") return failText(r);
+      if (!r.questions?.length && others) return "No other questions came back. Try again, or write your own detail.";
       if (!r.questions?.length) {
         setTimeout(() => void loadTwists(f), 0); // no questions this time: never a dead end
         return null;
       }
-      patch({ questions: r.questions.map((q) => ({ ...q, a: "" })) });
+      // an answer they already typed is never thrown away
+      patch((x) => ({ asked_before: before, questions: [...r.questions!.map((q) => ({ ...q, a: "" })), ...(x.questions ?? []).filter((q) => q.a.trim()), ...((x.questions ?? []).some((q) => q.kind === "own" && q.a.trim()) ? [] : [OWN])] }));
+      if (others) return null;
       logEvent("flow_step", { step: "questions", niche: f.niche, reel: Boolean(f.video_id) });
       setTimeout(() => document.getElementById("two-questions")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
       return null;
     });
-  const skipQuestions = () => {
-    const next = { ...f, questions: questions.map((q) => ({ ...q, a: "" })) };
-    patch({ questions: next.questions });
-    void loadTwists(next);
-  };
   const fromThought = () => (f.twists.length && f.basis?.twists === basisOf(f).twists ? go(1) : questions.length ? void loadTwists(f) : void loadQuestions());
   const answered = questions.some((q) => q.a.trim().split(/\s+/).filter(Boolean).length >= 2);
 
@@ -165,22 +166,7 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
             {profile.language !== "english" && (
               <Choice label={profile.language === "hindi" ? "In Hindi you say" : "In Hinglish you say"} options={[["he", "kar raha hoon"], ["she", "kar rahi hoon"]] as const} value={profile.voice} onPick={(voice) => setProfile({ voice })} />
             )}
-            {questions.length > 0 && (
-              <section id="two-questions" aria-labelledby="two-q" className="scroll-mt-20 rounded-2xl border border-primary/40 bg-primary-soft p-4">
-                <h2 id="two-q" className="text-[18px] font-extrabold tracking-tight">Two quick questions</h2>
-                <p className="mt-0.5 text-[14px] text-muted-foreground">Your real details make the script sound like you. One answer is enough.</p>
-                {questions.map((q, i) => (
-                  <div key={q.q} className="mt-3.5">
-                    <label htmlFor={`q-${i}`} className="block text-[15.5px] font-bold leading-snug">{q.q}</label>
-                    <div className="relative mt-1.5 flex">
-                      <textarea id={`q-${i}`} rows={2} maxLength={240} value={q.a} onChange={(e) => setAnswer(i, e.target.value)} placeholder={q.example ? `e.g. ${q.example}` : ""} className={`${FIELD} resize-none ${canSpeak ? "pr-14" : ""}`} />
-                      <SpeakButton value={q.a} max={240} onChange={(a) => setAnswer(i, a)} />
-                    </div>
-                  </div>
-                ))}
-                <button type="button" disabled={busy !== null} onClick={skipQuestions} className="mt-1.5 min-h-11 text-[14px] font-semibold underline underline-offset-4">Skip these</button>
-              </section>
-            )}
+            {questions.length > 0 && <Questions list={questions} canSpeak={canSpeak} busy={busy} onAnswer={setAnswer} onOthers={() => void loadQuestions(true)} />}
           </>
         )}
 
@@ -238,6 +224,47 @@ function Main({ busy, working, disabled, onClick, children }: { busy: boolean; w
     <button type="button" disabled={disabled} onClick={onClick} className={igButton} aria-live="polite">
       {busy ? <><Loader2 className="size-4 animate-spin" aria-hidden /> {working}</> : children}
     </button>
+  );
+}
+/** Three questions from three sides. One is open at a time, and one answer is enough. */
+function Questions({ list, canSpeak, busy, onAnswer, onOthers }: { list: Question[]; canSpeak: boolean; busy: string | null; onAnswer: (i: number, a: string) => void; onOthers: () => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const open = list.find((q) => q.q === picked) ?? list.find((q) => q.a.trim()) ?? list[0];
+  const pick = (q: Question) => {
+    setPicked(q.q);
+    setTimeout(() => document.getElementById(`q-${list.indexOf(q)}`)?.focus(), 0);
+  };
+  return (
+    <section id="two-questions" aria-labelledby="two-q" className="scroll-mt-20 rounded-2xl border border-primary/40 bg-primary-soft p-4">
+      <h2 id="two-q" className="text-[18px] font-extrabold tracking-tight">Answer any one</h2>
+      <p className="mt-0.5 text-[14px] text-muted-foreground">Your script is built on this answer, so pick the question you like.</p>
+      <ul className="mt-3 space-y-2">
+        {list.map((q, i) => {
+          const own = q.kind === "own", label = own ? "Write my own detail" : q.q;
+          return (
+            <li key={q.q} className={`rounded-xl border-2 bg-card ${q === open ? "border-primary" : "border-border"}`}>
+              {q === open ? (
+                <div className="p-3.5">
+                  {q.kind && !own && <p className="text-[12.5px] text-muted-foreground">{SIDE[q.kind]}</p>}
+                  <label htmlFor={`q-${i}`} className="block text-[15.5px] font-bold leading-snug">{own ? OWN.q : q.q}</label>
+                  <div className="relative mt-1.5 flex">
+                    <textarea id={`q-${i}`} rows={2} maxLength={240} value={q.a} onChange={(e) => { setPicked(q.q); onAnswer(i, e.target.value); }} placeholder={q.example ? `e.g. ${q.example}` : own ? "e.g. I play basketball till 10 after work" : ""} className={`${FIELD} resize-none ${canSpeak ? "pr-14" : ""}`} />
+                    <SpeakButton value={q.a} max={240} onChange={(a) => { setPicked(q.q); onAnswer(i, a); }} />
+                  </div>
+                </div>
+              ) : (
+                <button type="button" onClick={() => pick(q)} className="block min-h-12 w-full px-3.5 py-2.5 text-left">
+                  {q.kind && !own && <span className="block text-[12.5px] text-muted-foreground">{SIDE[q.kind]}</span>}
+                  <span className={`block text-[15px] leading-snug ${own ? "font-semibold text-primary-strong" : "font-semibold"}`}>{label}</span>
+                  {q.a.trim() && <span className="mt-0.5 block truncate text-[13.5px] text-muted-foreground">{q.a}</span>}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" disabled={busy !== null} onClick={onOthers} className={`${QUIET} mt-1`}>{busy === "others" ? "Thinking of others…" : "Show other questions"}</button>
+    </section>
   );
 }
 function Extra({ f, patch }: { f: Flow; patch: Patch }) {

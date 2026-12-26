@@ -14,6 +14,7 @@ export const isMusic = (n: FlowNiche) => n === "singing" || n === "guitar";
 
 export interface Twist { think: string; found: string; like_reel?: boolean }
 export interface FirstLine { text: string; fill?: boolean; shape_id: string; shape: string; handle: string; video_id: string; views: number | null; from_reel?: boolean }
+export interface Question { q: string; example: string; a: string; kind?: "moment" | "feeling" | "opinion" | "own" | undefined }
 export interface Flow {
   step: 0 | 1 | 2 | 3;
   niche: FlowNiche;
@@ -26,8 +27,10 @@ export interface Flow {
   talk: boolean;
   /** One follow-up question is asked at most once, when the thought is vague. */
   asked?: boolean | undefined;
-  /** Two quick questions about their story, asked once per thought. An empty answer means they skipped it. */
-  questions?: { q: string; example: string; a: string }[] | undefined;
+  /** Three questions about their story, from three sides. They answer any one, or add a detail of their own ("own"). */
+  questions?: Question[] | undefined;
+  /** Questions they already saw, so "Show other questions" never repeats one. */
+  asked_before?: string[] | undefined;
   twists: Twist[];
   twist: Twist | null;
   lines: FirstLine[];
@@ -128,7 +131,7 @@ async function call<T>(f: Flow, mode: string, lang: Lang, more: Record<string, u
   }
   return { error: "ai", message: "Couldn't reach the AI. Check your connection and try again." } as T & Fail;
 }
-export const askQuestions = (f: Flow, l: Lang) => call<{ questions?: { q: string; example: string }[] }>(f, "ask", l);
+export const askQuestions = (f: Flow, l: Lang, avoid: string[] = []) => call<{ questions?: Omit<Question, "a">[] }>(f, "ask", l, { three: true, avoid, ...(avoid.length ? { answers: [] } : {}) });
 export const askTwists = (f: Flow, l: Lang) => call<{ question?: string; example?: string; twists?: Twist[] }>(f, "twists", l);
 export const askLines = (f: Flow, l: Lang, saved: string[]) => call<{ lines?: FirstLine[] }>(f, "lines", l, { seen: f.seen, saved });
 export const askScript = (f: Flow, l: Lang) => call<{ script?: WrittenScript; longer_question?: string; left?: number }>(f, "write", l, { line: f.line?.text, line_mine: f.line?.mine === true });
