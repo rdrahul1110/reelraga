@@ -11,6 +11,8 @@ export interface ReportReelRow { name: string; views: number; day: string; link:
 export interface FilmIdea {
   line: string;
   film: string[];
+  /** Steps that do again what really happens in one of their own Reels. Reports saved before 27 Dec 2026 have none. */
+  like?: { step: number; at: number; what: string; reel: ReportReelRow }[];
   reel: ReportReelRow | null;
   times_comments: number | null;
   song: { title: string; rank: number; up: boolean } | null;
@@ -42,7 +44,7 @@ export const creatorReportQuery = (handle: string, code: string) =>
   queryOptions({
     queryKey: ["creator-report", handle, code],
     queryFn: () => ask(handle, code),
-    refetchInterval: (q) => (waiting(q.state.data) ? 4000 : false),
+    refetchInterval: (q) => (waiting(q.state.data) ? 2000 : false),
     refetchIntervalInBackground: true,
     staleTime: (q) => (q.state.data?.ok && q.state.data.state === "done" ? 60 * 60 * 1000 : 0),
     refetchOnWindowFocus: false,
@@ -80,5 +82,10 @@ export function cardReason(c: FilmCard, i: FilmIdea, usual: number): string {
   return `${name} got ${i.reel.views < usual * 0.9 ? "only " : ""}${fmtCount(i.reel.views)} views. This one starts with your best idea.`;
 }
 export const songReason = (s: NonNullable<FilmIdea["song"]>) => `${s.title} is number ${s.rank} on the India chart${s.up ? " and going up" : ""}.`;
+/** "Like in your 1.2M-view Reel, at 2 seconds": only for a step that is based on a real moment. */
+export function stepLike(i: FilmIdea, step: number): { text: string; link: string } | null {
+  const l = i.like?.find((x) => x.step === step);
+  return l ? { text: `Like in your ${fmtCount(l.reel.views)}-view Reel, ${l.at < 1 ? "at the start" : `at ${l.at} second${l.at === 1 ? "" : "s"}`}`, link: l.reel.link } : null;
+}
 /** What the script steps show on top. */
 export const scriptTip = (i: FilmIdea) => `Start with: “${i.line}”`;

@@ -9,7 +9,7 @@ import { APP_NICHES, cleanHandle, handleOk, handlePicksQuery, isAppNiche, namesF
 import { startScriptWith } from "@/lib/firstLook";
 import { discoverPath, type AppNiche } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
-import { askReportAgain, cardReason, cardTag, creatorReportQuery, reelName, reportCodeStore, reportHeadline, roundViews, scriptTip, songReason, viewsTrend, type CreatorReport, type FilmCard, type ReportNumbers } from "@/lib/report";
+import { askReportAgain, cardReason, cardTag, creatorReportQuery, reelName, reportCodeStore, reportHeadline, roundViews, scriptTip, songReason, stepLike, viewsTrend, type CreatorReport, type FilmCard, type ReportNumbers } from "@/lib/report";
 
 /** TEST PAGE, linked from nowhere: the new report. It needs the code from the link. The report visitors see is still /picks. */
 export const Route = createFileRoute("/report")({
@@ -225,7 +225,10 @@ function Film({ c, at, usual, about }: { c: FilmCard; at: number; usual: number;
       </div>
       <details className="group [&_summary::-webkit-details-marker]:hidden">
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[14.5px] font-semibold text-muted-foreground">How to film it <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden /></summary>
-        <ol className="list-decimal space-y-1 pl-5 text-[14.5px] leading-snug">{x.film.map((s, k) => <li key={k}>{s}</li>)}</ol>
+        <ol className="list-decimal space-y-1 pl-5 text-[14.5px] leading-snug">{x.film.map((s, k) => {
+          const like = stepLike(x, k + 1);
+          return <li key={k}>{s}{like && <a href={like.link} target="_blank" rel="noreferrer" className="block py-1 font-semibold text-pink-strong underline underline-offset-4">{like.text}</a>}</li>;
+        })}</ol>
         {x.song && <p className="mt-2 text-[14.5px] leading-snug"><b>Why this song:</b> {songReason(x.song)}</p>}
         {x.source && <p className="mt-2 text-[14.5px] leading-snug"><b>The fact:</b> “{x.source.quote}” <a href={x.source.link} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">Wikipedia: {x.source.title}</a></p>}
         <div className="h-2" />

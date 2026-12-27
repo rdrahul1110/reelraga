@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardReason, reportHeadline, viewsTrend, type FilmCard, type FilmIdea, type ReportNumbers } from "@/lib/report";
+import { cardReason, reportHeadline, stepLike, viewsTrend, type FilmCard, type FilmIdea, type ReportNumbers } from "@/lib/report";
 
 const reel = { name: "Lambi Judai", views: 2004, day: "2026-08-10", link: "x" };
 const idea: FilmIdea = { line: "a", film: [], reel, times_comments: null, song: null, source: null };
@@ -22,5 +22,12 @@ describe("the new report", () => {
     expect(cardReason(card({ kind: "upgrade" }), idea, 2251)).toContain("got only 2,004 views");
     expect(cardReason(card({ kind: "upgrade" }), idea, 2000)).toContain("got 2,004 views");
     expect(cardReason(card({ kind: "second", hidden: true }), { ...idea, times_comments: 5 }, 2251)).toBe("Your Reel “Lambi Judai” got 5× your usual comments per view.");
+  });
+  it("links a step to their own Reel only when it is based on a real moment", () => {
+    const like = [{ step: 2, at: 2, what: "cuts to the full outfit", reel }, { step: 3, at: 0, what: "x", reel }];
+    expect(stepLike({ ...idea, like }, 2)?.text).toBe("Like in your 2,004-view Reel, at 2 seconds");
+    expect(stepLike({ ...idea, like }, 3)?.text).toBe("Like in your 2,004-view Reel, at the start");
+    expect(stepLike({ ...idea, like }, 1)).toBeNull();
+    expect(stepLike(idea, 1)).toBeNull();
   });
 });
