@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { HandleForm } from "@/components/explore/HandleForm";
 import { CreatorIdeas, FirstLook, OwnReels } from "@/components/explore/FirstLook";
+import { CreatorReport } from "@/components/explore/CreatorReport";
 import { PickCard } from "@/components/explore/PickCard";
 import { StepLine } from "@/components/explore/StepLine";
 import { APP_NICHES, cleanHandle, enterNiche, handleOk, handlePicksQuery, isAppNiche, isMine, namesFrom, myHandleStore, rememberMe, nicheLabel, stillReading, type HandleReason, type HandleResult } from "@/lib/explore";
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/picks")({
     ...(isAppNiche(n) ? { n } : {}),
     ...(typeof c === "string" && c ? { c: c.slice(0, 100) } : typeof c === "number" ? { c: String(c) } : {}),
   }),
-  head: () => ({ meta: [{ title: "Your 3 picks · Riyaz.ai" }, { name: "description", content: "Three Reels that fit you, from your Instagram handle." }] }),
+  head: () => ({ meta: [{ title: "Your report · Riyaz.ai" }, { name: "description", content: "What works in your Reels and three Reels to film next, from your Instagram handle." }] }),
   component: Picks,
 });
 
@@ -55,7 +56,7 @@ function Picks() {
 
   return (
     <>
-      <TopBar title="Picked for you" />
+      <TopBar title="Your report" />
       <main className="space-y-4 px-4 pb-10 pt-1">
         {hydrated && !ready ? (
           <Box title={handle ? PROBLEMS.bad_handle.title : "Whose Reels should we match?"} body={handle ? PROBLEMS.bad_handle.body : "Type your Instagram handle. No password needed."} />
@@ -72,7 +73,8 @@ function Picks() {
         ) : !mine ? (
           <IsThisYou key={r.handle} r={r} />
         ) : (
-          <Found key={`${r.handle}-${r.niche}`} r={r} names={namesFrom(c)} n={n} />
+          // The older report steps in when this account can't have the new one now: today's limit, too few Reels, or switched off (config report_live).
+          <CreatorReport key={r.handle} me={r} names={namesFrom(c)} n={n} page="/picks" instead={() => <Found key={`${r.handle}-${r.niche}`} r={r} names={namesFrom(c)} n={n} />} />
         )}
       </main>
     </>

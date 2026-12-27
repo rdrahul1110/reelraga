@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardReason, loadingSlides, nextSlide, reportHeadline, stepLike, viewsTrend, waitStep, type EarlyFacts, type FilmCard, type FilmIdea, type ReportNumbers } from "@/lib/report";
+import { cardReason, loadingSlides, nextSlide, reportHeadline, reportProblem, stepLike, viewsTrend, waitStep, type EarlyFacts, type FilmCard, type FilmIdea, type ReportNumbers } from "@/lib/report";
 
 const reel = { name: "Lambi Judai", views: 2004, day: "2026-08-10", link: "x" };
 const idea: FilmIdea = { line: "a", film: [], reel, times_comments: null, song: null, source: null };
@@ -66,5 +66,9 @@ describe("the loading screen", () => {
     expect(shown.slice(3)).toEqual(["followers", "stadium", "talked", "weekday", "second", "rhythm", "comments", "fair", "young"]);
     expect(nextSlide(all, shown).at(-1)).toBe("usual");
     expect(nextSlide(few.slice(0, 1), ["best"])).toEqual(["best"]);
+  });
+  it("always has a plain sentence when there is no report", () => {
+    expect(reportProblem("limit")).toContain("1:30 PM");
+    expect(reportProblem("something new")).toBe(reportProblem("error"));
   });
 });

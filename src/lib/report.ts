@@ -4,7 +4,7 @@ import { createLocalStore, getSessionId } from "./local";
 import { supabase } from "./supabase";
 
 /*
- * The new report (test page /report): their best and usual Reels, how views are going, and 3 Reels to film next.
+ * The report on /picks (and on the test page /report): their best and usual Reels, how views are going, and 3 Reels to film next.
  * Counted and written by the edge function creator-report; this file only asks for it and puts the numbers into sentences.
  */
 export interface ReportReelRow { name: string; views: number; day: string; link: string }
@@ -46,6 +46,21 @@ export type CreatorReport =
   | { ok: true; state: "thinking" | "done" | "no_cards"; reason?: string; numbers: ReportNumbers; cards?: FilmCard[] }
   | { ok: false; reason: string };
 
+/** Why there is no report, or no ideas in it. */
+const PROBLEM: Record<string, string> = {
+  code: "This test page needs the full link with its code.",
+  full: "That's all the new accounts we can read today. Accounts you already opened still work.",
+  few_reels: "This account needs at least 6 Reels that are more than 2 days old.",
+  cant_read: "We can't read this account. It may be private, or spelled differently.",
+  no_reels: "We couldn't find any Reels on this account.",
+  bad_handle: "That doesn't look like an Instagram handle. Try it without spaces.",
+  daily_limit: "You can look up 3 accounts a day. Accounts you already opened still work.",
+  limit: "We've used up today's ideas. New ones start at 1:30 PM India time.",
+  none_good: "None of the ideas were good enough to show, so we left them out.",
+  busy: "The AI is busy right now.",
+  error: "We couldn't reach the server just now.",
+};
+export const reportProblem = (r: string | undefined) => PROBLEM[r ?? ""] ?? PROBLEM["error"]!;
 /** The test page opens only with the code from the link. Kept on this device, so it's typed once. */
 export const reportCodeStore = createLocalStore<string | null>("rr_report_code", null);
 
