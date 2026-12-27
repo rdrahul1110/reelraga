@@ -146,14 +146,16 @@ export function loadingSlides(me: LoadingMe, early: EarlyFacts | undefined, cove
     if (early.weeks >= 2) add("rhythm", "Your rhythm", `${early.total} Reels in ${early.weeks} weeks`, early.total >= early.weeks ? "That's at least one a week. Nice and steady." : "Each one gives us something to learn from.", any());
     if (early.comments != null && early.comments >= 20) add("comments", "People wrote back", `${fmtCount(early.comments)} comments`, `On your last ${early.total} Reels.`, any());
   }
+  // how we work: fills the wait on accounts where Instagram answers slowly
+  add("fair", "How we judge a Reel", "Only against your own", "We compare it with your usual views, never with bigger creators.", any());
+  add("young", "What we leave out", "Reels under 2 days old", "They're still collecting views, so it's too early to judge them.", any());
   return slides;
 }
-/** The next one they haven't seen. When all were shown: start again, but never the same one twice in a row. */
+/** The next one they haven't seen, also when new facts arrive late. When all were shown: the one shown longest ago. */
 export function nextSlide(slides: LoadingSlide[], shown: string[]): string[] {
-  const fresh = slides.find((s) => !shown.includes(s.id));
-  if (fresh) return [...shown, fresh.id];
-  const again = slides.find((s) => s.id !== shown.at(-1));
-  return again ? [again.id] : shown;
+  const others = slides.filter((s) => s.id !== shown.at(-1));
+  const next = others.sort((a, b) => shown.lastIndexOf(a.id) - shown.lastIndexOf(b.id))[0]; // never shown = -1, so first
+  return next ? [...shown, next.id] : shown;
 }
 /** The last half minute: the page is already there, so this is one small line. Each of these really happens. */
 export const thinkingLines = (n: ReportNumbers): string[] => [

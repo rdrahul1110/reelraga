@@ -38,9 +38,9 @@ describe("the loading screen", () => {
   const cover = (n: number, kind: "best" | "usual" | "other", times: number) => ({ n, kind, times, views: Math.round(times * 2074), img: `${n}.jpg` });
   const covers = [cover(17, "best", 140.5), cover(4, "best", 2.5), cover(1, "other", 0.6), cover(8, "usual", 1)];
   it("starts with what is known after a few seconds and grows", () => {
-    expect(loadingSlides(me, undefined, []).map((s) => s.id)).toEqual(["best", "usual", "followers"]);
+    expect(loadingSlides(me, undefined, []).map((s) => s.id)).toEqual(["best", "usual", "followers", "fair", "young"]);
     const all = loadingSlides(me, early, covers);
-    expect(all.map((s) => s.id)).toEqual(["best", "usual", "followers", "stadium", "talked", "weekday", "second", "rhythm", "comments"]);
+    expect(all.map((s) => s.id)).toEqual(["best", "usual", "followers", "stadium", "talked", "weekday", "second", "rhythm", "comments", "fair", "young"]);
     expect(all[0]).toMatchObject({ big: "291K views", img: "best.jpg" });
     expect(all.find((s) => s.id === "stadium")!.small).toContain("fill it 10 times");
     expect(all.find((s) => s.id === "talked")!.img).toBe("1.jpg");
@@ -48,14 +48,17 @@ describe("the loading screen", () => {
   });
   it("leaves out facts that aren't worth telling", () => {
     const small = loadingSlides({ ...me, best_views: 2500, best: null, followers: null }, { ...early, views: 9000, comments: null, weekday: null, talked: null, weeks: 1 }, []);
-    expect(small.map((s) => s.id)).toEqual(["usual", "total"]);
+    expect(small.map((s) => s.id)).toEqual(["usual", "total", "fair", "young"]);
   });
-  it("shows every fact once before it starts again, never the same twice in a row", () => {
-    const s = loadingSlides(me, undefined, []);
-    let shown = nextSlide(s, []);
-    const seen = [shown.at(-1)];
-    for (let i = 0; i < 4; i++) { shown = nextSlide(s, shown); seen.push(shown.at(-1)); }
-    expect(seen).toEqual(["best", "usual", "followers", "best", "usual"]);
-    expect(nextSlide(s.slice(0, 1), ["best"])).toEqual(["best"]);
+  it("shows every fact once before any comes back, also facts that arrive late", () => {
+    const few = loadingSlides(me, undefined, []).slice(0, 2);
+    let shown: string[] = [];
+    for (let i = 0; i < 3; i++) shown = nextSlide(few, shown);
+    expect(shown).toEqual(["best", "usual", "best"]);
+    const all = loadingSlides(me, early, covers);
+    for (let i = 0; i < 9; i++) shown = nextSlide(all, shown);
+    expect(shown.slice(3)).toEqual(["followers", "stadium", "talked", "weekday", "second", "rhythm", "comments", "fair", "young"]);
+    expect(nextSlide(all, shown).at(-1)).toBe("usual");
+    expect(nextSlide(few.slice(0, 1), ["best"])).toEqual(["best"]);
   });
 });
