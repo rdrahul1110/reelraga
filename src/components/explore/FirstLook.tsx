@@ -14,7 +14,7 @@ import { useLocal } from "@/lib/local";
 
 type Me = Extract<HandleResult, { ok: true }>;
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-const CARD = "rounded-2xl border border-border bg-card p-4";
+export const CARD = "rounded-2xl border border-border bg-card p-4";
 
 /** Someone whose Reels we don't study yet: about them first, then the creators they like, then their next Reel. Each part shows as soon as it is ready. */
 export function FirstLook({ r, names }: { r: Me; names: string[] }) {
@@ -45,13 +45,13 @@ export function FirstLook({ r, names }: { r: Me; names: string[] }) {
 }
 
 /** The same question for creators whose kind of Reels we do study: name someone you admire, get the ideas behind their best Reels. "n" keeps a kind they picked themselves. */
-export function CreatorIdeas({ r, names, n }: { r: Me; names: string[]; n?: AppNiche | undefined }) {
+export function CreatorIdeas({ r, names, n, page }: { r: Me; names: string[]; n?: AppNiche | undefined; page?: "/picks" | "/report" }) {
   const [editing, setEditing] = useState(false);
   const me = useLookMe(r.handle);
   return !names.length || editing ? (
-    <AskCreators handle={r.handle} names={names} about={r.niche} n={n} onDone={() => setEditing(false)} />
+    <AskCreators handle={r.handle} names={names} about={r.niche ?? r.seems ?? null} n={n} {...(page ? { page } : {})} onDone={() => setEditing(false)} />
   ) : (
-    <Compared r={r} names={names} about={r.niche} me={me.data} onChange={() => setEditing(true)} />
+    <Compared r={r} names={names} about={r.niche ?? r.seems ?? null} me={me.data} onChange={() => setEditing(true)} />
   );
 }
 
@@ -219,7 +219,7 @@ function Report({ handle, report: p, about, busy, onRetry }: { handle: string; r
     </section>
   );
 }
-function Rows({ title, list, strong = false }: { title: string; list: ReportReel[]; strong?: boolean }) {
+export function Rows({ title, list, strong = false }: { title: string; list: ReportReel[]; strong?: boolean }) {
   return (
     <div className={strong ? "" : "mt-4 border-t border-border pt-4"}>
       <h2 className={`text-[14px] ${strong ? "font-bold text-pink-strong" : "text-muted-foreground"}`}>{title}</h2>
@@ -258,7 +258,8 @@ function Bar({ label, value, part, strong = false }: { label: string; value: str
   );
 }
 
-function AskCreators({ handle, names, about, n, onDone }: { handle: string; names: string[]; about: string | null; n?: AppNiche | undefined; onDone: () => void }) {
+/** "page" is where the answer opens: the report they are on. */
+export function AskCreators({ handle, names, about, n, page = "/picks", onDone }: { handle: string; names: string[]; about: string | null; n?: AppNiche | undefined; page?: "/picks" | "/report"; onDone: () => void }) {
   const studied = isAppNiche(about); // then their picks are right below, so there is nothing to skip to
   const navigate = useNavigate();
   const [text, setText] = useState(names.length ? names : [""]);
@@ -276,7 +277,7 @@ function AskCreators({ handle, names, about, n, onDone }: { handle: string; name
         if (list.includes(handle)) return setError("Name another creator, not your own account");
         logEvent("named_search", { count: list.length, about: about ?? "unknown" });
         onDone();
-        void navigate({ to: "/picks", search: { h: handle, ...(n ? { n } : {}), c: list.join(",") }, resetScroll: false });
+        void navigate({ to: page, search: { h: handle, ...(n ? { n } : {}), c: list.join(",") }, resetScroll: false });
       }}
     >
       <h2 className="text-balance text-[19px] font-extrabold leading-tight tracking-tight">Whose Reels do you wish you had made?</h2>

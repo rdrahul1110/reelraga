@@ -152,8 +152,8 @@ function PreviewGate({ children, home = false }: { children: ReactNode; home?: b
     setAllowed(ok);
     // The tester link unlocks this device, then starts on the landing page like a real visitor.
     if (!ok) void router.navigate({ to: "/", replace: true });
-    // Exceptions: the Instagram connect pages, and a personal "3 picks" link, keep the tester where they are.
-    else if (viaLink && !home && !window.location.pathname.startsWith("/connect") && !window.location.pathname.startsWith("/picks")) void router.navigate({ to: "/", replace: true });
+    // Exceptions: the Instagram connect pages, a personal "3 picks" link and the report test page, keep the tester where they are.
+    else if (viaLink && !home && !window.location.pathname.startsWith("/connect") && !window.location.pathname.startsWith("/picks") && !window.location.pathname.startsWith("/report")) void router.navigate({ to: "/", replace: true });
   }, [router, home]);
   if (!allowed) return null;
   return <>{children}</>;
