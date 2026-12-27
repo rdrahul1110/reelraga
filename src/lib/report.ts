@@ -51,8 +51,10 @@ export const reportCodeStore = createLocalStore<string | null>("rr_report_code",
 
 /** Reels are being watched or ideas written: the page asks again. */
 export const waiting = (r: CreatorReport | undefined) => Boolean(r?.ok && (r.state === "reading" || r.state === "thinking"));
+/** Runs next to the database (Mumbai), wherever the visitor is: every answer took almost 4 seconds from the US and under 1 from there. */
+const FUNCTION = "creator-report?forceFunctionRegion=ap-south-1";
 const ask = async (handle: string, code: string, again = false): Promise<CreatorReport> => {
-  const { data, error } = await supabase.functions.invoke("creator-report", { body: { handle, code, again, session_id: getSessionId() } });
+  const { data, error } = await supabase.functions.invoke(FUNCTION, { body: { handle, code, again, session_id: getSessionId() } });
   return error || !data ? { ok: false, reason: "error" } : (data as CreatorReport);
 };
 export const creatorReportQuery = (handle: string, code: string) =>
@@ -73,7 +75,7 @@ export const reportCoversQuery = (handle: string, code: string) =>
   queryOptions({
     queryKey: ["creator-report-covers", handle, code],
     queryFn: async (): Promise<LoadingCover[]> => {
-      const { data } = await supabase.functions.invoke("creator-report", { body: { handle, code, covers: true } });
+      const { data } = await supabase.functions.invoke(FUNCTION, { body: { handle, code, covers: true } });
       return (data as { covers?: LoadingCover[] } | null)?.covers ?? [];
     },
     staleTime: Infinity,
