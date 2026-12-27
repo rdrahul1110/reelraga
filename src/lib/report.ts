@@ -27,8 +27,21 @@ export interface ReportNumbers {
   lately: { n: number; now: number; before: number; did: number | null } | null;
   shared: { count: number; says: string } | null;
 }
+/** What is already counted while their Reels are still being watched. `covers`: the pictures can be asked for now. */
+export interface EarlyFacts {
+  total: number;
+  usual: number;
+  views: number;
+  /** null when this account is read the slower way, which has no comment counts. */
+  comments: number | null;
+  weeks: number;
+  weekday: { day: number; n: number } | null;
+  talked: { n: number; times: number } | null;
+  covers: boolean;
+}
+export interface LoadingCover { n: number; views: number; times: number; kind: "best" | "usual" | "other"; img: string }
 export type CreatorReport =
-  | { ok: true; state: "reading" }
+  | { ok: true; state: "reading"; early?: EarlyFacts }
   | { ok: true; state: "thinking" | "done" | "no_cards"; reason?: string; numbers: ReportNumbers; cards?: FilmCard[] }
   | { ok: false; reason: string };
 
@@ -51,6 +64,19 @@ export const creatorReportQuery = (handle: string, code: string) =>
     retry: false,
   });
 export const askReportAgain = (handle: string, code: string) => ask(handle, code, true);
+
+/** The covers of the Reels being watched right now. Asked once: together they are about half a megabyte. */
+export const reportCoversQuery = (handle: string, code: string) =>
+  queryOptions({
+    queryKey: ["creator-report-covers", handle, code],
+    queryFn: async (): Promise<LoadingCover[]> => {
+      const { data } = await supabase.functions.invoke("creator-report", { body: { handle, code, covers: true } });
+      return (data as { covers?: LoadingCover[] } | null)?.covers ?? [];
+    },
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
 
 /** Real change, or just the usual ups and downs? */
 export function viewsTrend(l: { now: number; before: number }): "up" | "down" | "steady" {
@@ -89,3 +115,51 @@ export function stepLike(i: FilmIdea, step: number): { text: string; link: strin
 }
 /** What the script steps show on top. */
 export const scriptTip = (i: FilmIdea) => `Start with: “${i.line}”`;
+
+/* ---------- The loading screen: one fact about this creator at a time, on one of their own covers ---------- */
+export interface LoadingMe { handle: string; followers: number | null; usual_views: number | null; best_views: number | null; best?: { views: number; thumb: string | null } | null }
+export interface LoadingSlide { id: string; label: string; big: string; small: string; img: string | null }
+const WEEKDAYS = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
+/** Seats at Wankhede Stadium, Mumbai: https://en.wikipedia.org/wiki/Wankhede_Stadium */
+const STADIUM = 33108;
+const timesText = (x: number) => (x < 10 ? Number(x.toFixed(1)) : Math.round(x)).toLocaleString("en-US");
+
+/** Only counted numbers, and only those worth telling. The list grows while the Reels are being read; ids stay the same. */
+export function loadingSlides(me: LoadingMe, early: EarlyFacts | undefined, covers: LoadingCover[]): LoadingSlide[] {
+  const usual = early?.usual ?? me.usual_views, best = me.best_views ?? me.best?.views ?? null, thumb = me.best?.thumb ?? null;
+  const bests = covers.filter((c) => c.kind === "best"), usuals = covers.filter((c) => c.kind === "usual"), talked = covers.find((c) => c.n === early?.talked?.n);
+  const own = covers.filter((c) => c !== bests[0]).map((c) => c.img);
+  const slides: LoadingSlide[] = [];
+  const add = (id: string, label: string, big: string, small: string, img: string | null | undefined) => slides.push({ id, label, big, small, img: img ?? null });
+  // facts about the whole account go on any of their covers, each time another one
+  const any = () => (own.length ? own[slides.length % own.length] : thumb);
+
+  if (best && usual && best >= usual * 1.5) add("best", "Your best Reel", `${fmtCount(best)} views`, `That's ${timesText(best / usual)}× your usual. We're finding out why.`, thumb ?? bests[0]?.img);
+  if (usual) add("usual", "A usual Reel of yours", `About ${roundViews(usual)} views`, "This is the number your next Reel has to beat.", usuals[0]?.img ?? any());
+  if (best && me.followers && best >= me.followers * 2) add("followers", "Beyond your followers", `${timesText(best / me.followers)} views for every follower`, `Your best Reel went far past your ${fmtCount(me.followers)} followers.`, any());
+  if (early) {
+    if (early.views >= STADIUM * 2) add("stadium", `Your last ${early.total} Reels`, `${fmtCount(early.views)} views in all`, `Wankhede Stadium has about 33,000 seats. That's enough views to fill it ${Math.floor(early.views / STADIUM).toLocaleString("en-US")} times.`, any());
+    else add("total", `Your last ${early.total} Reels`, `${fmtCount(early.views)} views in all`, "Every one of them tells us what your viewers like.", any());
+    if (early.talked) add("talked", "The one people talk about", `${early.talked.times}× your usual comments`, "For the same number of views. People had something to say about this Reel.", talked?.img ?? any());
+    if (early.weekday) add("weekday", "Your favourite day", `You post most on ${WEEKDAYS[early.weekday.day]}`, `${early.weekday.n} of your last ${early.total} Reels went up on that day.`, any());
+    if (bests[1] && bests[1].times >= 1.3) add("second", "Your second best", `${fmtCount(bests[1].views)} views`, "We're checking if it shares an idea with your best one.", bests[1].img);
+    if (early.weeks >= 2) add("rhythm", "Your rhythm", `${early.total} Reels in ${early.weeks} weeks`, early.total >= early.weeks ? "That's at least one a week. Nice and steady." : "Each one gives us something to learn from.", any());
+    if (early.comments != null && early.comments >= 20) add("comments", "People wrote back", `${fmtCount(early.comments)} comments`, `On your last ${early.total} Reels.`, any());
+  }
+  return slides;
+}
+/** The next one they haven't seen. When all were shown: start again, but never the same one twice in a row. */
+export function nextSlide(slides: LoadingSlide[], shown: string[]): string[] {
+  const fresh = slides.find((s) => !shown.includes(s.id));
+  if (fresh) return [...shown, fresh.id];
+  const again = slides.find((s) => s.id !== shown.at(-1));
+  return again ? [again.id] : shown;
+}
+/** The last half minute: the page is already there, so this is one small line. Each of these really happens. */
+export const thinkingLines = (n: ReportNumbers): string[] => [
+  n.best[0] ? `Finding what made your ${fmtCount(n.best[0].views)}-view Reel work` : "Finding what made your best Reel work",
+  "Checking if your other best Reels share that idea",
+  "Writing 4 first lines for each of the 3 Reels",
+  "Throwing out lines that sound generic",
+  "Picking moments from your own Reels to film again",
+];

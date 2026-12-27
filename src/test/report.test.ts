@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardReason, reportHeadline, stepLike, viewsTrend, type FilmCard, type FilmIdea, type ReportNumbers } from "@/lib/report";
+import { cardReason, loadingSlides, nextSlide, reportHeadline, stepLike, viewsTrend, type EarlyFacts, type FilmCard, type FilmIdea, type ReportNumbers } from "@/lib/report";
 
 const reel = { name: "Lambi Judai", views: 2004, day: "2026-08-10", link: "x" };
 const idea: FilmIdea = { line: "a", film: [], reel, times_comments: null, song: null, source: null };
@@ -29,5 +29,33 @@ describe("the new report", () => {
     expect(stepLike({ ...idea, like }, 3)?.text).toBe("Like in your 2,004-view Reel, at the start");
     expect(stepLike({ ...idea, like }, 1)).toBeNull();
     expect(stepLike(idea, 1)).toBeNull();
+  });
+});
+
+describe("the loading screen", () => {
+  const me = { handle: "a", followers: 1833, usual_views: 2074, best_views: 291382, best: { views: 291382, thumb: "best.jpg" } };
+  const early: EarlyFacts = { total: 23, usual: 2074, views: 340964, comments: 627, weeks: 23, weekday: { day: 0, n: 6 }, talked: { n: 1, times: 4 }, covers: true };
+  const cover = (n: number, kind: "best" | "usual" | "other", times: number) => ({ n, kind, times, views: Math.round(times * 2074), img: `${n}.jpg` });
+  const covers = [cover(17, "best", 140.5), cover(4, "best", 2.5), cover(1, "other", 0.6), cover(8, "usual", 1)];
+  it("starts with what is known after a few seconds and grows", () => {
+    expect(loadingSlides(me, undefined, []).map((s) => s.id)).toEqual(["best", "usual", "followers"]);
+    const all = loadingSlides(me, early, covers);
+    expect(all.map((s) => s.id)).toEqual(["best", "usual", "followers", "stadium", "talked", "weekday", "second", "rhythm", "comments"]);
+    expect(all[0]).toMatchObject({ big: "291K views", img: "best.jpg" });
+    expect(all.find((s) => s.id === "stadium")!.small).toContain("fill it 10 times");
+    expect(all.find((s) => s.id === "talked")!.img).toBe("1.jpg");
+    expect(all.find((s) => s.id === "usual")!.img).toBe("8.jpg");
+  });
+  it("leaves out facts that aren't worth telling", () => {
+    const small = loadingSlides({ ...me, best_views: 2500, best: null, followers: null }, { ...early, views: 9000, comments: null, weekday: null, talked: null, weeks: 1 }, []);
+    expect(small.map((s) => s.id)).toEqual(["usual", "total"]);
+  });
+  it("shows every fact once before it starts again, never the same twice in a row", () => {
+    const s = loadingSlides(me, undefined, []);
+    let shown = nextSlide(s, []);
+    const seen = [shown.at(-1)];
+    for (let i = 0; i < 4; i++) { shown = nextSlide(s, shown); seen.push(shown.at(-1)); }
+    expect(seen).toEqual(["best", "usual", "followers", "best", "usual"]);
+    expect(nextSlide(s.slice(0, 1), ["best"])).toEqual(["best"]);
   });
 });

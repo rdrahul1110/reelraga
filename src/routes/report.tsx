@@ -5,6 +5,7 @@ import { ChevronDown, Loader2 } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { AskCreators, CARD, CreatorIdeas, Rows } from "@/components/explore/FirstLook";
 import { PickCard } from "@/components/explore/PickCard";
+import { ReportLoader, ThinkingCard } from "@/components/explore/ReportLoader";
 import { APP_NICHES, cleanHandle, handleOk, handlePicksQuery, isAppNiche, namesFrom, nicheLabel, stillReading, type HandleResult } from "@/lib/explore";
 import { startScriptWith } from "@/lib/firstLook";
 import { discoverPath, type AppNiche } from "@/lib/landing";
@@ -120,7 +121,7 @@ function Full({ me, code, names, n }: { me: Me; code: string; names: string[]; n
   };
   const r = q.data;
   const about = me.niche ?? me.seems ?? null;
-  if (!r || (r.ok && r.state === "reading")) return <Waiting title={`Watching @${me.handle}'s Reels`}>{me.usual_views != null ? `You usually get about ${roundViews(me.usual_views)} views. ` : ""}Your best ones and a few usual ones. Usually under a minute.</Waiting>;
+  if (!r || (r.ok && r.state === "reading")) return <ReportLoader me={me} code={code} early={r?.early} />;
   if (!r.ok)
     return (
       <>
@@ -128,7 +129,6 @@ function Full({ me, code, names, n }: { me: Me; code: string; names: string[]; n
         {["busy", "error", "limit"].includes(r.reason) && <Again onClick={again} busy={retrying} />}
       </>
     );
-  if (r.state === "reading") return null;
   return (
     <>
       <Numbers handle={me.handle} n={r.numbers} />
@@ -140,9 +140,7 @@ function Full({ me, code, names, n }: { me: Me; code: string; names: string[]; n
             {r.cards.map((c, i) => <Film key={c.kind} c={c} at={i + 1} usual={r.numbers.usual} about={about} />)}
           </div>
         ) : r.state === "thinking" ? (
-          <p role="status" className={`mt-3.5 flex items-center gap-2.5 ${CARD} text-[15px]`}>
-            <Loader2 className="size-5 shrink-0 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden /> Finding your best idea and writing 3 Reels. About half a minute.
-          </p>
+          <ThinkingCard handle={me.handle} code={code} numbers={r.numbers} />
         ) : (
           <div className={`mt-3.5 ${CARD}`}>
             <p className="text-[15px]">{problem(r.reason)}</p>
