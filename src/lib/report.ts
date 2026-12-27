@@ -41,7 +41,8 @@ export interface EarlyFacts {
 }
 export interface LoadingCover { n: number; views: number; times: number; kind: "best" | "usual" | "other"; img: string }
 export type CreatorReport =
-  | { ok: true; state: "reading"; early?: EarlyFacts }
+  /** `numbers`: counted from the public page within seconds, before any Reel is watched. Reels have no names yet. */
+  | { ok: true; state: "reading"; early?: EarlyFacts; numbers?: ReportNumbers }
   | { ok: true; state: "thinking" | "done" | "no_cards"; reason?: string; numbers: ReportNumbers; cards?: FilmCard[] }
   | { ok: false; reason: string };
 
@@ -157,6 +158,8 @@ export function nextSlide(slides: LoadingSlide[], shown: string[]): string[] {
   const next = others.sort((a, b) => shown.lastIndexOf(a.id) - shown.lastIndexOf(b.id))[0]; // never shown = -1, so first
   return next ? [...shown, next.id] : shown;
 }
+/** Which of the 3 steps is running now, for the bar on top. */
+export const waitStep = (r: Extract<CreatorReport, { ok: true }>): 0 | 1 | 2 => (r.state === "reading" ? (r.early?.covers ? 1 : 0) : 2);
 /** The last half minute: the page is already there, so this is one small line. Each of these really happens. */
 export const thinkingLines = (n: ReportNumbers): string[] => [
   n.best[0] ? `Finding what made your ${fmtCount(n.best[0].views)}-view Reel work` : "Finding what made your best Reel work",

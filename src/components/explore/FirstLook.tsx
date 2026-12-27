@@ -219,17 +219,22 @@ function Report({ handle, report: p, about, busy, onRetry }: { handle: string; r
     </section>
   );
 }
-export function Rows({ title, list, strong = false }: { title: string; list: ReportReel[]; strong?: boolean }) {
+/** Without a link it's just a line: while a report is still being made, nobody should leave the page by accident. */
+function RowLink({ link, children }: { link: string | null; children: ReactNode }) {
+  const look = "flex min-h-11 items-center justify-between gap-3 py-1.5 text-[15px] leading-snug";
+  return link ? <a href={link} target="_blank" rel="noreferrer" className={look}>{children}</a> : <div className={look}>{children}</div>;
+}
+export function Rows({ title, list, strong = false }: { title: string; list: (Omit<ReportReel, "link"> & { link: string | null })[]; strong?: boolean }) {
   return (
     <div className={strong ? "" : "mt-4 border-t border-border pt-4"}>
       <h2 className={`text-[14px] ${strong ? "font-bold text-pink-strong" : "text-muted-foreground"}`}>{title}</h2>
       <ul>
         {list.map((x) => (
-          <li key={x.link}>
-            <a href={x.link} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-between gap-3 py-1.5 text-[15px] leading-snug">
+          <li key={x.link ?? `${x.name}${x.views}`}>
+            <RowLink link={x.link}>
               <span className={strong ? "font-semibold" : ""}>{x.name}</span>
               <span className={`shrink-0 tabular-nums ${strong ? "text-[17px] font-extrabold" : "font-semibold text-muted-foreground"}`}>{fmtCount(x.views)}</span>
-            </a>
+            </RowLink>
           </li>
         ))}
       </ul>

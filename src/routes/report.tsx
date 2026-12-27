@@ -5,12 +5,12 @@ import { ChevronDown, Loader2 } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { AskCreators, CARD, CreatorIdeas, Rows } from "@/components/explore/FirstLook";
 import { PickCard } from "@/components/explore/PickCard";
-import { ReportLoader, ThinkingCard } from "@/components/explore/ReportLoader";
+import { ReportLoader, ThinkingCard, WaitBar } from "@/components/explore/ReportLoader";
 import { APP_NICHES, cleanHandle, handleOk, handlePicksQuery, isAppNiche, namesFrom, nicheLabel, stillReading, type HandleResult } from "@/lib/explore";
 import { startScriptWith } from "@/lib/firstLook";
 import { discoverPath, type AppNiche } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
-import { askReportAgain, cardReason, cardTag, creatorReportQuery, reelName, reportCodeStore, reportHeadline, roundViews, scriptTip, songReason, stepLike, viewsTrend, type CreatorReport, type FilmCard, type ReportNumbers } from "@/lib/report";
+import { askReportAgain, cardReason, cardTag, creatorReportQuery, reelName, reportCodeStore, reportHeadline, roundViews, scriptTip, songReason, stepLike, viewsTrend, waitStep, type CreatorReport, type FilmCard, type ReportNumbers } from "@/lib/report";
 
 /** TEST PAGE, linked from nowhere: the new report. It needs the code from the link. The report visitors see is still /picks. */
 export const Route = createFileRoute("/report")({
@@ -50,6 +50,8 @@ function ReportPage() {
   const handle = cleanHandle(h ?? "");
   const ready = hydrated && handleOk(handle);
   const q = useQuery({ ...handlePicksQuery(handle, n ?? null), enabled: ready && !!code });
+  // Both start at once: the Reels are already being watched while the profile is still loading.
+  useQuery({ ...creatorReportQuery(handle, code), enabled: ready && !!code });
   const slow = stillReading(q.data);
   return (
     <>
@@ -121,7 +123,14 @@ function Full({ me, code, names, n }: { me: Me; code: string; names: string[]; n
   };
   const r = q.data;
   const about = me.niche ?? me.seems ?? null;
-  if (!r || (r.ok && r.state === "reading")) return <ReportLoader me={me} code={code} early={r?.early} />;
+  if (!r || (r.ok && !r.numbers))
+    return (
+      <div className="pt-1">
+        <h1 className="mb-1 text-[22px] font-extrabold tracking-tight">Getting to know @{me.handle}</h1>
+        <WaitBar step={0} className="mb-4" />
+        <ReportLoader me={me} code={code} early={r?.state === "reading" ? r.early : undefined} className="h-[calc(100dvh-19rem)] max-h-[560px] min-h-[380px]" />
+      </div>
+    );
   if (!r.ok)
     return (
       <>
@@ -129,18 +138,21 @@ function Full({ me, code, names, n }: { me: Me; code: string; names: string[]; n
         {["busy", "error", "limit"].includes(r.reason) && <Again onClick={again} busy={retrying} />}
       </>
     );
+  const numbers = r.numbers!, cards = r.state === "reading" ? undefined : r.cards, busy = r.state === "reading" || r.state === "thinking";
   return (
     <>
-      <Numbers handle={me.handle} n={r.numbers} />
+      <Numbers handle={me.handle} n={numbers} step={busy ? waitStep(r) : null} />
       <section id="film" aria-labelledby="film-h" className="scroll-mt-16 pt-3">
-        <h2 id="film-h" className="text-[26px] font-extrabold leading-tight tracking-tight">{r.cards?.length === 1 ? "Film this Reel next" : `Film these ${r.cards?.length || 3} Reels next`}</h2>
+        <h2 id="film-h" className="text-[26px] font-extrabold leading-tight tracking-tight">{cards?.length === 1 ? "Film this Reel next" : `Film these ${cards?.length || 3} Reels next`}</h2>
         <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">Start from what already worked for you.</p>
-        {r.cards?.length ? (
+        {cards?.length ? (
           <div className="mt-3.5 divide-y divide-border rounded-2xl border border-border bg-card px-4">
-            {r.cards.map((c, i) => <Film key={c.kind} c={c} at={i + 1} usual={r.numbers.usual} about={about} />)}
+            {cards.map((c, i) => <Film key={c.kind} c={c} at={i + 1} usual={numbers.usual} about={about} />)}
           </div>
+        ) : r.state === "reading" ? (
+          <ReportLoader me={me} code={code} early={r.early} className="mt-3.5 h-[420px]" />
         ) : r.state === "thinking" ? (
-          <ThinkingCard handle={me.handle} code={code} numbers={r.numbers} />
+          <ThinkingCard handle={me.handle} code={code} numbers={numbers} />
         ) : (
           <div className={`mt-3.5 ${CARD}`}>
             <p className="text-[15px]">{problem(r.reason)}</p>
@@ -149,7 +161,8 @@ function Full({ me, code, names, n }: { me: Me; code: string; names: string[]; n
         )}
       </section>
 
-      {me.niche && me.picks.length > 0 && (
+      {/* Other creators come after the ideas: until then there is nothing here to wander off to. */}
+      {!busy && me.niche && me.picks.length > 0 && (
         <section className="pt-3">
           <h2 className="text-[19px] font-extrabold tracking-tight">{nicheLabel(me.niche)} Reels that did very well</h2>
           <p className="mt-0.5 text-[14.5px] text-muted-foreground">From other creators. Open one to see why it worked.</p>
@@ -166,10 +179,10 @@ function Full({ me, code, names, n }: { me: Me; code: string; names: string[]; n
         </section>
       )}
 
-      {names.length ? <CreatorIdeas r={me} names={names} n={n} page="/report" /> : <AskCreators handle={me.handle} names={names} about={about} n={n} page="/report" onDone={() => {}} />}
+      {busy ? null : names.length ? <CreatorIdeas r={me} names={names} n={n} page="/report" /> : <AskCreators handle={me.handle} names={names} about={about} n={n} page="/report" onDone={() => {}} />}
 
-      <p className="text-[13px] leading-relaxed text-muted-foreground">From the last {r.numbers.total} Reels that are at least 2 days old. This is a clue, not a promise of views.</p>
-      <Link to="/report" className="inline-flex min-h-11 items-center text-[14.5px] font-semibold underline underline-offset-4">Try another account</Link>
+      <p className="text-[13px] leading-relaxed text-muted-foreground">From the last {numbers.total} Reels that are at least 2 days old. This is a clue, not a promise of views.</p>
+      {!busy && <Link to="/report" className="inline-flex min-h-11 items-center text-[14.5px] font-semibold underline underline-offset-4">Try another account</Link>}
     </>
   );
 }
@@ -178,18 +191,20 @@ function Again({ onClick, busy }: { onClick: () => void; busy: boolean }) {
   return <button type="button" onClick={onClick} disabled={busy} className="mt-1 min-h-11 text-[15px] font-semibold underline underline-offset-4">{busy ? "Trying again…" : "Try again"}</button>;
 }
 
-function Numbers({ handle, n }: { handle: string; n: ReportNumbers }) {
+function Numbers({ handle, n, step }: { handle: string; n: ReportNumbers; step: 0 | 1 | 2 | null }) {
+  const rows = (list: ReportNumbers["best"]) => list.map((x) => ({ ...x, name: reelName(x), link: step === null ? x.link : null }));
   const l = n.lately, trend = l && viewsTrend(l);
   return (
     <section aria-labelledby="report-h" className="space-y-3.5">
       <div>
         <p className="text-[14px] text-muted-foreground">@{handle}</p>
         <h1 id="report-h" className="mt-0.5 text-balance text-[28px] font-extrabold leading-[1.12] tracking-tight">{reportHeadline(n)}</h1>
-        <a href="#film" className="mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-pink-strong underline underline-offset-4">See the Reels to film next</a>
+        {step !== null && <WaitBar step={step} className="mt-2.5" />}
+        <a href="#film" className="mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-pink-strong underline underline-offset-4">{step === null ? "See the Reels to film next" : "See what we're watching"}</a>
       </div>
       <div className={CARD}>
-        <Rows title={`Your best ${n.best.length}`} list={n.best.map((x) => ({ ...x, name: reelName(x) }))} strong />
-        <Rows title="Your usual ones" list={n.usual_ones.map((x) => ({ ...x, name: reelName(x) }))} />
+        <Rows title={`Your best ${n.best.length}`} list={rows(n.best)} strong />
+        <Rows title="Your usual ones" list={rows(n.usual_ones)} />
       </div>
       {l && (
         <div className={CARD}>

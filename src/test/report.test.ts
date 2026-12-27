@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardReason, loadingSlides, nextSlide, reportHeadline, stepLike, viewsTrend, type EarlyFacts, type FilmCard, type FilmIdea, type ReportNumbers } from "@/lib/report";
+import { cardReason, loadingSlides, nextSlide, reportHeadline, stepLike, viewsTrend, waitStep, type EarlyFacts, type FilmCard, type FilmIdea, type ReportNumbers } from "@/lib/report";
 
 const reel = { name: "Lambi Judai", views: 2004, day: "2026-08-10", link: "x" };
 const idea: FilmIdea = { line: "a", film: [], reel, times_comments: null, song: null, source: null };
@@ -45,6 +45,12 @@ describe("the loading screen", () => {
     expect(all.find((s) => s.id === "stadium")!.small).toContain("fill it 10 times");
     expect(all.find((s) => s.id === "talked")!.img).toBe("1.jpg");
     expect(all.find((s) => s.id === "usual")!.img).toBe("8.jpg");
+  });
+  it("knows which step is running", () => {
+    expect(waitStep({ ok: true, state: "reading" })).toBe(0);
+    expect(waitStep({ ok: true, state: "reading", early: { ...early, covers: false } })).toBe(0);
+    expect(waitStep({ ok: true, state: "reading", early })).toBe(1);
+    expect(waitStep({ ok: true, state: "thinking", numbers })).toBe(2);
   });
   it("leaves out facts that aren't worth telling", () => {
     const small = loadingSlides({ ...me, best_views: 2500, best: null, followers: null }, { ...early, views: 9000, comments: null, weekday: null, talked: null, weeks: 1 }, []);
