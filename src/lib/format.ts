@@ -297,3 +297,25 @@ export function beatWordFit(lines: { text: string; pause_after: number }[], seco
 }
 /** Plain names for the editor's scores. */
 export const SCRIPT_SCORE_LABELS: Record<string, string> = { hook: "Hook", specific: "Specific", spoken: "Sounds natural", one_point: "One clear point", ask: "Clear ask" };
+
+const DAY_MS = 86_400_000;
+/** India has one time zone and no daylight saving, so a fixed shift gives its calendar day. */
+const indiaDay = (ms: number) => Math.floor((ms + 5.5 * 3_600_000) / DAY_MS);
+/** A Reel counts as fresh for its first week. */
+export const FRESH_DAYS = 7;
+
+/** Age of a Reel in India's calendar days: "Posted today" · "Yesterday" · "4 days ago" · "2 weeks ago" · "3 months ago". */
+export function reelAge(iso: string | null | undefined, now = Date.now()): { days: number; label: string; fresh: boolean } | null {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return null;
+  const days = Math.max(0, indiaDay(now) - indiaDay(t));
+  const ago = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  const label =
+    days === 0 ? "Posted today"
+    : days === 1 ? "Yesterday"
+    : days < 14 ? ago(days, "day")
+    : days < 30 ? ago(Math.floor(days / 7), "week")
+    : days < 365 ? ago(Math.min(11, Math.floor(days / 30)), "month")
+    : ago(Math.floor(days / 365), "year");
+  return { days, label, fresh: days <= FRESH_DAYS };
+}

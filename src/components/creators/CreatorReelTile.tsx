@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { AgeBadge } from "@/components/reel/AgeBadge";
 import { Cover } from "@/components/reel/Cover";
 import type { CreatorReel } from "@/lib/creators";
 import { fmtCount, fmtReach } from "@/lib/format";
@@ -16,7 +17,10 @@ export function CreatorReelTile({ r, showHandle = false }: { r: CreatorReel; sho
     >
       <div className="relative aspect-[9/16]">
         <Cover src={r.thumb} alt={`Reel by @${r.handle}`} />
-        <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">{fmtCount(r.views)} views</span>
+        <span className="absolute bottom-1.5 left-1.5 flex flex-col items-start gap-1">
+          <AgeBadge postedAt={r.posted_at} />
+          <span className="rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">{fmtCount(r.views)} views</span>
+        </span>
       </div>
       <div className="space-y-0.5 p-2">
         {showHandle && <p className="truncate text-[12.5px] font-semibold">@{r.handle}</p>}

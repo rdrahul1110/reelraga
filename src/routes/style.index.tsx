@@ -5,6 +5,7 @@ import { Flame, Sparkles, TrendingUp } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { CreatorsBlock } from "@/components/creators/CreatorsBlock";
+import { AgeBadge } from "@/components/reel/AgeBadge";
 import { Cover } from "@/components/reel/Cover";
 import { useWatchBadges, WatchBadge } from "@/components/reel/WatchBadge";
 import { SaveButton } from "@/components/style/SaveButton";
@@ -117,9 +118,10 @@ function StyleTile({ r, watch }: { r: StyleFeedReel; watch?: WatchKind }) {
         )}
         {!label && r.pinned && <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white">📌 Pinned</span>}
         <WatchBadge kind={watch} className="absolute right-1.5 top-1.5" />
-        {r.views != null && (
-          <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">{fmtCount(r.views)} views</span>
-        )}
+        <span className="absolute bottom-1.5 left-1.5 flex flex-col items-start gap-1">
+          <AgeBadge postedAt={r.posted_at} />
+          {r.views != null && <span className="rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white tabular-nums">{fmtCount(r.views)} views</span>}
+        </span>
       </div>
       <div className="space-y-0.5 p-2">
         <p className="truncate text-[12.5px] font-semibold">@{r.handle}</p>
