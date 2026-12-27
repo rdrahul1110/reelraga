@@ -49,7 +49,8 @@ export type CreatorReport =
 /** The test page opens only with the code from the link. Kept on this device, so it's typed once. */
 export const reportCodeStore = createLocalStore<string | null>("rr_report_code", null);
 
-const waiting = (r: CreatorReport | undefined) => Boolean(r?.ok && (r.state === "reading" || r.state === "thinking"));
+/** Reels are being watched or ideas written: the page asks again. */
+export const waiting = (r: CreatorReport | undefined) => Boolean(r?.ok && (r.state === "reading" || r.state === "thinking"));
 const ask = async (handle: string, code: string, again = false): Promise<CreatorReport> => {
   const { data, error } = await supabase.functions.invoke("creator-report", { body: { handle, code, again, session_id: getSessionId() } });
   return error || !data ? { ok: false, reason: "error" } : (data as CreatorReport);
@@ -58,7 +59,8 @@ export const creatorReportQuery = (handle: string, code: string) =>
   queryOptions({
     queryKey: ["creator-report", handle, code],
     queryFn: () => ask(handle, code),
-    refetchInterval: (q) => (waiting(q.state.data) ? 2000 : false),
+    // the numbers come within seconds, so ask a little more often until they are there
+    refetchInterval: (q) => { const r = q.state.data; return waiting(r) ? (r?.ok && r.numbers ? 2000 : 1000) : false; },
     refetchIntervalInBackground: true,
     staleTime: (q) => (q.state.data?.ok && q.state.data.state === "done" ? 60 * 60 * 1000 : 0),
     refetchOnWindowFocus: false,

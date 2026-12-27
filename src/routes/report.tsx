@@ -10,7 +10,7 @@ import { APP_NICHES, cleanHandle, handleOk, handlePicksQuery, isAppNiche, namesF
 import { startScriptWith } from "@/lib/firstLook";
 import { discoverPath, type AppNiche } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
-import { askReportAgain, cardReason, cardTag, creatorReportQuery, reelName, reportCodeStore, reportHeadline, roundViews, scriptTip, songReason, stepLike, viewsTrend, waitStep, type CreatorReport, type FilmCard, type ReportNumbers } from "@/lib/report";
+import { askReportAgain, cardReason, cardTag, creatorReportQuery, reelName, reportCodeStore, reportHeadline, roundViews, scriptTip, songReason, stepLike, viewsTrend, waiting, waitStep, type CreatorReport, type FilmCard, type ReportNumbers } from "@/lib/report";
 
 /** TEST PAGE, linked from nowhere: the new report. It needs the code from the link. The report visitors see is still /picks. */
 export const Route = createFileRoute("/report")({
@@ -51,8 +51,10 @@ function ReportPage() {
   const ready = hydrated && handleOk(handle);
   const q = useQuery({ ...handlePicksQuery(handle, n ?? null), enabled: ready && !!code });
   // Both start at once: the Reels are already being watched while the profile is still loading.
-  useQuery({ ...creatorReportQuery(handle, code), enabled: ready && !!code });
+  const report = useQuery({ ...creatorReportQuery(handle, code), enabled: ready && !!code }).data;
   const slow = stillReading(q.data);
+  // The numbers are ready a few seconds before the profile with its picks. Nothing that needs the profile shows while the ideas are being made.
+  const me = q.data?.ok && !slow ? q.data : !q.data && waiting(report) && report?.ok && report.numbers ? ({ ok: true, handle, picks: [] } as unknown as Me) : null;
   return (
     <>
       <TopBar title="Your report" />
@@ -61,12 +63,12 @@ function ReportPage() {
           <p className={`${CARD} text-[15.5px]`}>{PROBLEM["code"]}</p>
         ) : !ready ? (
           <Ask note={handle ? PROBLEM["bad_handle"] : undefined} />
-        ) : !q.data || slow ? (
+        ) : me ? (
+          <Full key={handle} me={me} code={code} names={namesFrom(c)} n={n} />
+        ) : !q.data || slow || q.data.ok ? (
           <Waiting title={`Reading @${handle}`}>{slow ? "This account takes a little longer to read, about a minute. Keep this page open." : "Looking at the public page and Reels. A few seconds."}</Waiting>
-        ) : !q.data.ok ? (
-          <Ask note={problem(q.data.reason)} />
         ) : (
-          <Full key={handle} me={q.data} code={code} names={namesFrom(c)} n={n} />
+          <Ask note={problem(q.data.reason)} />
         )}
       </main>
     </>
