@@ -28,7 +28,7 @@ const PROBLEMS: Record<HandleReason, { title: string; body: string }> = {
   no_reels: { title: "No Reels here yet", body: "We couldn't find any Reels on this account, so there's nothing to match with." },
   bad_handle: { title: "That handle doesn't look right", body: "Try it without spaces, just like it appears on Instagram." },
   busy: { title: "Lots of people are here right now", body: "We can only look up so many handles an hour. Try again a little later, or explore without it." },
-  daily_limit: { title: "That's all the look-ups for today", body: "You can search again tomorrow. Everything else still works." },
+  daily_limit: { title: "That's all the look-ups for today", body: "You can look up 3 accounts a day. Search again tomorrow. Everything else still works." },
   bad_request: { title: "Something went wrong", body: "Please try again." },
   reading: { title: "Still reading", body: "This one takes about a minute." }, // shown as the waiting screen, never as a problem
   error: { title: "Something went wrong", body: "We couldn't reach Instagram just now. Please try again." },

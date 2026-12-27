@@ -8,6 +8,7 @@ import { PickCard } from "@/components/explore/PickCard";
 import { ReportLoader, ThinkingCard, WaitBar } from "@/components/explore/ReportLoader";
 import { APP_NICHES, cleanHandle, handleOk, handlePicksQuery, isAppNiche, namesFrom, nicheLabel, stillReading, type HandleResult } from "@/lib/explore";
 import { startScriptWith } from "@/lib/firstLook";
+import { markMyDevice } from "@/lib/invite";
 import { discoverPath, type AppNiche } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
 import { askReportAgain, cardReason, cardTag, creatorReportQuery, reelName, reportCodeStore, reportHeadline, roundViews, scriptTip, songReason, stepLike, viewsTrend, waiting, waitStep, type CreatorReport, type FilmCard, type ReportNumbers } from "@/lib/report";
@@ -15,11 +16,12 @@ import { askReportAgain, cardReason, cardTag, creatorReportQuery, reelName, repo
 /** TEST PAGE, linked from nowhere: the new report. It needs the code from the link. The report visitors see is still /picks. */
 export const Route = createFileRoute("/report")({
   // A handle or code made of digits arrives as a number.
-  validateSearch: ({ h, n, c, code }: { h?: unknown; n?: unknown; c?: unknown; code?: unknown }): { h?: string; n?: AppNiche; c?: string; code?: string } => ({
+  validateSearch: ({ h, n, c, code, me }: { h?: unknown; n?: unknown; c?: unknown; code?: unknown; me?: unknown }): { h?: string; n?: AppNiche; c?: string; code?: string; me?: string } => ({
     ...(typeof h === "string" || typeof h === "number" ? { h: String(h).slice(0, 120) } : {}),
     ...(isAppNiche(n) ? { n } : {}),
     ...((typeof c === "string" && c) || typeof c === "number" ? { c: String(c).slice(0, 100) } : {}),
     ...(typeof code === "string" || typeof code === "number" ? { code: String(code).slice(0, 40) } : {}),
+    ...(typeof me === "string" || typeof me === "number" ? { me: String(me).slice(0, 40) } : {}),
   }),
   head: () => ({ meta: [{ title: "Your report · Riyaz.ai" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: ReportPage,
@@ -33,7 +35,7 @@ const PROBLEM: Record<string, string> = {
   cant_read: "We can't read this account. It may be private, or spelled differently.",
   no_reels: "We couldn't find any Reels on this account.",
   bad_handle: "That doesn't look like an Instagram handle. Try it without spaces.",
-  daily_limit: "This browser has used all its look-ups for today. Accounts you already opened still work.",
+  daily_limit: "You can look up 3 accounts a day. Accounts you already opened still work.",
   limit: "Today's free AI is used up. It starts again at 1:30 PM.",
   none_good: "None of the ideas were good enough to show, so we left them out.",
   busy: "The AI is busy right now.",
@@ -43,9 +45,12 @@ const problem = (r: string | undefined) => PROBLEM[r ?? ""] ?? PROBLEM["error"]!
 
 function ReportPage() {
   const hydrated = useHydrated();
-  const { h, n, c, code: given } = Route.useSearch();
+  const { h, n, c, code: given, me: device } = Route.useSearch();
   const kept = useLocal(reportCodeStore);
   useEffect(() => { if (given) reportCodeStore.set(given); }, [given]);
+  // Our own laptop and phone: opened once with the private link, they have no daily limit.
+  const [mine, setMine] = useState<boolean | null>(null);
+  useEffect(() => { if (device) void markMyDevice(device).then(setMine); }, [device]);
   const code = given ?? kept ?? "";
   const handle = cleanHandle(h ?? "");
   const ready = hydrated && handleOk(handle);
@@ -59,6 +64,7 @@ function ReportPage() {
     <>
       <TopBar title="Your report" />
       <main className="space-y-3.5 px-4 pb-10 pt-1">
+        {mine !== null && <p role="status" className={`${CARD} text-[15.5px] font-semibold`}>{mine ? "This browser is set up. You can test as many accounts as you like on it." : "We couldn't set up this browser. Please open the full link again."}</p>}
         {!hydrated ? null : !code ? (
           <p className={`${CARD} text-[15.5px]`}>{PROBLEM["code"]}</p>
         ) : !ready ? (

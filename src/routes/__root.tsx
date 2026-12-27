@@ -180,8 +180,8 @@ function RootComponent() {
     );
   }
 
-  // The fashion / GRWM early look is public: it's part of the waitlist page, not the app.
-  if (path.startsWith("/early/")) {
+  // Public, without the app around it: the fashion / GRWM early look (part of the waitlist page) and the private link of one creator.
+  if (path.startsWith("/early/") || path.startsWith("/for/")) {
     return (
       <QueryClientProvider client={queryClient}>
         <div className="mx-auto min-h-screen w-full max-w-[430px] bg-background sm:border-x sm:border-border">
