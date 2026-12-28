@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { askAgain, cleanHandle, handleOk } from "@/lib/explore";
 import { keptLookStore } from "@/lib/firstLook";
@@ -6,12 +6,30 @@ import { logEvent } from "@/lib/landing";
 import { useLocal } from "@/lib/local";
 import { PREVIEW_KEY, unlockPreview } from "@/lib/waitlist";
 
-/** The handle box. No password, no sign-up: it only opens /picks. */
-export function HandleForm({ from, button = "Show my 3 Reels" }: { from: "landing" | "you" | "picks"; button?: string }) {
-  const id = useId();
+export type HandleFrom = "landing" | "you" | "picks" | "app";
+
+/** Checks a typed handle and opens /picks with it. Shared by every handle box. */
+export function useHandleSubmit(from: HandleFrom, text: string) {
   const navigate = useNavigate();
-  const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const h = cleanHandle(text);
+    if (!h) return setError("Type your handle first");
+    if (!handleOk(h)) return setError("That doesn't look like an Instagram handle. Try it without spaces.");
+    logEvent("handle_search", { from });
+    unlockPreview();
+    askAgain();
+    void navigate({ to: "/picks", search: { h } });
+  };
+  return { error, clearError: () => setError(""), submit };
+}
+
+/** The handle box. No password, no sign-up: it only opens /picks. */
+export function HandleForm({ from, button = "Show my 3 Reels" }: { from: HandleFrom; button?: string }) {
+  const id = useId();
+  const [text, setText] = useState("");
+  const { error, clearError, submit } = useHandleSubmit(from, text);
   const kept = useLocal(keptLookStore);
   return (
     // Works even if someone submits before the page's code has loaded: the browser then opens /picks by itself.
@@ -19,16 +37,7 @@ export function HandleForm({ from, button = "Show my 3 Reels" }: { from: "landin
       action="/picks"
       method="get"
       noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        const h = cleanHandle(text);
-        if (!h) return setError("Type your handle first");
-        if (!handleOk(h)) return setError("That doesn't look like an Instagram handle. Try it without spaces.");
-        logEvent("handle_search", { from });
-        unlockPreview();
-        askAgain();
-        void navigate({ to: "/picks", search: { h } });
-      }}
+      onSubmit={submit}
     >
       <label htmlFor={id} className="mb-2 block text-[14px] font-bold">
         Your Instagram handle
@@ -44,7 +53,7 @@ export function HandleForm({ from, button = "Show my 3 Reels" }: { from: "landin
             value={text}
             onChange={(e) => {
               setText(e.target.value);
-              setError("");
+              clearError();
             }}
             placeholder="your_handle"
             autoComplete="off"

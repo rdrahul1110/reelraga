@@ -3,13 +3,15 @@ import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { TopBar } from "@/components/app/TopBar";
 import { ErrorState } from "@/components/app/States";
+import { AddHandleCard } from "@/components/explore/AddHandleCard";
 import { PickCard } from "@/components/explore/PickCard";
 import { StepLine } from "@/components/explore/StepLine";
 import { Cover } from "@/components/reel/Cover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { APP_NICHES, EMPTY_TASTE, enterNiche, exploreCardsQuery, nicheLabel, TASTE_CARDS, tasteLine, tastePicks, tasteStore } from "@/lib/explore";
 import { fmtCount } from "@/lib/format";
-import { appNiche, discoverPath, logEvent, startAnswersStore } from "@/lib/landing";
+import { lanesQuery } from "@/lib/api";
+import { appNiche, discoverPath, fillGenre, isStyleNiche, logEvent, startAnswersStore } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
 
 export const Route = createFileRoute("/explore")({
@@ -36,6 +38,14 @@ function Explore() {
     if (done && at === total) logEvent("taste_done", { niche, liked: taste.liked.length });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per finished round
   }, [done, niche]);
+
+  // Someone who skipped the questions has no genre yet. Fill it here, so "See all" opens the Reels and not the questions.
+  const needsGenre = hydrated && Boolean(answers.done) && !isStyleNiche(niche) && !profile?.genre;
+  const lanes = useQuery({ ...lanesQuery, enabled: needsGenre });
+  const firstGenre = lanes.data?.genres.find((g) => g.ready)?.genre;
+  useEffect(() => {
+    if (needsGenre) fillGenre(firstGenre);
+  }, [needsGenre, firstGenre]);
 
   const vote = (yes: boolean) => {
     if (!card) return;
@@ -121,6 +131,7 @@ function Explore() {
             <Link to={discoverPath(niche, Boolean(profile?.genre))} className="flex min-h-13 items-center justify-center rounded-xl border border-foreground text-[15.5px] font-bold active:scale-[0.99]">
               See all {nicheLabel(niche)} Reels
             </Link>
+            <AddHandleCard />
             <button type="button" onClick={() => tasteStore.set({ ...EMPTY_TASTE, niche })} className="min-h-11 w-full text-[14.5px] font-semibold underline underline-offset-4">
               Teach it again
             </button>

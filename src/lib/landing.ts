@@ -99,6 +99,21 @@ export function openFreeApp(niche: LandingNiche): "/start" | "/style" {
   return "/start";
 }
 
+/** "I don't post Reels yet": opens the app in their niche with the quick questions already answered, so nothing asks again. */
+export function startAsNewcomer(niche: AppNiche): void {
+  openFreeApp(niche);
+  startAnswersStore.set({ ...startAnswersStore.get(), niche, size: "new", goal: "ideas", done: true });
+  if (isStyleNiche(niche)) return;
+  const p = profileStore.get() ?? {};
+  profileStore.set(cleanProfile({ ...p, followers: p.followers ?? 50, instrument: niche === "guitar" ? "guitar" : p.instrument === "guitar" ? undefined : p.instrument }));
+}
+
+/** The music feed needs a genre. People who skipped the questions get the first one we have Reels for. */
+export function fillGenre(first: string | undefined): void {
+  const p = profileStore.get() ?? {};
+  if (first && !p.genre) profileStore.set(cleanProfile({ ...p, genre: first }));
+}
+
 /** Answers to the 3 quick questions on the app's first screen (/start). */
 export interface StartAnswers {
   niche?: "singing" | "guitar" | "fashion" | "grwm" | "fitness";

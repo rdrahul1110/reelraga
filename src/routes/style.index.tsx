@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Flame, Sparkles, TrendingUp } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
+import { AddHandleCard } from "@/components/explore/AddHandleCard";
 import { CreatorsBlock } from "@/components/creators/CreatorsBlock";
 import { AgeBadge } from "@/components/reel/AgeBadge";
 import { Cover } from "@/components/reel/Cover";
@@ -83,6 +84,7 @@ function StyleFeedPage() {
           <div className="grid grid-cols-2 gap-2.5">
             {d.reels.map((r, i) => (
               <Fragment key={r.video_id}>
+                {i === 10 && <AddHandleCard className="col-span-2" />}
                 {i === 6 && <CreatorsBlock key={niche} niche={niche} />}
                 <StyleTile r={r} watch={badges[r.video_id]} />
               </Fragment>

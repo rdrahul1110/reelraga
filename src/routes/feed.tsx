@@ -5,6 +5,7 @@ import { Bookmark, ChevronRight } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { ErrorState, TileGridSkeleton } from "@/components/app/States";
 import { chipBase, chipOff, chipOn } from "@/components/app/ui-classes";
+import { AddHandleCard } from "@/components/explore/AddHandleCard";
 import { CreatorsBlock } from "@/components/creators/CreatorsBlock";
 import { ReelsMode } from "@/components/reel/ReelsMode";
 import { ReelTile } from "@/components/reel/ReelTile";
@@ -85,6 +86,7 @@ function Feed() {
                     <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
                   </Link>
                 )}
+                {i === 10 && <AddHandleCard className="col-span-2" />}
                 {i === 6 && <CreatorsBlock key={musicNiche} niche={musicNiche} />}
                 <ReelTile item={item} eager={i < 4} onOpen={() => setPlayAt(i)} onLove={() => onReact(item, "love")} watch={badges[item.video_id]} />
               </Fragment>

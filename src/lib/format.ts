@@ -13,6 +13,15 @@ export function fmtCount(n: number | null | undefined): string {
   return `${trim(n / 1_000_000, 2)}M`;
 }
 
+/** 1354497 → "13.5 lakh", 70070 → "70,070": how the homepage writes views for creators in India. */
+export function fmtLakh(n: number | null | undefined): string {
+  if (n == null || !Number.isFinite(n)) return "—";
+  return n >= 100_000 ? `${trim(n / 100_000, 1)} lakh` : Math.round(n).toLocaleString("en-IN");
+}
+
+/** 17 → "0:17", 118 → "1:58": a place in a Reel or a song. */
+export const fmtClock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+
 /** 131× · 5.5× (one decimal under 10) */
 export function fmtReach(x: number | null | undefined): string {
   if (x == null || !Number.isFinite(x)) return "";
