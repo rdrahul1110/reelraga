@@ -6,7 +6,7 @@ import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { lanesQuery } from "@/lib/api";
 import { humanise } from "@/lib/format";
-import { appNiche, discoverPath, isStyleNiche, landingNicheStore, startAnswersStore, type AppNiche, type StartAnswers } from "@/lib/landing";
+import { appNiche, browseAllStore, discoverPath, isStyleNiche, landingNicheStore, startAnswersStore, type AppNiche, type StartAnswers } from "@/lib/landing";
 import { cleanProfile, profileStore, useLocal, useProfile, type Instrument, type Profile, type Setup, type TimeWindow } from "@/lib/local";
 
 // Open/close state for the one profile sheet mounted in the root layout.
@@ -55,6 +55,7 @@ export function ProfileSheet() {
 
   const setProfile = (patch: Partial<Profile>) => profileStore.set(cleanProfile({ ...(profileStore.get() ?? {}), ...patch }));
   const setNiche = (n: AppNiche) => {
+    browseAllStore.set(false);
     startAnswersStore.set({ ...startAnswersStore.get(), niche: n, done: true });
     if (isStyleNiche(n)) landingNicheStore.set(n);
     else {

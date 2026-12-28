@@ -86,6 +86,7 @@ export function logEvent(event: PageEvent, props?: Record<string, string | numbe
 /** Opens the free app: music niches go to onboarding (singer vs guitarist pre-set), fashion / GRWM / fitness straight to their feed. */
 export function openFreeApp(niche: LandingNiche): "/start" | "/style" {
   unlockPreview();
+  browseAllStore.set(false);
   // The niche picked on the landing page wins over whatever this phone picked before (e.g. Fitness last week -> Singing now).
   if (niche !== "other") startAnswersStore.set({ ...startAnswersStore.get(), niche });
   if (niche === "fashion" || niche === "grwm" || niche === "fitness") {
@@ -99,13 +100,28 @@ export function openFreeApp(niche: LandingNiche): "/start" | "/style" {
   return "/start";
 }
 
-/** "I don't post Reels yet": opens the app in their niche with the quick questions already answered, so nothing asks again. */
-export function startAsNewcomer(niche: AppNiche): void {
-  openFreeApp(niche);
-  startAnswersStore.set({ ...startAnswersStore.get(), niche, size: "new", goal: "ideas", done: true });
-  if (isStyleNiche(niche)) return;
+/** True while they look at every niche at once (/browse). Picking one niche ends it. */
+export const browseAllStore = createLocalStore<boolean>("rr_browse_all", false);
+
+/** "I don't post Reels yet": opens the app on every niche, with the quick questions already answered so nothing asks again. */
+export function startBrowsing(): "/browse" {
+  unlockPreview();
+  const answers = startAnswersStore.get();
+  if (!answers.done) startAnswersStore.set({ ...answers, size: answers.size ?? "new", goal: answers.goal ?? "ideas", done: true });
   const p = profileStore.get() ?? {};
-  profileStore.set(cleanProfile({ ...p, followers: p.followers ?? 50, instrument: niche === "guitar" ? "guitar" : p.instrument === "guitar" ? undefined : p.instrument }));
+  if (p.followers == null) profileStore.set(cleanProfile({ ...p, followers: 50 }));
+  browseAllStore.set(true);
+  return "/browse";
+}
+
+/** Opens one niche's Reels from the bar on top. Returns the page they are on. */
+export function openNiche(niche: AppNiche): "/style" | "/feed" {
+  openFreeApp(niche);
+  startAnswersStore.set({ ...startAnswersStore.get(), done: true });
+  if (isStyleNiche(niche)) return "/style";
+  const p = profileStore.get() ?? {};
+  if (niche === "singing" && p.instrument === "guitar") profileStore.set(cleanProfile({ ...p, instrument: undefined }));
+  return "/feed";
 }
 
 /** The music feed needs a genre. People who skipped the questions get the first one we have Reels for. */

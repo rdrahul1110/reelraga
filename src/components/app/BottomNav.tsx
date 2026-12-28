@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Compass, Lightbulb, ListChecks, UserRound } from "lucide-react";
-import { appNiche, discoverPath, startAnswersStore } from "@/lib/landing";
+import { appNiche, browseAllStore, discoverPath, startAnswersStore } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
 
 type Tab = "discover" | "ideas" | "plan" | "you";
@@ -9,7 +9,8 @@ export function BottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const profile = useProfile();
   const answers = useLocal(startAnswersStore);
-  const discover = discoverPath(appNiche(answers, profile), Boolean(profile?.genre));
+  const all = useLocal(browseAllStore);
+  const discover = all ? "/browse" : discoverPath(appNiche(answers, profile), Boolean(profile?.genre));
   const active: Tab =
     path.startsWith("/ideas") || path.startsWith("/songs")
       ? "ideas"

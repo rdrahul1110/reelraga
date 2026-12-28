@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Flame, Sparkles, TrendingUp } from "lucide-react";
+import { NicheBar } from "@/components/app/NicheBar";
 import { TopBar } from "@/components/app/TopBar";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { AddHandleCard } from "@/components/explore/AddHandleCard";
@@ -12,7 +13,7 @@ import { useWatchBadges, WatchBadge } from "@/components/reel/WatchBadge";
 import { SaveButton } from "@/components/style/SaveButton";
 import { earlyLookQuery, styleFeedQuery, type StyleFeedReel, type StyleNiche, type WatchKind } from "@/lib/api";
 import { fmtCount, lifestyleFinding, styleNicheWord } from "@/lib/format";
-import { landingNicheStore, useLandingNiche } from "@/lib/landing";
+import { useLandingNiche } from "@/lib/landing";
 import { styleLabelText, styleReachLine } from "@/lib/stylePlan";
 
 export const Route = createFileRoute("/style/")({
@@ -30,28 +31,10 @@ function StyleFeedPage() {
   const findings = (look.data?.findings ?? []).map(lifestyleFinding).filter((x): x is string => Boolean(x)).slice(0, 3);
   const word = styleNicheWord(niche);
 
-  const tabBtn = (n: StyleNiche, label: string) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={niche === n}
-      onClick={() => landingNicheStore.set(n)}
-      className={`min-h-11 flex-1 rounded-full text-[13px] font-semibold transition-colors ${niche === n ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <>
       <TopBar>
-        <div className="px-3 pb-2">
-          <div className="flex rounded-full bg-secondary p-1" role="tablist" aria-label="Niche">
-            {tabBtn("fashion", "👗 Fashion")}
-            {tabBtn("grwm", "💄 GRWM")}
-            {tabBtn("fitness", "🏋️ Fitness")}
-          </div>
-        </div>
+        <NicheBar active={niche} />
       </TopBar>
 
       <main className="space-y-4 px-3 pb-28 pt-3">

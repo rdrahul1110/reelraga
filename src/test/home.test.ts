@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fmtClock, fmtLakh } from "@/lib/format";
 import { LONG_STARTS, PARTS, SCRIPTS, SHORT_STARTS, median, reached } from "@/lib/homeShowcase";
-import { discoverPath, fillGenre, startAnswersStore, startAsNewcomer } from "@/lib/landing";
+import { browseAllStore, fillGenre, openNiche, startAnswersStore, startBrowsing } from "@/lib/landing";
 import { profileStore } from "@/lib/local";
 
 describe("homepage numbers", () => {
@@ -28,18 +28,29 @@ describe("I don't post Reels yet", () => {
   beforeEach(() => {
     startAnswersStore.set({});
     profileStore.set(null);
+    browseAllStore.set(false);
   });
-  it("opens a music niche without asking the quick questions again", () => {
-    startAsNewcomer("guitar");
+  it("opens every niche at once, with nothing left to ask", () => {
+    expect(startBrowsing()).toBe("/browse");
+    expect(browseAllStore.get()).toBe(true);
+    expect(startAnswersStore.get()).toMatchObject({ size: "new", done: true });
+    expect(profileStore.get()?.followers).toBe(50);
+  });
+  it("keeps what someone already told us", () => {
+    startAnswersStore.set({ niche: "singing", size: "10kplus", goal: "views", done: true });
+    profileStore.set({ followers: 20000 });
+    startBrowsing();
+    expect(startAnswersStore.get()).toMatchObject({ niche: "singing", size: "10kplus", goal: "views" });
+    expect(profileStore.get()?.followers).toBe(20000);
+  });
+  it("opens one niche from the bar and keeps the genre between Guitar and Singing", () => {
+    startBrowsing();
+    expect(openNiche("grwm")).toBe("/style");
+    expect(browseAllStore.get()).toBe(false);
+    expect(openNiche("guitar")).toBe("/feed");
     fillGenre("bollywood");
-    expect(startAnswersStore.get()).toMatchObject({ niche: "guitar", size: "new", done: true });
     expect(profileStore.get()).toMatchObject({ genre: "bollywood", instrument: "guitar" });
-    expect(discoverPath("guitar", Boolean(profileStore.get()?.genre))).toBe("/feed");
-  });
-  it("goes back to singing from guitar and keeps a genre someone picked", () => {
-    startAsNewcomer("guitar");
-    fillGenre("bollywood");
-    startAsNewcomer("singing");
+    expect(openNiche("singing")).toBe("/feed");
     fillGenre("punjabi");
     expect(profileStore.get()?.genre).toBe("bollywood");
     expect(profileStore.get()?.instrument).not.toBe("guitar");

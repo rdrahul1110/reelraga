@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Pause, Play } from "lucide-react";
 import { LogoMark } from "@/components/app/Logo";
 import { HERO_INPUT, HandleBox, HandleProvider, useTypedHandle } from "@/components/landing/HandleBox";
-import { NicheDialog } from "@/components/landing/NicheDialog";
 import { FilmScene, IdeasScene, ResultScene, ScriptScene, TrendingScene, WatchScene } from "@/components/landing/Scenes";
 import { MotionProvider, useMotion } from "@/components/landing/scene";
 import { AgeBadge } from "@/components/reel/AgeBadge";
@@ -11,7 +11,7 @@ import { Cover } from "@/components/reel/Cover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtLakh } from "@/lib/format";
 import { HOME_FAQ, WALL, homeShowcaseQuery } from "@/lib/homeShowcase";
-import { logEvent } from "@/lib/landing";
+import { logEvent, startBrowsing } from "@/lib/landing";
 
 const wrap = "mx-auto w-full max-w-[1160px] px-5";
 const h2 = "text-balance text-[clamp(36px,4.6vw,56px)] font-extrabold leading-[1.03] tracking-[-0.04em]";
@@ -202,10 +202,10 @@ function Footer() {
 
 /** The public homepage: one promise, each feature playing by itself, and one thing to do: type a handle. */
 export function Landing() {
-  const [asking, setAsking] = useState(false);
-  const askNiche = () => {
+  const navigate = useNavigate();
+  const browse = () => {
     logEvent("door_click", { door: "no_reels" });
-    setAsking(true);
+    void navigate({ to: startBrowsing() });
   };
   return (
     <MotionProvider>
@@ -213,7 +213,7 @@ export function Landing() {
         <div className="min-h-screen bg-background text-foreground">
           <Header />
           <main>
-            <Hero onNoReels={askNiche} />
+            <Hero onNoReels={browse} />
             <Feature
               tone="ink"
               title="Know exactly why it blew up."
@@ -257,11 +257,10 @@ export function Landing() {
               <ResultScene />
             </Feature>
             <Trending />
-            <FinalStep onNoReels={askNiche} />
+            <FinalStep onNoReels={browse} />
             <Faq />
           </main>
           <Footer />
-          <NicheDialog open={asking} onClose={() => setAsking(false)} />
         </div>
       </HandleProvider>
     </MotionProvider>

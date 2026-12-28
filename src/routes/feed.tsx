@@ -1,7 +1,8 @@
-import { Fragment, useCallback, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, Navigate, useHydrated } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Bookmark, ChevronRight } from "lucide-react";
+import { NicheBar } from "@/components/app/NicheBar";
 import { TopBar } from "@/components/app/TopBar";
 import { ErrorState, TileGridSkeleton } from "@/components/app/States";
 import { chipBase, chipOff, chipOn } from "@/components/app/ui-classes";
@@ -10,10 +11,10 @@ import { CreatorsBlock } from "@/components/creators/CreatorsBlock";
 import { ReelsMode } from "@/components/reel/ReelsMode";
 import { ReelTile } from "@/components/reel/ReelTile";
 import { useWatchBadges } from "@/components/reel/WatchBadge";
-import { feedQuery, type Feedback, type FeedItem } from "@/lib/api";
+import { feedQuery, lanesQuery, type Feedback, type FeedItem } from "@/lib/api";
 import { useReact } from "@/lib/feedback";
 import { fmtCount, humanise } from "@/lib/format";
-import { appNiche, startAnswersStore } from "@/lib/landing";
+import { appNiche, fillGenre, startAnswersStore } from "@/lib/landing";
 import { cleanProfile, profileStore, savedStore, useLocal, useProfile } from "@/lib/local";
 
 export const Route = createFileRoute("/feed")({
@@ -36,11 +37,12 @@ function Feed() {
   const profile = useProfile();
   const { play } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const feed = useQuery({ ...feedQuery(profile), placeholderData: keepPreviousData });
   const react = useReact();
   const [playAt, setPlayAt] = useState<number | null>(null);
   const saved = useLocal(savedStore);
-  const musicNiche = appNiche(useLocal(startAnswersStore), profile) === "guitar" ? "guitar" : "singing";
+  const answers = useLocal(startAnswersStore);
+  const musicNiche = appNiche(answers, profile) === "guitar" ? "guitar" : "singing";
+  const feed = useQuery({ ...feedQuery(profile, musicNiche), placeholderData: keepPreviousData });
 
   const all = useMemo(() => feed.data?.items ?? [], [feed.data]);
   const visible = useMemo(() => all.filter((i) => !i.mine.includes("not_my_style")), [all]);
@@ -55,7 +57,16 @@ function Feed() {
   );
   const closePlay = useCallback(() => void navigate({ to: ".", search: {}, replace: true }), [navigate]);
 
-  if (hydrated && !profile?.genre) return <Navigate to="/start" replace />;
+  // Someone who came in without the questions has no genre yet: take the first one we have Reels for.
+  const needsGenre = hydrated && Boolean(answers.done) && !profile?.genre;
+  const lanes = useQuery({ ...lanesQuery, enabled: needsGenre });
+  const firstGenre = lanes.data?.genres.find((g) => g.ready)?.genre;
+  useEffect(() => {
+    if (needsGenre) fillGenre(firstGenre);
+  }, [needsGenre, firstGenre]);
+  const noGenre = lanes.isError || (lanes.data !== undefined && !firstGenre);
+
+  if (hydrated && !profile?.genre && (!answers.done || noGenre)) return <Navigate to="/start" replace />;
 
   const win = profile?.time_window ?? 30;
   const setWindow = (w: 7 | 30 | 90) => profileStore.set(cleanProfile({ ...(profile ?? {}), time_window: w }));
@@ -64,7 +75,9 @@ function Feed() {
 
   return (
     <>
-      <TopBar />
+      <TopBar>
+        <NicheBar active={musicNiche} />
+      </TopBar>
 
       <main className={`space-y-3 px-2 pb-28 pt-1 transition-opacity ${feed.isPlaceholderData ? "opacity-60" : ""}`}>
         {feed.isError && !feed.data && <ErrorState what="your Reels" onRetry={() => void feed.refetch()} />}

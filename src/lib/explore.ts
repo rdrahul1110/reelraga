@@ -49,6 +49,9 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 const TEN_MIN = 10 * 60 * 1000;
+/** One Reel in the mix of every niche. */
+export type BrowseReel = Pick<PickReel, "video_id" | "handle" | "thumb" | "views" | "followers" | "reach_x" | "page"> & { niche: AppNiche; posted_at: string | null };
+export const allReelsQuery = queryOptions({ queryKey: ["all-reels"], queryFn: () => rpc<BrowseReel[]>("get_all_niche_reels"), staleTime: TEN_MIN });
 export const exploreCardsQuery = (niche: AppNiche) => queryOptions({ queryKey: ["explore-cards", niche], queryFn: () => rpc<PickReel[]>("get_explore_cards", { p_niche: niche, p_limit: 20 }), staleTime: TEN_MIN });
 export const openingLinesQuery = (niche: string) => queryOptions({ queryKey: ["opening-lines", niche], queryFn: () => rpc<OpeningLine[]>("get_opening_lines", { p_niche: niche }), staleTime: TEN_MIN });
 

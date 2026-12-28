@@ -225,11 +225,16 @@ export const lanesQuery = queryOptions({
   staleTime: 5 * 60_000,
 });
 
-export const feedQuery = (profile: Profile | null) =>
+/** Fewer guitar (or singing) Reels than this in someone's genre: show the whole genre instead of a nearly empty page. */
+const MIN_NICHE_REELS = 8;
+export const feedQuery = (profile: Profile | null, niche: "singing" | "guitar") =>
   queryOptions({
-    queryKey: ["feed", profile],
-    queryFn: () =>
-      rpc<FeedResponse>("get_discovery_feed", { p_profile: profilePayload(profile, getSessionId(), 30) }),
+    queryKey: ["feed", profile, niche],
+    queryFn: async () => {
+      const p = profilePayload(profile, getSessionId(), 30);
+      const own = await rpc<FeedResponse>("get_discovery_feed", { p_profile: { ...p, music_niche: niche } });
+      return own.items.length >= MIN_NICHE_REELS ? own : rpc<FeedResponse>("get_discovery_feed", { p_profile: p });
+    },
     enabled: Boolean(profile?.genre),
   });
 
