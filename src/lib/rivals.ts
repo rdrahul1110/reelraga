@@ -9,7 +9,7 @@ import { supabase } from "./supabase";
  * Creators we already know come within seconds; new ones are added below them while the search runs.
  */
 export interface RivalReel { link: string; views: number; day: string; times: number }
-export interface Rival { handle: string; followers: number; usual: number; known: boolean; /** false: the same broad kind, not the same sort of Reel. */ close: boolean; top: RivalReel[] }
+export interface Rival { handle: string; followers: number; usual: number; known: boolean; /** false: the same broad kind, not the same sort of Reel. */ close: boolean; /** What the two share, in a few words. */ why: string | null; top: RivalReel[] }
 export type RivalState = "reading" | "known" | "searching" | "checking" | "done" | "failed";
 export type RivalJob = { ok: true; id: number; handle: string; state: RivalState; followers: number | null; kind: string | null; reason: string | null; picks: Rival[] } | { ok: false; reason: string };
 

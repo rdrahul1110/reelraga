@@ -91,7 +91,7 @@ function RivalCard({ p, cover, on, full, onToggle }: { p: Rival; cover: string |
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[16px] font-bold">@{p.handle}</span>
           <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground tabular-nums">{rivalSize(p)}</span>
-          {!p.close && <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">Similar topic, different style</span>}
+          {p.why && <span className="mt-1 block text-[13px] leading-snug">{p.close ? "" : "Partly like you: "}{p.why}</span>}
           {reel && <span className="mt-2 block text-[17px] font-extrabold leading-tight tabular-nums">{fmtCount(reel.views)} views</span>}
           {reel && <span className={`block text-[13px] font-semibold tabular-nums ${reel.times >= HIT ? "text-pink-strong" : "text-muted-foreground"}`}>{rivalReelLine(reel)}</span>}
         </span>
