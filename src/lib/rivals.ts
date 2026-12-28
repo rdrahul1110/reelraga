@@ -1,0 +1,70 @@
+import { queryOptions } from "@tanstack/react-query";
+import { fmtCount, fmtReach } from "./format";
+import { getSessionId } from "./local";
+import { dayLabel } from "./report";
+import { supabase } from "./supabase";
+
+/*
+ * The closest competitors, found from their own handle alone (edge function rivals). Only on the test page for now.
+ * Creators we already know come within seconds; new ones are added below them while the search runs.
+ */
+export interface RivalReel { link: string; views: number; day: string; times: number }
+export interface Rival { handle: string; followers: number; usual: number; known: boolean; /** false: the same broad kind, not the same sort of Reel. */ close: boolean; top: RivalReel[] }
+export type RivalState = "reading" | "known" | "searching" | "checking" | "done" | "failed";
+export type RivalJob = { ok: true; id: number; handle: string; state: RivalState; followers: number | null; kind: string | null; reason: string | null; picks: Rival[] } | { ok: false; reason: string };
+
+/** Runs next to the database (Mumbai), wherever the visitor is. */
+const FUNCTION = "rivals?forceFunctionRegion=ap-south-1";
+async function call<T>(body: Record<string, unknown>): Promise<T | null> {
+  const { data, error } = await supabase.functions.invoke(FUNCTION, { body });
+  return error || !data ? null : (data as T);
+}
+export const rivalsRunning = (j: RivalJob | undefined) => Boolean(j?.ok && j.state !== "done" && j.state !== "failed");
+
+export const rivalsQuery = (handle: string, code: string) =>
+  queryOptions({
+    queryKey: ["rivals", handle, code],
+    queryFn: async ({ client, queryKey }): Promise<RivalJob> => {
+      const had = client.getQueryData<RivalJob>(queryKey);
+      const next = await call<RivalJob>(had?.ok && rivalsRunning(had) ? { action: "get", code, id: had.id } : { action: "start", code, handle, session_id: getSessionId() });
+      // One lost answer while it runs is not the end: keep what is there and ask again.
+      return next ?? (rivalsRunning(had) ? had! : { ok: false, reason: "error" });
+    },
+    refetchInterval: (q) => (rivalsRunning(q.state.data) ? 1500 : false),
+    refetchIntervalInBackground: true,
+    staleTime: 60 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+/** Small pictures of their best Reels, asked for once when the list is final. */
+export const rivalCoversQuery = (id: number, code: string) =>
+  queryOptions({
+    queryKey: ["rival-covers", id, code],
+    queryFn: async () => (await call<{ covers?: Record<string, string | null> }>({ action: "covers", code, id }))?.covers ?? {},
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+
+export const RIVAL_STEPS = ["Reading your Reels", "Checking creators we already know", "Searching for more like you", "Comparing their Reels"] as const;
+export const rivalStep = (s: RivalState): number => (s === "reading" ? 0 : s === "known" ? 1 : s === "searching" ? 2 : s === "checking" ? 3 : 4);
+
+const PROBLEM: Record<string, string> = {
+  code: "This test page needs the full link with its code.",
+  bad_handle: "That doesn't look like an Instagram handle. Try it without spaces.",
+  cant_read: "We can't read this account. It may be private, or spelled differently.",
+  few_reels: "This account has too few Reels with captions to compare.",
+  full: "That's all the new accounts we can search for today.",
+  busy: "We can only look at a limited number of new creators an hour, and we've reached it. Try again in an hour, or name a creator yourself.",
+  none: "We didn't find anyone close enough to you. Name a creator yourself instead.",
+};
+export const rivalProblem = (r: string | null | undefined) => PROBLEM[r ?? ""] ?? "We couldn't finish the search just now.";
+
+/** The Reel that stands out: only called a hit when it went at least 3 times past that creator's own usual. */
+export const HIT = 3;
+export function rivalReelLine(r: RivalReel): string {
+  return r.times >= HIT ? `${fmtReach(r.times)} their usual, ${dayLabel(r.day)}` : `Their best lately, ${dayLabel(r.day)}`;
+}
+export const rivalSize = (r: Rival) => `${fmtCount(r.followers)} followers, usually ${fmtCount(r.usual)} views`;
+/** Up to 3 names. A fourth takes the place of nobody: they untick one first. */
+export const toggleRival = (chosen: string[], h: string): string[] => (chosen.includes(h) ? chosen.filter((x) => x !== h) : chosen.length < 3 ? [...chosen, h] : chosen);
