@@ -49,8 +49,9 @@ const keptMe = (handle: string) => {
   return me?.ok && (!me.report || me.report.half) ? null : me;
 };
 
-async function call<T>(body: Record<string, unknown>): Promise<T | { ok: false; reason: string }> {
-  const { data, error } = await supabase.functions.invoke("first-look", { body: { ...body, session_id: getSessionId() } });
+/** "code": the test page's code. With it the same work runs on the AI key for tests, never on the visitors' one. */
+async function call<T>(body: Record<string, unknown>, code: string): Promise<T | { ok: false; reason: string }> {
+  const { data, error } = await supabase.functions.invoke(code ? "first-look-test" : "first-look", { body: { ...body, ...(code ? { code } : {}), session_id: getSessionId() } });
   return error || !data ? { ok: false, reason: "error" } : (data as T);
 }
 /** A result kept before there were ideas: ask again, nothing is watched twice. */
@@ -61,19 +62,19 @@ const keptThem = (handle: string, names: string[]) => {
 const HOUR = 60 * 60 * 1000;
 const TRIES = 3;
 const notDone = (me: LookMe | undefined) => Boolean(me?.ok && me.report?.half);
-export const lookMeQuery = (handle: string) =>
-  queryOptions({ queryKey: ["first-look", "me", handle], queryFn: async () => keptMe(handle) ?? (await call<LookMe>({ handle, step: "me" })),
+export const lookMeQuery = (handle: string, code = "") =>
+  queryOptions({ queryKey: ["first-look", "me", handle, code], queryFn: async () => keptMe(handle) ?? (await call<LookMe>({ handle, step: "me" }, code)),
     // The comparison didn't finish: ask twice more by itself, no Reel is watched twice.
     refetchInterval: (q) => (notDone(q.state.data) && q.state.dataUpdateCount < TRIES ? 8000 : false),
     staleTime: HOUR, retry: false });
 /** Their own Reels, and whether we are still busy with them (also between two tries). */
-export function useLookMe(handle: string) {
-  const q = useQuery(lookMeQuery(handle));
-  const tries = useQueryClient().getQueryState(lookMeQuery(handle).queryKey)?.dataUpdateCount ?? 0;
+export function useLookMe(handle: string, code = "") {
+  const q = useQuery(lookMeQuery(handle, code));
+  const tries = useQueryClient().getQueryState(lookMeQuery(handle, code).queryKey)?.dataUpdateCount ?? 0;
   return { data: q.data, isFetching: q.isFetching, refetch: q.refetch, busy: q.isFetching || (notDone(q.data) && tries < TRIES) };
 }
-export const lookThemQuery = (handle: string, names: string[], about: string | null) =>
-  queryOptions({ queryKey: ["first-look", "them", handle, names.join(","), about], queryFn: async () => keptThem(handle, names) ?? (await call<LookThem>({ handle, step: "them", names, about, ideas: true })),
+export const lookThemQuery = (handle: string, names: string[], about: string | null, code = "") =>
+  queryOptions({ queryKey: ["first-look", "them", handle, names.join(","), about, code], queryFn: async () => keptThem(handle, names) ?? (await call<LookThem>({ handle, step: "them", names, about, ideas: true }, code)),
     // The AI was busy while writing the ideas: ask twice more, the comparison is already on screen.
     refetchInterval: (q) => (q.state.data?.ok && !q.state.data.ideas?.length && q.state.dataUpdateCount < 3 ? 8000 : false),
     staleTime: HOUR, retry: false });

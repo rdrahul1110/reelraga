@@ -80,7 +80,7 @@ export function CreatorReport({ me, code = "", names, n, page, instead }: { me: 
         </section>
       )}
 
-      {busy ? null : names.length ? <CreatorIdeas r={me} names={names} n={n} page={page} /> : <AskCreators handle={me.handle} names={names} about={about} n={n} page={page} onDone={() => {}} />}
+      {busy ? null : names.length ? <CreatorIdeas r={me} names={names} n={n} page={page} code={code} /> : <AskCreators handle={me.handle} names={names} about={about} n={n} page={page} onDone={() => {}} />}
 
       <p className="text-[13px] leading-relaxed text-muted-foreground">From the last {numbers.total} Reels that are at least 2 days old. This is a clue, not a promise of views.</p>
       {!busy && page === "/report" && <Link to="/report" className="inline-flex min-h-11 items-center text-[14.5px] font-semibold underline underline-offset-4">Try another account</Link>}

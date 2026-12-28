@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { createFileRoute, useHydrated, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { CreatorReport, type ReportMe } from "@/components/explore/CreatorReport";
-import { CARD } from "@/components/explore/FirstLook";
+import { CARD, CreatorIdeas } from "@/components/explore/FirstLook";
 import { cleanHandle, handleOk, handlePicksQuery, isAppNiche, namesFrom, stillReading } from "@/lib/explore";
 import { markMyDevice } from "@/lib/invite";
 import type { AppNiche } from "@/lib/landing";
@@ -14,12 +14,14 @@ import { creatorReportQuery, reportCodeStore, reportProblem, waiting } from "@/l
 /** TEST PAGE, linked from nowhere: the same report as /picks, with the newest rules and the AI key for tests. It needs the code from the link. */
 export const Route = createFileRoute("/report")({
   // A handle or code made of digits arrives as a number.
-  validateSearch: ({ h, n, c, code, me }: { h?: unknown; n?: unknown; c?: unknown; code?: unknown; me?: unknown }): { h?: string; n?: AppNiche; c?: string; code?: string; me?: string } => ({
+  validateSearch: ({ h, n, c, code, me, flow }: { h?: unknown; n?: unknown; c?: unknown; code?: unknown; me?: unknown; flow?: unknown }): { h?: string; n?: AppNiche; c?: string; code?: string; me?: string; flow?: 2 } => ({
     ...(typeof h === "string" || typeof h === "number" ? { h: String(h).slice(0, 120) } : {}),
     ...(isAppNiche(n) ? { n } : {}),
     ...((typeof c === "string" && c) || typeof c === "number" ? { c: String(c).slice(0, 100) } : {}),
     ...(typeof code === "string" || typeof code === "number" ? { code: String(code).slice(0, 40) } : {}),
     ...(typeof me === "string" || typeof me === "number" ? { me: String(me).slice(0, 40) } : {}),
+    // 2: only the part where they name a creator they admire, without waiting for the 3 ideas.
+    ...(String(flow) === "2" ? { flow: 2 as const } : {}),
   }),
   head: () => ({ meta: [{ title: "Your report · Riyaz.ai" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: ReportPage,
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/report")({
 
 function ReportPage() {
   const hydrated = useHydrated();
-  const { h, n, c, code: given, me: device } = Route.useSearch();
+  const { h, n, c, code: given, me: device, flow } = Route.useSearch();
   const kept = useLocal(reportCodeStore);
   useEffect(() => { if (given) reportCodeStore.set(given); }, [given]);
   // Our own laptop and phone: opened once with the private link, they have no daily limit.
@@ -38,7 +40,7 @@ function ReportPage() {
   const ready = hydrated && handleOk(handle);
   const q = useQuery({ ...handlePicksQuery(handle, n ?? null), enabled: ready && !!code });
   // Both start at once: the Reels are already being watched while the profile is still loading.
-  const report = useQuery({ ...creatorReportQuery(handle, code), enabled: ready && !!code }).data;
+  const report = useQuery({ ...creatorReportQuery(handle, code), enabled: ready && !!code && !flow }).data;
   const slow = stillReading(q.data);
   // The numbers are ready a few seconds before the profile with its picks. Nothing that needs the profile shows while the ideas are being made.
   const me = q.data?.ok && !slow ? q.data : !q.data && waiting(report) && report?.ok && report.numbers ? ({ ok: true, handle, picks: [] } as unknown as ReportMe) : null;
@@ -50,13 +52,19 @@ function ReportPage() {
         {!hydrated ? null : !code ? (
           <p className={`${CARD} text-[15.5px]`}>{reportProblem("code")}</p>
         ) : !ready ? (
-          <Ask note={handle ? reportProblem("bad_handle") : undefined} />
+          <Ask flow={flow} note={handle ? reportProblem("bad_handle") : undefined} />
+        ) : flow && me ? (
+          <div key={handle} className="space-y-3.5">
+            <h1 className="pt-1 text-[22px] font-extrabold tracking-tight">Ideas for @{handle}</h1>
+            <CreatorIdeas r={me} names={namesFrom(c)} n={n} page="/report" code={code} flow={flow} />
+            <Link to="/report" search={{ flow }} className="inline-flex min-h-11 items-center text-[14.5px] font-semibold underline underline-offset-4">Try another account</Link>
+          </div>
         ) : me ? (
           <CreatorReport key={handle} me={me} code={code} names={namesFrom(c)} n={n} page="/report" instead={(reason, again) => <><Ask note={reportProblem(reason)} />{again}</>} />
         ) : !q.data || slow || q.data.ok ? (
           <Waiting title={`Reading @${handle}`}>{slow ? "This account takes a little longer to read, about a minute. Keep this page open." : "Looking at the public page and Reels. A few seconds."}</Waiting>
         ) : (
-          <Ask note={reportProblem(q.data.reason)} />
+          <Ask flow={flow} note={reportProblem(q.data.reason)} />
         )}
       </main>
     </>
@@ -75,7 +83,7 @@ function Waiting({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Ask({ note }: { note?: string | undefined }) {
+function Ask({ note, flow }: { note?: string | undefined; flow?: 2 | undefined }) {
   const navigate = useNavigate();
   const [text, setText] = useState("");
   return (
@@ -85,7 +93,7 @@ function Ask({ note }: { note?: string | undefined }) {
       onSubmit={(e) => {
         e.preventDefault();
         const h = cleanHandle(text);
-        if (h) void navigate({ to: "/report", search: { h } });
+        if (h) void navigate({ to: "/report", search: { h, ...(flow ? { flow } : {}) } });
       }}
     >
       <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">Which account?</h1>
@@ -95,7 +103,7 @@ function Ask({ note }: { note?: string | undefined }) {
         <span aria-hidden className="text-[17px] font-bold text-muted-foreground">@</span>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="instagram_handle" maxLength={100} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" className="min-h-12 w-full min-w-0 bg-transparent px-2 text-[17px] font-semibold outline-none placeholder:font-medium placeholder:text-muted-foreground" />
       </label>
-      <button type="submit" className="min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Show the report</button>
+      <button type="submit" className="min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">{flow ? "Next: name a creator" : "Show the report"}</button>
     </form>
   );
 }

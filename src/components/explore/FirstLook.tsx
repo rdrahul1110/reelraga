@@ -44,14 +44,14 @@ export function FirstLook({ r, names }: { r: Me; names: string[] }) {
   );
 }
 
-/** The same question for creators whose kind of Reels we do study: name someone you admire, get the ideas behind their best Reels. "n" keeps a kind they picked themselves. */
-export function CreatorIdeas({ r, names, n, page }: { r: Me; names: string[]; n?: AppNiche | undefined; page?: "/picks" | "/report" }) {
+/** The same question for creators whose kind of Reels we do study: name someone you admire, get the ideas behind their best Reels. "n" keeps a kind they picked themselves, "code" and "flow" belong to the test page. */
+export function CreatorIdeas({ r, names, n, page, code = "", flow }: { r: Me; names: string[]; n?: AppNiche | undefined; page?: "/picks" | "/report"; code?: string; flow?: 2 | undefined }) {
   const [editing, setEditing] = useState(false);
-  const me = useLookMe(r.handle);
+  const me = useLookMe(r.handle, code);
   return !names.length || editing ? (
-    <AskCreators handle={r.handle} names={names} about={r.niche ?? r.seems ?? null} n={n} {...(page ? { page } : {})} onDone={() => setEditing(false)} />
+    <AskCreators handle={r.handle} names={names} about={r.niche ?? r.seems ?? null} n={n} {...(page ? { page } : {})} flow={flow} onDone={() => setEditing(false)} />
   ) : (
-    <Compared r={r} names={names} about={r.niche ?? r.seems ?? null} me={me.data} onChange={() => setEditing(true)} />
+    <Compared r={r} names={names} about={r.niche ?? r.seems ?? null} me={me.data} code={code} onChange={() => setEditing(true)} />
   );
 }
 
@@ -263,8 +263,8 @@ function Bar({ label, value, part, strong = false }: { label: string; value: str
   );
 }
 
-/** "page" is where the answer opens: the report they are on. */
-export function AskCreators({ handle, names, about, n, page = "/picks", onDone }: { handle: string; names: string[]; about: string | null; n?: AppNiche | undefined; page?: "/picks" | "/report"; onDone: () => void }) {
+/** "page" is where the answer opens: the report they are on. "flow" 2: the test page that shows only this part. */
+export function AskCreators({ handle, names, about, n, page = "/picks", flow, onDone }: { handle: string; names: string[]; about: string | null; n?: AppNiche | undefined; page?: "/picks" | "/report"; flow?: 2 | undefined; onDone: () => void }) {
   const studied = isAppNiche(about); // then their picks are right below, so there is nothing to skip to
   const navigate = useNavigate();
   const [text, setText] = useState(names.length ? names : [""]);
@@ -282,7 +282,7 @@ export function AskCreators({ handle, names, about, n, page = "/picks", onDone }
         if (list.includes(handle)) return setError("Name another creator, not your own account");
         logEvent("named_search", { count: list.length, about: about ?? "unknown" });
         onDone();
-        void navigate({ to: page, search: { h: handle, ...(n ? { n } : {}), c: list.join(",") }, resetScroll: false });
+        void navigate({ to: page, search: { h: handle, ...(n ? { n } : {}), c: list.join(","), ...(flow ? { flow } : {}) }, resetScroll: false });
       }}
     >
       <h2 className="text-balance text-[19px] font-extrabold leading-tight tracking-tight">Whose Reels do you wish you had made?</h2>
@@ -324,11 +324,11 @@ export function AskCreators({ handle, names, about, n, page = "/picks", onDone }
   );
 }
 
-function Compared({ r, names, about, me, onChange }: { r: Me; names: string[]; about: string | null; me: LookMe | undefined; onChange: () => void }) {
+function Compared({ r, names, about, me, code = "", onChange }: { r: Me; names: string[]; about: string | null; me: LookMe | undefined; code?: string; onChange: () => void }) {
   // The creators' lists come first (a few seconds), then their best Reels are watched.
   const found = useQuery(namedPicksQuery(names, about));
   const ready = found.data?.ok === true && found.data.picks.length > 0;
-  const q = useQuery({ ...lookThemQuery(r.handle, names, about), enabled: ready });
+  const q = useQuery({ ...lookThemQuery(r.handle, names, about, code), enabled: ready });
   const look = q.data;
   const [tries, setTries] = useState(0);
   useEffect(() => { if (q.dataUpdatedAt) setTries((n) => n + 1); }, [q.dataUpdatedAt]);
@@ -339,7 +339,13 @@ function Compared({ r, names, about, me, onChange }: { r: Me; names: string[]; a
 
   // Nobody could be read, or the free look-ups for today are used up: the simpler version, never a dead end.
   if (found.data && !ready) return <NamedCards about={about} names={names} onChange={onChange} />;
-  if (look && !look.ok) return <NamedCards about={about} names={names} onChange={onChange} />;
+  if (look && !look.ok)
+    return (
+      <>
+        {code && <p role="status" className={`${CARD} text-[14.5px] font-semibold`}>Test page: no ideas this time ({look.reason === "full" ? "the test key is busy or used up for today" : look.reason.replace(/_/g, " ")}). Visitors would see only the Reels below.</p>}
+        <NamedCards about={about} names={names} onChange={onChange} />
+      </>
+    );
   if (!look?.ok)
     return (
       <section className={CARD} role="status">
