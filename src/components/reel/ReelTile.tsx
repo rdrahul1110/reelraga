@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Heart } from "lucide-react";
 import type { FeedItem } from "@/lib/api";
-import { fmtCount } from "@/lib/format";
+import { fmtCount, reelAge } from "@/lib/format";
+import { AgeBadge } from "./AgeBadge";
 import { Cover } from "./Cover";
 import { ReachBadge } from "./ReachBadge";
 import { WatchBadge } from "./WatchBadge";
@@ -49,6 +50,7 @@ export function ReelTile({ item, eager = false, onOpen, onLove, watch }: Props &
   if (hidden && collapsed) return null;
   const tags = item.like_you_tags.slice(0, 2);
   const loves = item.counts.love;
+  const age = reelAge(item.posted_at);
 
   return (
     <article
@@ -62,7 +64,7 @@ export function ReelTile({ item, eager = false, onOpen, onLove, watch }: Props &
         <button
           type="button"
           onClick={tap}
-          aria-label={`Open Reel by @${item.handle}${item.views != null ? `, ${fmtCount(item.views)} views` : ""}`}
+          aria-label={`Open Reel by @${item.handle}${item.views != null ? `, ${fmtCount(item.views)} views` : ""}${age ? `, ${age.label.toLowerCase()}` : ""}`}
           className="absolute inset-0 block text-left transition-transform active:scale-[0.98]"
         >
           <Cover src={item.thumbnail_url} alt={`Cover of a Reel by @${item.handle}`} eager={eager} />
@@ -73,6 +75,7 @@ export function ReelTile({ item, eager = false, onOpen, onLove, watch }: Props &
           </span>
           <WatchBadge kind={watch} className="absolute bottom-2 right-2" />
           <span className="absolute inset-x-2.5 bottom-2 text-primary-foreground">
+            <AgeBadge postedAt={item.posted_at} className="mb-1" />
             <span className="block truncate text-[13px] font-bold">@{item.handle}</span>
             {item.views != null && <span className="block text-[12px] font-medium tabular-nums">{fmtCount(item.views)} views</span>}
           </span>

@@ -4,6 +4,7 @@ import { ArrowRight, Check, ChevronUp, Heart, Lightbulb, Music2, Play, X } from 
 import type { Feedback, FeedItem } from "@/lib/api";
 import { fmtCount, fmtReach, isBreakout } from "@/lib/format";
 import { igEmbedUrl } from "@/lib/igEmbed";
+import { AgeBadge } from "./AgeBadge";
 import { Cover } from "./Cover";
 import { REACTIONS, SAVE_REACTION } from "./reactions";
 
@@ -156,6 +157,7 @@ function Slide({ item, eager, warm, onReact }: { item: FeedItem; eager: boolean;
       )}
 
       <div className="absolute bottom-[calc(16px+env(safe-area-inset-bottom))] left-3 right-[72px] text-primary-foreground">
+        <AgeBadge postedAt={item.posted_at} className="mb-1" />
         <p className="truncate text-[15px] font-bold drop-shadow">@{item.handle}</p>
         {item.song && (
           <p className="flex items-center gap-1 text-[13px] font-medium drop-shadow" data-testid="slide-song">
