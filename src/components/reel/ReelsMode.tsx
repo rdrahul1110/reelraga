@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, ChevronUp, Heart, Lightbulb, Music2, Play, X } from "lucide-react";
 import type { Feedback, FeedItem } from "@/lib/api";
-import { fmtCount, fmtReach, isBreakout } from "@/lib/format";
+import { fmtCount, fmtVsFollowers, isBreakout } from "@/lib/format";
 import { igEmbedUrl } from "@/lib/igEmbed";
 import { AgeBadge } from "./AgeBadge";
 import { Cover } from "./Cover";
@@ -173,7 +173,7 @@ function Slide({ item, eager, warm, onReact }: { item: FeedItem; eager: boolean;
         >
           <span className="flex items-center gap-2">
             {item.reach_x != null && (
-              <span className={`rounded-md px-1.5 py-0.5 text-[14px] font-extrabold tabular-nums ${breakout ? "bg-opportunity-strong" : "bg-scrim"}`}>{fmtReach(item.reach_x)}</span>
+              <span className={`rounded-md px-1.5 py-0.5 text-[14px] font-extrabold tabular-nums ${breakout ? "bg-opportunity-strong" : "bg-scrim"}`}>{fmtVsFollowers(item.reach_x)}</span>
             )}
             <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold tabular-nums">
               {item.followers != null && <>{fmtCount(item.followers)} followers</>}

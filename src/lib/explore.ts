@@ -151,7 +151,7 @@ export const namedPicksQuery = (names: string[], about: string | null) =>
 export function rememberMe(r: Extract<HandleResult, { ok: true }>): void {
   myHandleStore.set({ handle: r.handle, usual_views: r.usual_views, followers: r.followers, yes: true });
   // "Did it work?" compares with their usual, so remember it for them.
-  profileStore.set(cleanProfile({ ...(profileStore.get() ?? {}), followers: r.followers, usual_views: r.usual_views }));
+  profileStore.set(cleanProfile({ ...(profileStore.get() ?? {}), followers: r.followers, followers_exact: r.followers != null, usual_views: r.usual_views }));
 }
 /** "yes" = they confirmed the account. Handles saved before we asked don't have it, so those people are asked too. */
 export const myHandleStore = createLocalStore<{ handle: string; usual_views: number | null; followers: number | null; yes?: boolean } | null>("rr_my_handle", null);

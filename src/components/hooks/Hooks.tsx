@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { rephraseHook, type HookKind, type HookTemplate } from "@/lib/api";
-import { fmtReach } from "@/lib/format";
+import { fmtVsFollowers } from "@/lib/format";
 import { igEmbedUrl } from "@/lib/igEmbed";
 
 const MOODS = [
@@ -37,7 +37,7 @@ export function HookCard({ t, onMake }: { t: HookTemplate; onMake: () => void })
       {t.example_text && (
         <p className="mt-1.5 text-[12.5px] leading-snug text-muted-foreground">
           Worked for: “{t.example_text}”
-          {t.example_reach != null && <span className="font-semibold text-opportunity-strong"> · {fmtReach(t.example_reach)}</span>}
+          {t.example_reach != null && <span className="font-semibold text-opportunity-strong"> · {fmtVsFollowers(t.example_reach)}</span>}
         </p>
       )}
       <p className="mt-0.5 text-[11.5px] tabular-nums text-muted-foreground">

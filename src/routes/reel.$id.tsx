@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronDown, Clapperboard, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, PenLine, Play, Sun, Type, type LucideIcon } from "lucide-react";
+import { ownNumbers } from "@/lib/checkin";
 import { AppHeader } from "@/components/app/AppHeader";
 import { StepLine } from "@/components/explore/StepLine";
 import { BottomDock } from "@/components/app/BottomDock";
@@ -99,6 +100,7 @@ function ReachMeter({ d }: { d: ReelDetail }) {
           <p className={`text-[40px] font-extrabold leading-none tabular-nums ${isBreakout(d.reach_x) ? "text-opportunity-strong" : "text-foreground"}`} data-testid="reach-number">
             <span aria-hidden>{fmtReach(reach)}</span>
             <span className="sr-only">{fmtReach(d.reach_x)} their followers</span>
+            <span className="mt-1 block text-right text-[13px] font-semibold text-muted-foreground" aria-hidden>their followers</span>
           </p>
         )}
       </div>
@@ -207,6 +209,8 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
   const [allTags, setAllTags] = useState(false);
   const react = useReact();
   const profile = useProfile();
+  // The server multiplies by the size they picked when we don't know their real followers. That number isn't theirs, so it stays hidden.
+  const wouldBe = ownNumbers(profile).followers ? d.for_you?.this_would_be : null;
   const reasons = d.reasons ?? [];
   const beats = d.beats?.beats ?? [];
   const made = d.how_it_was_made;
@@ -285,10 +289,10 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
         )
       ) : null}
 
-      {d.for_you && (d.for_you.this_would_be || d.for_you.like_you_tags.length > 0) && (
+      {d.for_you && (wouldBe || d.for_you.like_you_tags.length > 0) && (
         <section className="rounded-xl border border-primary/30 bg-primary-soft p-4">
           <h2 className="text-[13px] font-bold uppercase tracking-wide text-primary-strong">For you</h2>
-          {d.for_you.this_would_be && <p className="mt-1 text-[15px] font-bold leading-snug">{d.for_you.this_would_be}</p>}
+          {wouldBe && <p className="mt-1 text-[15px] font-bold leading-snug">{wouldBe}</p>}
           {d.for_you.like_you_tags.length > 0 && (
             <p className="mt-2 flex flex-wrap gap-1.5">
               {d.for_you.like_you_tags.map((t) => (

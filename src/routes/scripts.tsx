@@ -7,7 +7,7 @@ import { BottomDock } from "@/components/app/BottomDock";
 import { ReelPlayer } from "@/components/reel/ReelPlayer";
 import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { fmtCount, fmtDuration, fmtReach } from "@/lib/format";
+import { fmtCount, fmtDuration, fmtReach, fmtVsFollowers } from "@/lib/format";
 import { useLocal } from "@/lib/local";
 import { speakScript, type VoiceEnergy } from "@/lib/api";
 import {
@@ -68,7 +68,7 @@ function Scripts() {
               <button type="button" onClick={() => setOpen(r)} className="w-full rounded-2xl border border-border bg-card p-3.5 text-left active:scale-[0.99]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-[13px] font-bold">@{r.handle}</span>
-                  <span className="shrink-0 rounded-full bg-opportunity-strong px-2 py-0.5 text-[12px] font-bold text-white tabular-nums">{fmtReach(reachOf(r))}</span>
+                  <span className="shrink-0 rounded-full bg-opportunity-strong px-2 py-0.5 text-[12px] font-bold text-white tabular-nums">{fmtVsFollowers(reachOf(r))}</span>
                 </div>
                 <p className="mt-2 text-[17px] font-extrabold leading-snug">“{r.excerpt}”</p>
                 <p className="mt-1.5 text-[12.5px] text-muted-foreground tabular-nums">
@@ -131,7 +131,7 @@ function Breakdown({ reel, onBack, onMake, making, onCloseMake }: { reel: Previe
         <div className="grid grid-cols-3 gap-2 text-center">
           <Stat label="Followers" value={fmtCount(reel.followers)} />
           <Stat label="Views" value={fmtCount(reel.views)} />
-          <Stat label="Reach" value={fmtReach(reachOf(reel))} strong />
+          <Stat label="Times followers" value={fmtReach(reachOf(reel))} strong />
         </div>
 
         <section>

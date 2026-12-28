@@ -5,10 +5,13 @@ import { igButton } from "@/components/app/ui-classes";
 import { ANGLE, CUT, Frame, LAYOUT, SIZE } from "@/components/script/ShotFrame";
 import { makeShotVoice, SHOT_VOICES, type ShotVoice } from "@/lib/api";
 import { reelClock } from "@/lib/format";
+import { checksStore, toggleCheck, useLocal } from "@/lib/local";
 import { filmingSteps, shotTiming, type Shot, type ShotBoard, type VoiceClip } from "@/lib/shotList";
 
 /** The shot list for the creator's own script: preview player, optional voice (made only on tap), setup, takes and filming order. */
-export function ShotList({ videoId, board, stale, busy, error, onMake, voice }: {
+export function ShotList({ videoId, board, stale, busy, error, onMake, voice, listKey }: {
+  /** Where the "Before you film" ticks are kept: one list per script. */
+  listKey: string;
   videoId: string; board: ShotBoard | null; stale: boolean; busy: boolean; error: string | null; onMake: () => void; voice?: "he" | "she" | undefined;
 }) {
   if (busy)
@@ -28,11 +31,12 @@ export function ShotList({ videoId, board, stale, busy, error, onMake, voice }: 
         <button type="button" onClick={onMake} className={igButton}>{stale ? "Update my shot list" : "Make my shot list"}</button>
       </div>
     );
-  return <Board key={board.shots.map((s) => s.say.join(" ")).join("|")} videoId={videoId} board={board} voice={voice} />;
+  return <Board key={board.shots.map((s) => s.say.join(" ")).join("|")} videoId={videoId} board={board} voice={voice} listKey={listKey} />;
 }
 
-function Board({ videoId, board, voice }: { videoId: string; board: ShotBoard; voice?: "he" | "she" | undefined }) {
+function Board({ videoId, board, voice, listKey }: { listKey: string; videoId: string; board: ShotBoard; voice?: "he" | "she" | undefined }) {
   const { shots } = board;
+  const ticked = useLocal(checksStore)[listKey] ?? [];
   const [speaker, setSpeaker] = useState<ShotVoice>(voice === "she" ? "ritu" : "shubh");
   const [clips, setClips] = useState<VoiceClip[] | null>(null);
   const [making, setMaking] = useState(false);
@@ -189,7 +193,7 @@ function Board({ videoId, board, voice }: { videoId: string; board: ShotBoard; v
             <div>
               <h3 className="text-[15px] font-extrabold">Photos and clips to collect</h3>
               {board.inset_list.map((x) => (
-                <label key={x} className="flex min-h-11 items-center gap-2.5 text-[14px]"><input type="checkbox" className="size-5 shrink-0 accent-[#e1306c]" /> {x}</label>
+                <label key={x} className="flex min-h-11 items-center gap-2.5 text-[14px]"><input type="checkbox" checked={ticked.includes(x)} onChange={() => toggleCheck(listKey, x)} className="size-5 shrink-0 accent-[#e1306c]" /> {x}</label>
               ))}
             </div>
           )}

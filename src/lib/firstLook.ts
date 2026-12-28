@@ -1,7 +1,7 @@
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createLocalStore, getSessionId } from "./local";
 import { supabase } from "./supabase";
-import { flowsStore, freshFlow } from "./scriptFlow";
+import { openDraft } from "./scriptFlow";
 
 /*
  * The first look: for people whose kind of Reels we don't study yet. Their own best Reel first, then one thing
@@ -79,13 +79,11 @@ export const lookThemQuery = (handle: string, names: string[], about: string | n
     refetchInterval: (q) => (q.state.data?.ok && !q.state.data.ideas?.length && q.state.dataUpdateCount < 3 ? 8000 : false),
     staleTime: HOUR, retry: false });
 
-const isMusic = (about: string | null) => about === "singing" || about === "guitar";
+const isMusic = (about: string | null): about is "singing" | "guitar" => about === "singing" || about === "guitar";
 /** The address of the empty script steps: music has its own. */
 export const scriptSearch = (about: string | null): { about?: string } => (isMusic(about) ? {} : { about: about ?? "general" });
 
 /** Opens the script steps with "try this next" on top. The thought stays empty: the true detail has to come from them. */
-export function startScriptWith(tip: string, about: string, tip_from?: string): { about?: string } {
-  const music = isMusic(about);
-  flowsStore.update((m) => ({ ...m, ...(music ? { new: freshFlow(about, { tip, tip_from }) } : { "new-other": freshFlow("other", { about, tip, tip_from }) }) }));
-  return music ? {} : { about }; // where the script screen finds it
+export function startScriptWith(tip: string, about: string, tip_from?: string): { k: string } {
+  return { k: isMusic(about) ? openDraft(about, { tip, tip_from }) : openDraft("other", { about, tip, tip_from }) };
 }

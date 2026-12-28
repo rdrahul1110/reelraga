@@ -34,7 +34,7 @@ describe("I don't post Reels yet", () => {
     expect(startBrowsing()).toBe("/browse");
     expect(browseAllStore.get()).toBe(true);
     expect(startAnswersStore.get()).toMatchObject({ size: "new", done: true });
-    expect(profileStore.get()?.followers).toBe(50);
+    expect(profileStore.get()?.followers).toBeUndefined(); // never a number they did not give
   });
   it("keeps what someone already told us", () => {
     startAnswersStore.set({ niche: "singing", size: "10kplus", goal: "views", done: true });

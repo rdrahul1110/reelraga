@@ -26,9 +26,9 @@ export function useHandleSubmit(from: HandleFrom, text: string) {
 }
 
 /** The handle box. No password, no sign-up: it only opens /picks. */
-export function HandleForm({ from, button = "Show my 3 Reels" }: { from: HandleFrom; button?: string }) {
+export function HandleForm({ from, button = "Show my 3 Reels", initial = "" }: { from: HandleFrom; button?: string; initial?: string }) {
   const id = useId();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initial);
   const { error, clearError, submit } = useHandleSubmit(from, text);
   const kept = useLocal(keptLookStore);
   return (

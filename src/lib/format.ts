@@ -28,6 +28,32 @@ export function fmtReach(x: number | null | undefined): string {
   return `${x < 10 ? x.toFixed(1) : Math.round(x).toLocaleString("en-US")}×`;
 }
 
+/** 1851 → "1,851× followers": never a bare "1,851×", so it is clear what it is compared with. */
+export const fmtVsFollowers = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "" : `${fmtReach(x)} followers`);
+
+const UNITS: [RegExp, number][] = [
+  [/^(k|thousand)$/, 1e3],
+  [/^(l|lac|lacs|lakh|lakhs)$/, 1e5],
+  [/^(m|mn|million)$/, 1e6],
+  [/^(cr|crore|crores)$/, 1e7],
+];
+/** Reads a count the way people type it: "1,200", "1.2K", "1 lakh", "1,00,000". null when it isn't a clear whole number, so we never guess. */
+export function parseCount(text: string): number | null {
+  const m = /^(\d[\d,\s]*(?:\.\d+)?|\.\d+)\s*([a-z]*)$/.exec(text.trim().toLowerCase().replace(/\s*(views?|followers?)$/, "").replace(/\+$/, ""));
+  if (!m) return null;
+  const n = Number(m[1]!.replace(/[,\s]/g, ""));
+  const unit = m[2] ? UNITS.find(([re]) => re.test(m[2]!))?.[1] : 1;
+  if (unit === undefined || !Number.isFinite(n)) return null;
+  if (unit === 1 && !Number.isInteger(n)) return null;
+  const value = Math.round(n * unit);
+  return value <= 1e10 ? value : null;
+}
+/** "= 1,20,000", shown under a box when what was typed isn't already the plain number. */
+export function countHint(text: string): string | null {
+  const n = parseCount(text);
+  return n === null || /^\d+$/.test(text.trim()) ? null : `= ${n.toLocaleString("en-IN")}`;
+}
+
 export const BREAKOUT_REACH = 5;
 export const isBreakout = (x: number | null | undefined) => x != null && x >= BREAKOUT_REACH;
 

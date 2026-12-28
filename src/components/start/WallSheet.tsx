@@ -5,7 +5,7 @@ import { Cover } from "@/components/reel/Cover";
 import { ReelPlayer } from "@/components/reel/ReelPlayer";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import type { StartWallReel } from "@/lib/api";
-import { fmtCount, fmtReach } from "@/lib/format";
+import { fmtCount, fmtVsFollowers } from "@/lib/format";
 import { isStyleNiche } from "@/lib/landing";
 
 /**
@@ -29,7 +29,7 @@ export function WallSheet({ reel, onClose }: { reel: StartWallReel | null; onClo
                 <div className="relative mx-auto aspect-[9/16] h-[46dvh] max-h-[420px] overflow-hidden rounded-xl bg-secondary">
                   <Cover src={reel.thumb} alt={`Cover of a Reel by @${reel.handle}`} eager />
                   <span className="absolute left-2 top-2 rounded-lg bg-opportunity-strong px-2 py-1 text-[15px] font-extrabold tabular-nums text-primary-foreground shadow">
-                    {fmtReach(reel.reach_x)}
+                    {fmtVsFollowers(reel.reach_x)}
                   </span>
                 </div>
               }

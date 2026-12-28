@@ -11,7 +11,8 @@ import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
 import { useCopy } from "@/hooks/use-copy";
 import { planQuery, type ShootPlan } from "@/lib/api";
-import { fmtCount, fmtReach, strongBasics, topBasics } from "@/lib/format";
+import { breakoutTarget, ownNumbers } from "@/lib/checkin";
+import { fmtCount, fmtVsFollowers, strongBasics, topBasics } from "@/lib/format";
 import { planPickStore, useLocal, useProfile, type PlanPick } from "@/lib/local";
 
 export const Route = createFileRoute("/plan")({
@@ -86,7 +87,11 @@ function Plan({ plan }: { plan: ShootPlan }) {
   const hashtags = plan.blueprint?.hashtags ?? [];
   const captions = plan.blueprint?.caption_examples ?? [];
   const posting = plan.blueprint?.posting_window;
-  const target = plan.your_target;
+  // Worked out from their own numbers only: the server's target may come from a size like "Under 1K".
+  const own = ownNumbers(useProfile());
+  const goal = breakoutTarget(own);
+  const fromServer = plan.your_target?.breakout_views === goal ? plan.your_target?.text : null;
+  const target = goal === null ? null : { breakout_views: goal, text: fromServer || (own.followers ? "5× your followers." : "5× your usual views.") };
 
   const [hookKey, setHookKey] = useState<string | null>(null);
   const [twistTitle, setTwistTitle] = useState<string | null | undefined>(undefined);
@@ -101,7 +106,7 @@ function Plan({ plan }: { plan: ShootPlan }) {
       ...(chosenTwist ? { twist: { title: chosenTwist.title, action: chosenTwist.action } } : {}),
       // The opening is the hook the user just chose, so the generic opening row would contradict it.
       basics: topBasics((plan.blueprint?.items ?? []).filter((b) => b.field !== "hook_type")).map((b) => ({ label: b.label, action: b.action, proof: b.proof })),
-      ...(target?.breakout_views != null ? { target: { breakout_views: target.breakout_views, text: target.text ?? "" } } : {}),
+      ...(target ? { target } : {}),
       ...(posting?.window ? { posting_window: posting.window } : {}),
       hook_titles: hooks.slice(0, 3).map((h) => h.title),
       saved_at: new Date().toISOString(),
@@ -120,16 +125,16 @@ function Plan({ plan }: { plan: ShootPlan }) {
 
       <section className="rounded-2xl bg-ink p-5 text-ink-foreground">
         <p className="text-[12px] font-bold uppercase tracking-wide text-ink-muted">Your target{plan.niche?.label ? ` · ${plan.niche.label}` : ""}</p>
-        {target?.breakout_views != null ? (
+        {target ? (
           <>
             <p className="mt-1 text-[44px] font-extrabold leading-none tabular-nums">
               <span className="text-ig-gradient">{fmtCount(target.breakout_views)}</span> <span className="text-[17px] font-bold">views</span>
             </p>
-            {target.text && <p className="mt-2 text-[13px] leading-snug text-ink-muted">{target.text}</p>}
+            <p className="mt-2 text-[13px] leading-snug text-ink-muted">{target.text}</p>
           </>
         ) : (
           <>
-            <p className="mt-1 text-[15px] font-semibold leading-snug">{target?.text ?? "Tell us your followers and we'll set your breakout target."}</p>
+            <p className="mt-1 text-[15px] font-semibold leading-snug">Tell us your followers and we'll set your breakout target.</p>
             <Link to="/about" className="mt-2 inline-flex min-h-11 items-center text-[14px] font-semibold underline underline-offset-4">
               Add my numbers
             </Link>
@@ -162,7 +167,7 @@ function Plan({ plan }: { plan: ShootPlan }) {
                           <Cover src={r.thumbnail_url} alt={`Cover of a Reel by @${r.handle}`} />
                           {r.reach_x != null && (
                             <span className="absolute left-1.5 top-1.5 rounded-full bg-opportunity-strong px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-primary-foreground">
-                              {fmtReach(r.reach_x)}
+                              {fmtVsFollowers(r.reach_x)}
                             </span>
                           )}
                           <ExternalLink className="absolute right-1.5 top-1.5 size-3.5 text-primary-foreground drop-shadow" aria-hidden />

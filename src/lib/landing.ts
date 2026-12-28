@@ -108,8 +108,6 @@ export function startBrowsing(): "/browse" {
   unlockPreview();
   const answers = startAnswersStore.get();
   if (!answers.done) startAnswersStore.set({ ...answers, size: answers.size ?? "new", goal: answers.goal ?? "ideas", done: true });
-  const p = profileStore.get() ?? {};
-  if (p.followers == null) profileStore.set(cleanProfile({ ...p, followers: 50 }));
   browseAllStore.set(true);
   return "/browse";
 }

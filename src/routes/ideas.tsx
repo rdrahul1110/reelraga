@@ -10,7 +10,7 @@ import { HookCard, RephraseSheet } from "@/components/hooks/Hooks";
 import { WallSheet } from "@/components/start/WallSheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { earlySongsQuery, hookTemplatesQuery, startWallQuery, trendingSongsQuery, type EarlySong, type HookKind, type HookTemplate, type StartWallReel, type TrendingSong } from "@/lib/api";
-import { bestPartLine, fmtCount, fmtReach, styleNicheWord } from "@/lib/format";
+import { bestPartLine, fmtCount, fmtVsFollowers, styleNicheWord } from "@/lib/format";
 import { appNiche, isStyleNiche, startAnswersStore } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
 import { savedIdeasStore } from "@/lib/saves";
@@ -191,7 +191,7 @@ function Ideas() {
               {peerReels.map((r) => (
                 <button key={r.video_id} type="button" onClick={() => setOpen(r)} className="relative aspect-[9/16] w-28 shrink-0 overflow-hidden rounded-xl bg-secondary text-left active:scale-[0.98]" aria-label={`Reel by @${r.handle}`}>
                   <Cover src={r.thumb} alt="" />
-                  <span className="absolute left-1.5 top-1.5 rounded-md bg-opportunity-strong px-1.5 py-0.5 text-[12px] font-extrabold tabular-nums text-primary-foreground">{fmtReach(r.reach_x)}</span>
+                  <span className="absolute left-1.5 top-1.5 rounded-md bg-opportunity-strong px-1.5 py-0.5 text-[12px] font-extrabold tabular-nums text-primary-foreground">{fmtVsFollowers(r.reach_x)}</span>
                   <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 to-transparent px-1.5 pb-1.5 pt-8 text-primary-foreground">
                     <span className="block truncate text-[11px] font-bold">@{r.handle}</span>
                     {r.followers != null && <span className="block text-[10.5px] tabular-nums opacity-90">{fmtCount(r.followers)} followers</span>}

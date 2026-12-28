@@ -5,6 +5,7 @@ import { Camera, ChevronRight } from "lucide-react";
 import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { lanesQuery } from "@/lib/api";
+import { SIZE_FOLLOWERS } from "@/lib/checkin";
 import { humanise } from "@/lib/format";
 import { appNiche, browseAllStore, discoverPath, isStyleNiche, landingNicheStore, startAnswersStore, type AppNiche, type StartAnswers } from "@/lib/landing";
 import { cleanProfile, profileStore, useLocal, useProfile, type Instrument, type Profile, type Setup, type TimeWindow } from "@/lib/local";
@@ -35,11 +36,11 @@ const NICHES: { id: AppNiche; label: string }[] = [
   { id: "grwm", label: "💄 GRWM" },
   { id: "fitness", label: "🏋️ Fitness" },
 ];
-const SIZES: { id: NonNullable<StartAnswers["size"]>; label: string; followers: number }[] = [
-  { id: "new", label: "Just starting", followers: 50 },
-  { id: "under1k", label: "Under 1K", followers: 500 },
-  { id: "1k10k", label: "1K–10K", followers: 3000 },
-  { id: "10kplus", label: "10K+", followers: 20000 },
+const SIZES: { id: NonNullable<StartAnswers["size"]>; label: string }[] = [
+  { id: "new", label: "Just starting" },
+  { id: "under1k", label: "Under 1K" },
+  { id: "1k10k", label: "1K–10K" },
+  { id: "10kplus", label: "10K+" },
 ];
 const WINDOWS: TimeWindow[] = [7, 30, 90];
 
@@ -67,7 +68,7 @@ export function ProfileSheet() {
   };
   const setSize = (id: NonNullable<StartAnswers["size"]>) => {
     startAnswersStore.set({ ...startAnswersStore.get(), size: id });
-    setProfile({ followers: SIZES.find((s) => s.id === id)?.followers });
+    setProfile({ followers: SIZE_FOLLOWERS[id], followers_exact: undefined });
   };
 
   const genres = (lanes.data?.genres ?? []).filter((g) => g.ready);

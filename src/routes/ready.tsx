@@ -1,14 +1,17 @@
+import { useEffect } from "react";
+import { toast } from "sonner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Clock, Target, X } from "lucide-react";
 import { TopBar } from "@/components/app/TopBar";
 import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
 import { LineShape } from "@/components/style/PartsCard";
-import { fmtCount, fmtReach, isBreakout } from "@/lib/format";
+import { breakoutTarget, ownNumbers } from "@/lib/checkin";
+import { fmtCount, fmtVsFollowers, isBreakout } from "@/lib/format";
 import { fmtClock, savedMomentsStore } from "@/lib/moments";
-import { flowsStore, removeFlow } from "@/lib/scriptFlow";
+import { flowsStore, flowTitle, isStarted, keepOldDrafts, removeFlow } from "@/lib/scriptFlow";
 import { savedLinesStore, setSavedLine } from "@/lib/saves";
-import { attemptsStore, checkinsStore, checksStore, planPickStore, savedStore, toggleCheck, useLocal } from "@/lib/local";
+import { attemptsStore, checkinsStore, checksStore, planPickStore, savedStore, shotStepsStore, toggleCheck, useLocal, useProfile } from "@/lib/local";
 
 export const Route = createFileRoute("/ready")({
   head: () => ({
@@ -32,8 +35,18 @@ function Ready() {
   const attempts = useLocal(attemptsStore);
   const notes = useLocal(savedMomentsStore);
   const lines = useLocal(savedLinesStore);
-  const scripts = Object.entries(useLocal(flowsStore)).filter(([, f]) => f.script && f.saved !== undefined).sort(([, a], [, b]) => b.at.localeCompare(a.at));
+  const scripts = Object.entries(useLocal(flowsStore)).filter(([, f]) => isStarted(f)).sort(([, a], [, b]) => b.at.localeCompare(a.at));
   const checkins = useLocal(checkinsStore);
+  const steps = useLocal(shotStepsStore);
+  const reels = [...new Set(steps.map((s) => s.handle))];
+  const stepsLine = `${steps.length} ${steps.length === 1 ? "step" : "steps"} from ${reels.length === 1 ? `@${reels[0]}'s Reel` : `${reels.length} creators' Reels`}`;
+  // Worked out now, from their own numbers: an older plan can still hold a target we made up.
+  const target = breakoutTarget(ownNumbers(useProfile()));
+  useEffect(keepOldDrafts, []);
+  const remove = (k: string, title: string) => {
+    const undo = removeFlow(k);
+    toast(`Deleted “${title.length > 40 ? `${title.slice(0, 40).trimEnd()}…` : title}”`, { duration: 10_000, action: { label: "Undo", onClick: () => void undo() } });
+  };
   const ticked = useLocal(checksStore)["ready"] ?? [];
 
   const rows = pick
@@ -84,14 +97,14 @@ function Ready() {
                   );
                 })}
               </ul>
-              {(pick.target || pick.posting_window) && (
+              {(target !== null || pick.posting_window) && (
                 <div className="mt-3 grid grid-cols-2 gap-2 border-t border-ink-line pt-3">
-                  {pick.target && (
+                  {target !== null && (
                     <div>
                       <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-ink-muted">
                         <Target className="size-3.5" aria-hidden /> Target
                       </p>
-                      <p className="text-[19px] font-extrabold tabular-nums">{fmtCount(pick.target.breakout_views)} views</p>
+                      <p className="text-[19px] font-extrabold tabular-nums">{fmtCount(target)} views</p>
                     </div>
                   )}
                   {pick.posting_window && (
@@ -106,6 +119,14 @@ function Ready() {
               )}
               <Link to="/plan" className="mt-3 inline-flex min-h-11 items-center text-[13px] font-semibold underline underline-offset-4">
                 Change my plan
+              </Link>
+              {steps.length > 0 && <Link to="/plan" className={`${igButton} mt-2`}>Open my {steps.length} added {steps.length === 1 ? "step" : "steps"}</Link>}
+            </>
+          ) : steps.length > 0 ? (
+            <>
+              <p className="mt-2 text-[14px] leading-snug text-ink-muted">You added {stepsLine}.</p>
+              <Link to="/plan" className={`${igButton} mt-4`}>
+                Open my shoot plan
               </Link>
             </>
           ) : (
@@ -125,10 +146,10 @@ function Ready() {
               {scripts.map(([k, f]) => (
                 <li key={k} className="flex items-start gap-2.5 rounded-xl border border-border bg-card p-3">
                   <Link {...(f.video_id ? { to: "/script/$id" as const, params: { id: f.video_id } } : { to: "/script/new" as const, search: { k } })} className="min-w-0 flex-1">
-                    <span className="block text-[14.5px] font-bold leading-snug">{f.script!.title}</span>
-                    <span className="mt-0.5 block text-[12.5px] text-muted-foreground">{f.saved ? "" : "Not saved yet. "}{f.handle ? `Started from @${f.handle}'s Reel` : "From your own thought"}</span>
+                    <span className="line-clamp-2 text-[14.5px] font-bold leading-snug">{flowTitle(f)}</span>
+                    <span className="mt-0.5 block text-[12.5px] text-muted-foreground">{!f.script ? "Not finished yet. " : f.saved ? "" : "Not saved yet. "}{f.handle ? `Started from @${f.handle}'s Reel` : (f.tip_from ?? (f.tip ? "From an idea in your report" : "From your own thought"))}</span>
                   </Link>
-                  <button type="button" aria-label={`Delete ${f.script!.title}`} onClick={() => void removeFlow(k)} className="grid size-11 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground">
+                  <button type="button" aria-label={`Delete ${flowTitle(f)}`} onClick={() => remove(k, flowTitle(f))} className="grid size-11 shrink-0 place-items-center rounded-lg border border-border text-muted-foreground">
                     <X className="size-4" aria-hidden />
                   </button>
                 </li>
@@ -154,7 +175,7 @@ function Ready() {
                     </span>
                     {r.reach_x != null && (
                       <span className={`absolute left-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-primary-foreground ${isBreakout(r.reach_x) ? "bg-opportunity-strong" : "bg-scrim"}`}>
-                        {fmtReach(r.reach_x)}
+                        {fmtVsFollowers(r.reach_x)}
                       </span>
                     )}
                   </Link>

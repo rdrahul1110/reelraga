@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { AppHeader } from "@/components/app/AppHeader";
 import { chipBase, chipOff, chipOn, igButton, secondaryButton } from "@/components/app/ui-classes";
 import { planQuery } from "@/lib/api";
-import { breakoutTarget, checkinVerdict } from "@/lib/checkin";
-import { fmtCount, fmtReach } from "@/lib/format";
+import { breakoutTarget, checkinVerdict, ownNumbers } from "@/lib/checkin";
+import { countHint, fmtCount, fmtReach, parseCount } from "@/lib/format";
 import { attemptsStore, checkinsStore, planPickStore, useLocal, useProfile, type Checkin } from "@/lib/local";
 
 export const Route = createFileRoute("/checkin/$id")({
@@ -61,14 +61,15 @@ function CheckinForm({ id, initial }: { id: string; initial: Checkin | undefined
 
   const hookTitles = (plan.data?.hooks ?? []).slice(0, 3).map((h) => h.title);
   const titles = hookTitles.length > 0 ? hookTitles : (pick?.hook_titles ?? []);
-  const target = breakoutTarget(profile);
-  const views = parseInt(text, 10);
-  const valid = Number.isFinite(views) && views >= 0;
+  const own = ownNumbers(profile);
+  const target = breakoutTarget(own);
+  const views = parseCount(text);
+  const hint = countHint(text);
 
   const store = (v: number, h: string | undefined) =>
     checkinsStore.update((prev) => ({ ...prev, [id]: { views: v, date: new Date().toISOString(), ...(h ? { hook: h } : {}) } }));
   const submit = () => {
-    if (!valid) return;
+    if (views === null) return;
     setResult(views);
     store(views, hook);
   };
@@ -78,7 +79,7 @@ function CheckinForm({ id, initial }: { id: string; initial: Checkin | undefined
     if (result !== null) store(result, next);
   };
 
-  const verdict = result !== null ? checkinVerdict(result, profile) : null;
+  const verdict = result !== null ? checkinVerdict(result, own) : null;
   const pct = result !== null && target ? Math.min(100, (result / target) * 100) : 0;
 
   return (
@@ -102,16 +103,21 @@ function CheckinForm({ id, initial }: { id: string; initial: Checkin | undefined
           <label className="block">
             <span className="sr-only">Views on your Reel</span>
             <input
-              inputMode="numeric"
               value={text}
-              onChange={(e) => setText(e.target.value.replace(/[^\d]/g, ""))}
-              placeholder="Views on your Reel"
+              onChange={(e) => setText(e.target.value)}
+              placeholder="e.g. 1,200 or 1.2K"
+              autoComplete="off"
+              enterKeyHint="done"
+              aria-describedby="views-hint"
               className="h-12 w-full rounded-lg border border-input bg-card px-3 text-[18px] font-bold tabular-nums outline-hidden placeholder:text-[15px] placeholder:font-normal placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/30"
             />
           </label>
-          <button type="submit" disabled={!valid} className={`${secondaryButton} disabled:opacity-50`}>
+          <button type="submit" disabled={views === null} className={`${secondaryButton} disabled:opacity-50`}>
             Check
           </button>
+          <p id="views-hint" aria-live="polite" className="col-span-2 min-h-5 text-[13px] tabular-nums text-muted-foreground">
+            {hint ? `${hint} views` : text.trim() && views === null ? "Type it like 1,200, 1.2K or 1 lakh." : ""}
+          </p>
         </form>
 
         {verdict && result !== null && (
@@ -124,6 +130,7 @@ function CheckinForm({ id, initial }: { id: string; initial: Checkin | undefined
             <p className={`text-[28px] font-extrabold leading-tight tracking-tight ${verdict.kind === "breakout" ? "text-opportunity-strong" : ""}`}>
               {verdict.kind === "breakout" && "Breakout!"}
               {verdict.kind === "multiple" && <span className="tabular-nums">{fmtReach(verdict.times)} your usual views</span>}
+              {verdict.kind === "logged" && <span className="tabular-nums">{fmtCount(result)} views saved</span>}
               {verdict.kind === "not_yet" && "Not yet — Reels can still climb"}
             </p>
             {target !== null ? (
@@ -132,7 +139,7 @@ function CheckinForm({ id, initial }: { id: string; initial: Checkin | undefined
                   <div className={`h-full rounded-full transition-[width] duration-700 ${verdict.kind === "breakout" ? "bg-opportunity-strong" : "bg-ig-gradient"}`} style={{ width: `${pct}%` }} />
                 </div>
                 <p className="mt-2 text-[13px] tabular-nums text-muted-foreground">
-                  {fmtCount(result)} of your {fmtCount(target)} target ({profile?.followers ? "5× your followers" : "5× your usual views"})
+                  {fmtCount(result)} of your {fmtCount(target)} target ({own.followers ? "5× your followers" : "5× your usual views"})
                 </p>
               </>
             ) : (

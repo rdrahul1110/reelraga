@@ -8,7 +8,8 @@ import { Cover } from "@/components/reel/Cover";
 import { WallSheet } from "@/components/start/WallSheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { lanesQuery, startWallQuery, type StartNiche, type StartWallReel } from "@/lib/api";
-import { fmtCount, fmtReach } from "@/lib/format";
+import { SIZE_FOLLOWERS } from "@/lib/checkin";
+import { fmtCount, fmtReach, fmtVsFollowers } from "@/lib/format";
 import { isStyleNiche, landingNicheStore, logEvent, startAnswersStore, type StartAnswers } from "@/lib/landing";
 import { cleanProfile, profileStore, useLocal } from "@/lib/local";
 
@@ -37,11 +38,11 @@ const NICHE_OPTS: { id: StartNiche; label: string }[] = [
   { id: "grwm", label: "💄 GRWM" },
   { id: "fitness", label: "🏋️ Fitness" },
 ];
-const SIZE_OPTS: { id: Size; label: string; followers: number; max: number | null }[] = [
-  { id: "new", label: "Just starting", followers: 50, max: 1000 },
-  { id: "under1k", label: "Under 1K", followers: 500, max: 1000 },
-  { id: "1k10k", label: "1K–10K", followers: 3000, max: 10000 },
-  { id: "10kplus", label: "10K+", followers: 20000, max: null },
+const SIZE_OPTS: { id: Size; label: string; max: number | null }[] = [
+  { id: "new", label: "Just starting", max: 1000 },
+  { id: "under1k", label: "Under 1K", max: 1000 },
+  { id: "1k10k", label: "1K–10K", max: 10000 },
+  { id: "10kplus", label: "10K+", max: null },
 ];
 const GOAL_OPTS: { id: Goal; label: string }[] = [
   { id: "ideas", label: "Ideas for what to post" },
@@ -68,15 +69,16 @@ function Start() {
     startAnswersStore.set(next);
     // Keep the app profile in step, so the feed and shot plans fit the answers.
     const prev = profileStore.get() ?? {};
-    const sz = SIZE_OPTS.find((s) => s.id === next.size);
+    // A size only stands in for followers we don't know; it never replaces their real number.
+    const followers = prev.followers_exact || !next.size ? prev.followers : SIZE_FOLLOWERS[next.size];
     const genre = prev.genre ?? lanes.data?.genres.find((g) => g.ready)?.genre;
     if (next.niche === "singing" || next.niche === "guitar") {
       profileStore.set(
-        cleanProfile({ ...prev, genre, followers: sz?.followers ?? prev.followers, instrument: next.niche === "guitar" ? "guitar" : prev.instrument === "guitar" ? undefined : prev.instrument }),
+        cleanProfile({ ...prev, genre, followers, instrument: next.niche === "guitar" ? "guitar" : prev.instrument === "guitar" ? undefined : prev.instrument }),
       );
     } else if (isStyleNiche(next.niche)) {
       landingNicheStore.set(next.niche);
-      if (sz) profileStore.set(cleanProfile({ ...prev, followers: sz.followers }));
+      if (next.size) profileStore.set(cleanProfile({ ...prev, followers }));
     }
     if (patch.niche) logEvent("niche_tap", { niche: patch.niche, screen: "start" });
   };
@@ -210,7 +212,7 @@ function WallTile({ r, hidden, onOpen }: { r: StartWallReel; hidden: boolean; on
     >
       <Cover src={r.thumb} alt="" />
       <span className="absolute left-1.5 top-1.5 rounded-md bg-opportunity-strong px-1.5 py-0.5 text-[12px] font-extrabold tabular-nums text-primary-foreground shadow">
-        {fmtReach(r.reach_x)}
+        {fmtVsFollowers(r.reach_x)}
       </span>
       <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 to-transparent px-1.5 pb-1.5 pt-8 text-primary-foreground">
         <span className="block truncate text-[11px] font-bold">@{r.handle}</span>

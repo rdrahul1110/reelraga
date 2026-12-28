@@ -3,6 +3,8 @@ import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react
 import { AppHeader } from "@/components/app/AppHeader";
 import { BottomDock } from "@/components/app/BottomDock";
 import { chipBase, chipOff, chipOn, igButton } from "@/components/app/ui-classes";
+import { ownNumbers } from "@/lib/checkin";
+import { countHint, parseCount } from "@/lib/format";
 import { cleanProfile, profileStore, useProfile, type FilmSpot, type Instrument, type Profile, type Setup, type Voice } from "@/lib/local";
 
 export const Route = createFileRoute("/about")({
@@ -52,10 +54,15 @@ function About() {
   return <AboutForm key={hydrated ? "saved" : "blank"} initial={profile} />;
 }
 
-const toInt = (s: string) => {
-  const n = parseInt(s.replace(/[^\d]/g, ""), 10);
-  return Number.isFinite(n) ? n : undefined;
-};
+/** Under a number box: what we understood, or how to write it. */
+function CountHint({ id, text }: { id: string; text: string }) {
+  const bad = Boolean(text.trim()) && parseCount(text) === null;
+  return (
+    <span id={id} aria-live="polite" className="mt-1 block min-h-5 text-[13px] tabular-nums text-muted-foreground">
+      {bad ? "Type it like 3000 or 1.2K." : countHint(text)}
+    </span>
+  );
+}
 
 function Group({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -82,7 +89,8 @@ function Chips<T extends string>({ options, isOn, onTap }: { options: { id: T; l
 
 function AboutForm({ initial }: { initial: Profile | null }) {
   const navigate = useNavigate();
-  const [followers, setFollowers] = useState(initial?.followers?.toString() ?? "");
+  const own = ownNumbers(initial);
+  const [followers, setFollowers] = useState(own.followers?.toString() ?? "");
   const [usual, setUsual] = useState(initial?.usual_views?.toString() ?? "");
   const [setup, setSetup] = useState<Setup | undefined>(initial?.setup);
   const [voice, setVoice] = useState<Voice | undefined>(initial?.voice);
@@ -90,15 +98,20 @@ function AboutForm({ initial }: { initial: Profile | null }) {
   const [spots, setSpots] = useState<FilmSpot[]>(initial?.can_film_at ?? []);
   const [talks, setTalks] = useState<"yes" | "no" | undefined>(initial?.talks_to_camera);
 
+  const unclear = [followers, usual].some((s) => s.trim() && parseCount(s) === null);
   const save = () => {
+    if (unclear) return;
     const prev = profileStore.get();
+    const typed = parseCount(followers);
     profileStore.set(
       cleanProfile({
         genre: prev?.genre,
         sub_style: prev?.sub_style,
         time_window: prev?.time_window,
-        followers: toInt(followers),
-        usual_views: toInt(usual),
+        // Left empty: keep the size they picked earlier, so the Reels still fit. It is never shown as their number.
+        followers: typed ?? (ownNumbers(prev).followers == null ? prev?.followers : undefined),
+        followers_exact: typed !== null || undefined,
+        usual_views: parseCount(usual),
         setup,
         voice,
         instrument,
@@ -132,11 +145,13 @@ function AboutForm({ initial }: { initial: Profile | null }) {
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
             <span className="text-[14px] font-bold">Followers</span>
-            <input className={`${input} mt-2`} inputMode="numeric" value={followers} onChange={(e) => setFollowers(e.target.value.replace(/[^\d]/g, ""))} placeholder="e.g. 3000" />
+            <input className={`${input} mt-2`} autoComplete="off" aria-describedby="followers-hint" value={followers} onChange={(e) => setFollowers(e.target.value)} placeholder="e.g. 3000" />
+            <CountHint id="followers-hint" text={followers} />
           </label>
           <label className="block">
             <span className="text-[14px] font-bold">Usual views per Reel</span>
-            <input className={`${input} mt-2`} inputMode="numeric" value={usual} onChange={(e) => setUsual(e.target.value.replace(/[^\d]/g, ""))} placeholder="e.g. 2000" />
+            <input className={`${input} mt-2`} autoComplete="off" aria-describedby="usual-hint" value={usual} onChange={(e) => setUsual(e.target.value)} placeholder="e.g. 2000" />
+            <CountHint id="usual-hint" text={usual} />
           </label>
         </div>
 
@@ -157,7 +172,7 @@ function AboutForm({ initial }: { initial: Profile | null }) {
         </Group>
       </main>
       <BottomDock>
-        <button type="button" onClick={save} className={igButton}>
+        <button type="button" onClick={save} disabled={unclear} className={`${igButton} disabled:opacity-50`}>
           Show my Reels
         </button>
       </BottomDock>

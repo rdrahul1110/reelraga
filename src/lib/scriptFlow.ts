@@ -53,6 +53,36 @@ export interface Flow {
 }
 export const flowsStore = createLocalStore<Record<string, Flow>>("rr_script_flows", {});
 export const freshFlow = (niche: FlowNiche, over: Partial<Flow> = {}): Flow => ({ step: 0, niche, thought: "", extra: "", talk: niche === "fitness" || niche === "other", twists: [], twist: null, lines: [], seen: [], line: null, at: new Date().toISOString(), ...over });
+/* ---------- Drafts: each one has its own key, so starting another never touches it ---------- */
+/** They typed something, or it is already a script. An idea that was only opened isn't a draft yet. */
+export const isStarted = (f: Flow) => Boolean(f.script || f.thought.trim() || f.extra.trim());
+export const flowTitle = (f: Flow) => f.script?.title || f.thought.trim() || f.extra.trim() || f.tip || "Your script";
+const ownKey = (m: Record<string, Flow>) => {
+  let n = Date.now();
+  while (m[`own-${n}`]) n += 1;
+  return `own-${n}`;
+};
+/** The key of a draft with no Reel behind it. The same idea opens the draft it already has; anything else starts a new one. */
+export function openDraft(niche: FlowNiche, over: Pick<Partial<Flow>, "about" | "tip" | "tip_from"> = {}): string {
+  keepOldDrafts();
+  const m = flowsStore.get();
+  const same = (f: Flow) => f.niche === niche && f.about === over.about && f.tip === over.tip && !f.script;
+  const own = Object.entries(m).filter(([k]) => /^own-\d+$/.test(k));
+  const kept = own.find(([, f]) => same(f) && (over.tip ? true : !isStarted(f)))?.[0];
+  const key = kept ?? ownKey(m);
+  // ones that were opened and left empty make room
+  const empty = new Set(own.filter(([k, f]) => k !== key && !isStarted(f)).map(([k]) => k));
+  flowsStore.set({ ...Object.fromEntries(Object.entries(m).filter(([k]) => !empty.has(k))), [key]: m[key] ?? freshFlow(niche, over) });
+  return key;
+}
+/** Drafts used to share two places, "new" and "new-other". Whatever is in there gets a key of its own. */
+export function keepOldDrafts(): void {
+  const { new: a, "new-other": b, ...rest } = flowsStore.get();
+  if (!a && !b) return;
+  for (const f of [a, b]) if (f && isStarted(f)) rest[ownKey(rest)] = f;
+  flowsStore.set(rest);
+}
+
 const twistsKey = (f: Flow) => [f.thought.trim(), f.extra.trim(), ...(f.questions ?? []).map((x) => x.a.trim())].join("|");
 const linesKey = (f: Flow) => [twistsKey(f), f.talk, f.twist?.think, f.twist?.found].join("|");
 export const basisOf = (f: Flow) => ({ twists: twistsKey(f), lines: linesKey(f), script: [linesKey(f), f.line?.text].join("|") });
@@ -156,9 +186,21 @@ export async function saveFlow(key: string, f: Flow): Promise<boolean> {
   const { error } = await supabase.rpc("save_script", { p_session_id: getSessionId(), p_key: key, p_video_id: f.video_id ?? null, p_niche: f.niche, p_data: { thought: f.thought, twist: f.twist, line: f.line?.text ?? null, shape_id: f.line?.shape_id ?? null, script: f.script } });
   return !error;
 }
-export async function removeFlow(key: string): Promise<void> {
+/** Deletes a script or draft. Call the returned function to bring it back as it was. */
+export function removeFlow(key: string): () => Promise<void> {
   const was = flowsStore.get()[key];
+  const putBack = (f: Flow) => flowsStore.update((m) => (m[key] ? m : { ...m, [key]: f }));
   flowsStore.update((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== key)));
-  const { error } = await supabase.rpc("delete_script", { p_session_id: getSessionId(), p_key: key });
-  if (error && was) flowsStore.update((m) => ({ ...m, [key]: was }));
+  // a draft with no script was never in our database
+  const gone = was?.script
+    ? Promise.resolve(supabase.rpc("delete_script", { p_session_id: getSessionId(), p_key: key })).then(({ error }) => !error, () => false)
+    : Promise.resolve(true);
+  void gone.then((ok) => { if (!ok && was) putBack(was); });
+  return async () => {
+    if (!was) return;
+    putBack(was);
+    // Save it again only after the delete has finished, or the delete could win.
+    if (!(await gone) || !was.saved) return;
+    if (!(await saveFlow(key, was).catch(() => false))) flowsStore.update((m) => (m[key] ? { ...m, [key]: { ...m[key], saved: false } } : m));
+  };
 }

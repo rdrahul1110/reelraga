@@ -121,7 +121,7 @@ export const SCRIPTS: ExampleScript[] = [
 
 export const HOME_FAQ = [
   { q: "What do I get when I type my handle?", a: "Your best Reels, why they worked, and 3 ideas to film next. The ideas take about a minute." },
-  { q: "Do I need to log in or share my password?", a: "No. We only read what anyone can see: your followers, captions and views. It works for Creator and Business accounts." },
+  { q: "Do I need to log in or share my password?", a: "No. We only read what anyone can see: your followers, captions and views. It works for Creator, Business and personal accounts. Personal ones take longer, about a minute." },
   { q: "What if I don’t post Reels yet?", a: "Tap “I don’t post Reels yet”, look through Reels from every niche, and make your own version of one you like." },
   { q: "Is it free?", a: "Early access is free. Later there will be a paid plan with extra features." },
   { q: "Can it guarantee my Reel goes viral?", a: "No tool can promise that. We show you what has worked, so every Reel you post is a better bet." },

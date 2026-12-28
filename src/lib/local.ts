@@ -75,6 +75,8 @@ export interface Profile {
   sub_style?: string;
   time_window?: TimeWindow;
   followers?: number;
+  /** True when followers is their real number. Missing when it only stands for a size like "1K–10K". */
+  followers_exact?: boolean;
   usual_views?: number;
   setup?: Setup;
   voice?: Voice;
@@ -113,7 +115,7 @@ export function getSessionId(): string {
 
 /** The p_profile JSON for the RPCs. */
 export function profilePayload(profile: Profile | null, sessionId: string, limit?: number): Record<string, unknown> {
-  const base = cleanProfile(profile ?? {});
+  const { followers_exact: _exact, ...base } = cleanProfile(profile ?? {});
   return {
     ...base,
     time_window: base.time_window ?? 30,

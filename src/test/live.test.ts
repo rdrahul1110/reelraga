@@ -3,9 +3,9 @@ import { newPeopleLine, reportFix, reportLines, splitSummary } from "@/lib/repor
 import { focusState, focusVerdict, progressLine, smallWin, usualFromSeries, weakestMetric } from "@/lib/loop";
 import { buildStylePlan, styleLabelText, styleReachLine, styleWhyLines } from "@/lib/stylePlan";
 import { describe, expect, it } from "vitest";
-import { breakoutTarget, checkinVerdict } from "@/lib/checkin";
+import { breakoutTarget, checkinVerdict, ownNumbers } from "@/lib/checkin";
 import { applyToggle } from "@/lib/feedback";
-import { asksLabel, breakoutLabel, earlyReason, fmtCount, fmtReach, isBreakout, lifestyleFinding, momentLabel, reasonGroup, songFitLabels, songMoveLabel, songRole, strongBasics, topBasics } from "@/lib/format";
+import { asksLabel, breakoutLabel, countHint, earlyReason, fmtCount, fmtReach, fmtVsFollowers, isBreakout, lifestyleFinding, momentLabel, parseCount, reasonGroup, songFitLabels, songMoveLabel, songRole, strongBasics, topBasics } from "@/lib/format";
 import { cleanProfile, profilePayload } from "@/lib/local";
 
 describe("number formatting", () => {
@@ -22,6 +22,23 @@ describe("number formatting", () => {
     expect(isBreakout(5)).toBe(true);
     expect(isBreakout(4.9)).toBe(false);
     expect(isBreakout(null)).toBe(false);
+  });
+});
+
+describe("numbers people type", () => {
+  it.each([
+    ["1200", 1200], ["1,200", 1200], ["1 200", 1200], ["1.2K", 1200], ["1.2 k views", 1200], ["12k+", 12000], ["1 lakh", 100000], ["1.5L", 150000], ["1,00,000", 100000], ["2 lakhs", 200000], ["1.97M", 1970000], ["1.5 crore", 15000000], ["0", 0],
+  ])("reads %s as %i", (text, n) => expect(parseCount(text)).toBe(n));
+  it.each(["", "abc", "1.2", "1.2.3K", "-5", "12 likes", "k"])("doesn't guess at %j", (text) => expect(parseCount(text)).toBeNull());
+  it("shows what it understood only when that isn't already on screen", () => {
+    expect(countHint("1 lakh")).toBe("= 1,00,000");
+    expect(countHint("1.2K")).toBe("= 1,200");
+    expect(countHint("1200")).toBeNull();
+    expect(countHint("abc")).toBeNull();
+  });
+  it("says what a multiple is compared with", () => {
+    expect(fmtVsFollowers(1851)).toBe("1,851× followers");
+    expect(fmtVsFollowers(null)).toBe("");
   });
 });
 
@@ -71,6 +88,17 @@ describe("check-in", () => {
     expect(checkinVerdict(15000, p)).toEqual({ kind: "breakout" });
     expect(checkinVerdict(6000, p)).toEqual({ kind: "multiple", times: 3 });
     expect(checkinVerdict(900, p)).toEqual({ kind: "not_yet" });
+  });
+  it("says nothing about how it did when they gave no numbers", () => {
+    expect(checkinVerdict(300, {})).toEqual({ kind: "logged" });
+    expect(checkinVerdict(300, ownNumbers({ followers: 50 }))).toEqual({ kind: "logged" });
+  });
+  it("uses only numbers that are really theirs", () => {
+    expect(ownNumbers({ followers: 500 })).toEqual({}); // "Under 1K"
+    expect(ownNumbers({ followers: 500, followers_exact: true })).toEqual({ followers: 500 });
+    expect(ownNumbers({ followers: 1234 })).toEqual({ followers: 1234 }); // typed before we kept followers_exact
+    expect(breakoutTarget(ownNumbers({ followers: 3000, usual_views: 800 }))).toBe(4000);
+    expect(profilePayload({ followers: 500, followers_exact: true }, "sid")).toEqual({ followers: 500, time_window: 30, session_id: "sid" });
   });
 });
 

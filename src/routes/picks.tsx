@@ -10,7 +10,7 @@ import { PickCard } from "@/components/explore/PickCard";
 import { StepLine } from "@/components/explore/StepLine";
 import { APP_NICHES, cleanHandle, enterNiche, handleOk, handlePicksQuery, isAppNiche, isMine, namesFrom, myHandleStore, rememberMe, nicheLabel, stillReading, type HandleReason, type HandleResult } from "@/lib/explore";
 import { fmtCount, fmtReach } from "@/lib/format";
-import { discoverPath, logEvent, type AppNiche } from "@/lib/landing";
+import { discoverPath, logEvent, startBrowsing, type AppNiche } from "@/lib/landing";
 import { useLocal, useProfile } from "@/lib/local";
 
 export const Route = createFileRoute("/picks")({
@@ -59,7 +59,7 @@ function Picks() {
       <TopBar title="Your report" />
       <main className="space-y-4 px-4 pb-10 pt-1">
         {hydrated && !ready ? (
-          <Box title={handle ? PROBLEMS.bad_handle.title : "Whose Reels should we match?"} body={handle ? PROBLEMS.bad_handle.body : "Type your Instagram handle. No password needed."} />
+          <Box title={handle ? PROBLEMS.bad_handle.title : "Whose Reels should we match?"} body={handle ? PROBLEMS.bad_handle.body : "Type your Instagram handle. No password needed."} handle={handle} />
         ) : !r ? (
           <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center" role="status">
             <Loader2 className="size-9 animate-spin text-pink-strong motion-reduce:animate-none" aria-hidden />
@@ -69,7 +69,7 @@ function Picks() {
             </div>
           </div>
         ) : !r.ok ? (
-          <Box title={PROBLEMS[r.reason].title} body={PROBLEMS[r.reason].body} />
+          <Box key={handle} title={PROBLEMS[r.reason].title} body={PROBLEMS[r.reason].body} handle={handle} noReels={r.reason === "no_reels"} />
         ) : !mine ? (
           <IsThisYou key={r.handle} r={r} />
         ) : (
@@ -92,7 +92,7 @@ function IsThisYou({ r }: { r: Extract<HandleResult, { ok: true }> }) {
         <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">Which account is yours?</h1>
         <p className="text-[16px] text-muted-foreground">Type it just like it appears on Instagram.</p>
         <div className="rounded-2xl border border-border bg-card p-4">
-          <HandleForm from="picks" button="Find it" />
+          <HandleForm from="picks" button="Find it" initial={r.handle} />
         </div>
       </div>
     );
@@ -115,18 +115,39 @@ function IsThisYou({ r }: { r: Extract<HandleResult, { ok: true }> }) {
   );
 }
 
-function Box({ title, body }: { title: string; body: string }) {
+function Box({ title, body, handle, noReels = false }: { title: string; body: string; handle: string; noReels?: boolean }) {
   return (
     <div className="space-y-5 pt-3">
       <div>
         <h1 className="text-balance text-[26px] font-extrabold leading-tight tracking-tight">{title}</h1>
         <p className="mt-2 text-[16px] leading-relaxed text-muted-foreground">{body}</p>
       </div>
-      <ExploreInstead title="Explore without a handle" />
+      {noReels ? <LookAround /> : <ExploreInstead title="Explore without a handle" />}
       <div className="rounded-2xl border border-border bg-card p-4">
-        <HandleForm from="picks" button="Try this one" />
+        <HandleForm from="picks" button="Try this one" initial={handle} />
       </div>
     </div>
+  );
+}
+
+/** For an account with no Reels yet: the same open door as "I don't post Reels yet" on the homepage. */
+function LookAround() {
+  const navigate = useNavigate();
+  return (
+    <section className="rounded-2xl bg-pink-soft p-5">
+      <h2 className="text-[18px] font-extrabold tracking-tight">Start with Reels that worked</h2>
+      <p className="mt-1 text-[14.5px] text-foreground/80">Look through Reels from every niche, and make your own version of one you like.</p>
+      <button
+        type="button"
+        onClick={() => {
+          logEvent("niche_tap", { from: "picks_no_reels" });
+          void navigate({ to: startBrowsing() });
+        }}
+        className="mt-3 min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]"
+      >
+        Show me Reels
+      </button>
+    </section>
   );
 }
 

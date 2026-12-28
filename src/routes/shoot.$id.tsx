@@ -92,6 +92,12 @@ function Plan({ id, d }: { id: string; d: ReelDetail }) {
     (missing.length ? missing : steps).forEach((s) => toggle(card, s.id, s.text));
     toast(missing.length ? "Added to your shoot plan" : "Removed from your shoot plan");
   };
+  const all = [
+    ...plan.cards.flatMap((c) => c.steps.map((s) => ({ card: c.key, id: s.id, text: s.text }))),
+    ...plan.shots.map((s) => ({ card: "shots", id: s.id, text: `${s.time} · ${s.title}: ${s.show}` })),
+    ...(editApp ? buildEditKit(d, editApp).map((k) => ({ card: "edit", id: k.id, text: kitText(k.title, k.text, editApp) })) : []),
+  ];
+  const missing = all.filter((s) => !isOn(`${id}:${s.card}:${s.id}`));
 
   return (
     <>
@@ -181,21 +187,21 @@ function Plan({ id, d }: { id: string; d: ReelDetail }) {
             <ListChecks className="size-4 text-primary-strong" aria-hidden />
             {mineHere === 0 ? "Nothing added yet" : `${mineHere} ${mineHere === 1 ? "step" : "steps"} in your shoot plan`}
           </p>
-          <button
+          {mineHere > 0 && (
+            <Link to="/plan" className={`${igButton} mt-2 h-11`}>
+              Open my shoot plan
+            </Link>
+          )}
+          {missing.length > 0 && <button
             type="button"
-            className={`${igButton} mt-2 h-11`}
+            className={`${mineHere > 0 ? secondaryButton : igButton} mt-2 h-11 w-full`}
             onClick={() => {
-              const all = [
-                ...plan.cards.flatMap((c) => c.steps.map((s) => ({ card: c.key, id: s.id, text: s.text }))),
-                ...plan.shots.map((s) => ({ card: "shots", id: s.id, text: `${s.time} · ${s.title}: ${s.show}` })),
-                ...(editApp ? buildEditKit(d, editApp).map((k) => ({ card: "edit", id: k.id, text: kitText(k.title, k.text, editApp) })) : []),
-              ];
-              all.filter((s) => !isOn(`${id}:${s.card}:${s.id}`)).forEach((s) => toggle(s.card, s.id, s.text));
+              missing.forEach((s) => toggle(s.card, s.id, s.text));
               toast("Whole plan added to your shoot plan");
             }}
           >
             <Plus className="size-4" aria-hidden /> Add the whole plan
-          </button>
+          </button>}
         </div>
       </BottomDock>
     </>
