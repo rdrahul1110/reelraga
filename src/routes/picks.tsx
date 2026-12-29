@@ -88,7 +88,7 @@ function IsThisYou({ r }: { r: Extract<HandleResult, { ok: true }> }) {
   const pic = r.profile?.pic;
   if (no)
     return (
-      <div className="space-y-4 pt-3">
+      <div data-no-tabs className="space-y-4 pt-3">
         <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">Which account is yours?</h1>
         <p className="text-[16px] text-muted-foreground">Type it just like it appears on Instagram.</p>
         <div className="rounded-2xl border border-border bg-card p-4">
@@ -97,7 +97,7 @@ function IsThisYou({ r }: { r: Extract<HandleResult, { ok: true }> }) {
       </div>
     );
   return (
-    <section className="flex min-h-[62vh] flex-col items-center justify-center text-center" aria-labelledby="you-h">
+    <section data-no-tabs className="flex min-h-[62vh] flex-col items-center justify-center text-center" aria-labelledby="you-h">
       <h1 id="you-h" className="text-[26px] font-extrabold tracking-tight">Is this your account?</h1>
       {pic && !broken ? (
         <img src={pic} alt="" onError={() => setBroken(true)} className="mt-6 size-28 rounded-full border border-border object-cover" />

@@ -28,8 +28,9 @@ export function BottomNav() {
     { id: "plan", to: "/ready", label: "Plan", Icon: ListChecks },
     { id: "you", to: "/connect", label: "You", Icon: UserRound },
   ];
+  // A step that needs one answer (data-no-tabs), such as "Is this your account?", hides the tabs.
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="[body:has([data-no-tabs])_&]:hidden fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[430px] border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
       <div className="flex h-14">
         {tabs.map(({ id, to, label, Icon }) => (
           <Link key={id} to={to} className={item(active === id)} aria-current={active === id ? "page" : undefined}>
