@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { ANGLE, SIZE } from "@/components/script/ShotFrame";
 import { fmtClock, fmtLakh } from "@/lib/format";
-import { LONG_STARTS, PARTS, SCRIPTS, SHORT_STARTS, median, reached } from "@/lib/homeShowcase";
+import { LONG_STARTS, PARTS, SCRIPTS, SHORT_STARTS, SHOT_LIST, median, reached } from "@/lib/homeShowcase";
 import { browseAllStore, fillGenre, openNiche, startAnswersStore, startBrowsing } from "@/lib/landing";
 import { profileStore } from "@/lib/local";
 
@@ -19,8 +20,17 @@ describe("homepage numbers", () => {
     expect(reached([1, 4, 7], 0)).toBe(-1);
     expect(reached([1, 4, 7], 5)).toBe(1);
   });
-  it("has a line and a shot for every part of each example script", () => {
-    for (const s of SCRIPTS) for (const list of [s.lines, s.shots, LONG_STARTS, SHORT_STARTS]) expect(list).toHaveLength(PARTS.length);
+  it("has a line for every part of each example script", () => {
+    for (const s of SCRIPTS) for (const list of [s.lines, LONG_STARTS, SHORT_STARTS]) expect(list).toHaveLength(PARTS.length);
+  });
+  it("films the parts of the shorter script, in order, with labels the app knows", () => {
+    const times = SHOT_LIST.map((x) => SHORT_STARTS[x.part]!);
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    for (const x of SHOT_LIST) {
+      expect(SCRIPTS[0]!.lines[x.part]).toBeTruthy();
+      expect(SIZE[x.size]).toBeTruthy();
+      expect(ANGLE[x.angle]).toBeTruthy();
+    }
   });
 });
 

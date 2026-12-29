@@ -241,8 +241,8 @@ export function Landing() {
               name="Shot list"
               tone="ink"
               title="Your phone is the whole film crew."
-              text="A drawing for every shot, with your words on screen as you practise."
-              label="A shot list playing one shot at a time beside a phone preview"
+              text="Start from a Reel you like. Get what to do, what to say and where to put your phone."
+              label="A real Reel beside an example shot list for your own version of it"
             >
               <FilmScene />
             </Feature>

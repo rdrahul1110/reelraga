@@ -78,31 +78,25 @@ export interface ExampleScript {
   niche: string;
   language: string;
   lines: string[];
-  shots: { size: string; text: string }[];
 }
 export const SCRIPTS: ExampleScript[] = [
   {
     niche: "Fitness",
     language: "Hinglish",
     lines: ["“Aaj bahut thak gaye, Monday se pakka.”", "“Har Monday ek naya bahana le aata hai.”", "“Ek saal baad wahi shoes, wahi excuse.”", "“Aaj bas das minute. Kal khud ho jayega.”"],
-    shots: [
-      { size: "full", text: "Run towards the camera, phone at chest height." },
-      { size: "full", text: "Same run, filmed from the side." },
-      { size: "hands_only", text: "Close-up of clean, unused shoes." },
-      { size: "wide", text: "Run away from the camera when the beat drops." },
-    ],
   },
   {
     niche: "Fashion",
     language: "English",
     lines: ["“I have nothing to wear.”", "“And the cupboard won’t even close.”", "“A year later: the same two kurtas.”", "“One old piece today, worn a new way.”"],
-    shots: [
-      { size: "full", text: "Stand in front of a full cupboard." },
-      { size: "waist", text: "Try to close the cupboard door." },
-      { size: "hands_only", text: "Hold up the same two kurtas." },
-      { size: "full", text: "Cut to the finished look. Turn and smile." },
-    ],
   },
+];
+
+/** The example shot list: the fitness script above, in its shorter version, made from WATCHED_REEL. Words and times come from that script. */
+export const SHOT_LIST: { part: number; does: string; size: string; angle: string }[] = [
+  { part: 0, does: "Sit on the bed, shoes in your hand.", size: "waist", angle: "eye" },
+  { part: 1, does: "Look at your phone. Put the shoes down.", size: "close", angle: "eye" },
+  { part: 3, does: "Tie the laces and run out of the frame.", size: "full", angle: "low" },
 ];
 
 export const HOME_FAQ = [

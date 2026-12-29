@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { AgeBadge } from "@/components/reel/AgeBadge";
 import { Cover } from "@/components/reel/Cover";
-import { Frame } from "@/components/script/ShotFrame";
+import { ANGLE, SIZE } from "@/components/script/ShotFrame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMotion, useScene } from "@/components/landing/scene";
 import { APP_NICHES } from "@/lib/explore";
 import { BREAKOUT_REACH, fmtCount, fmtClock, fmtLakh, fmtReach } from "@/lib/format";
-import { ACCOUNT, CAPTIONS, DEEP, IDEAS, LONG_STARTS, LOOK, PARTS, QUICK, REEL_SEC, RESULT_REEL, SCRIPTS, SHORT_STARTS, WATCHED_REEL, at as entry, homeShowcaseQuery, median, reached, type Moment, type ShowReel } from "@/lib/homeShowcase";
+import { ACCOUNT, CAPTIONS, DEEP, IDEAS, LONG_STARTS, LOOK, PARTS, QUICK, REEL_SEC, RESULT_REEL, SCRIPTS, SHORT_STARTS, SHOT_LIST, WATCHED_REEL, at as entry, homeShowcaseQuery, median, reached, type Moment, type ShowReel } from "@/lib/homeShowcase";
 
 const fade = "transition-opacity duration-500";
 
@@ -190,42 +190,41 @@ export function ScriptScene() {
 }
 
 const SHOT_TICKS = 6;
-/** Three of the four parts, as in the shorter script. */
-const FILMED = [0, 1, 3];
-/** The shot list, one shot at a time, with the words lighting up as in practice mode. */
+/** A real Reel, and the shot list for your own version of it. One shot is lit at a time. */
 export function FilmScene() {
-  const loop = SHOT_TICKS * FILMED.length;
-  const [ref, t] = useScene<HTMLDivElement>(loop * SCRIPTS.length, 1, 3);
-  const s = entry(SCRIPTS, Math.floor(t / loop));
-  const now = Math.floor((t % loop) / SHOT_TICKS);
-  const shots = FILMED.map((i) => entry(s.shots, i));
-  const said = entry(s.lines, entry(FILMED, now)).split(" ");
-  const lit = Math.ceil(((((t % loop) % SHOT_TICKS) + 1) / (SHOT_TICKS - 1)) * said.length);
+  const [ref, t] = useScene<HTMLDivElement>(SHOT_TICKS * SHOT_LIST.length, 1, 1);
+  const now = Math.floor(t / SHOT_TICKS);
+  const reel = useQuery(homeShowcaseQuery).data?.reels[WATCHED_REEL];
+  const script = entry(SCRIPTS, 0);
   return (
-    <div ref={ref} className="flex flex-wrap items-center gap-[22px] rounded-[26px] bg-ink-raised px-5 py-[22px] text-ink-foreground">
-      <div className="flex flex-[1.25_1_270px] flex-col gap-2">
-        {shots.map((x, i) => (
-          <div key={i} className={`flex min-h-[98px] items-center gap-3.5 rounded-2xl p-[9px] pr-[13px] transition-colors duration-500 ${i === now ? "bg-card text-foreground" : "text-ink-foreground/80"}`}>
-            <Frame shot={{ size: x.size, layout: "full" }} className="h-20 w-[45px] shrink-0 rounded-[9px]" />
-            <div>
-              <span className={`text-[14px] font-bold ${i === now ? "text-pink-strong" : "text-pink-bright"}`}>
-                Shot {i + 1}, {fmtClock(entry(SHORT_STARTS, entry(FILMED, i)))}
-              </span>
-              <p className="mt-0.5 text-[16px] font-semibold leading-[1.38]">{x.text}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-[1_1_230px] flex-col items-center gap-3.5">
-        <div className="relative aspect-[9/16] w-full max-w-[250px] overflow-hidden rounded-[32px] border-[6px] border-black bg-black">
-          <Frame shot={{ size: entry(shots, now).size, layout: "full" }} className="absolute inset-0 size-full" />
-          <p className="absolute inset-x-0 bottom-0 min-h-24 bg-black/75 px-3 pb-4 pt-[13px] text-center text-[17px] font-bold leading-[1.35]">
-            <span className="text-teleprompter">{said.slice(0, lit).join(" ")}</span> {said.slice(lit).join(" ")}
-          </p>
+    <div ref={ref} className="flex flex-wrap items-center gap-6">
+      <div className="mx-auto w-full max-w-[200px] lg:max-w-[230px]">
+        <div className="relative aspect-[9/16] overflow-hidden rounded-[22px] bg-ink-raised">
+          <Shot reel={reel} />
         </div>
-        <div className="flex w-full max-w-[250px] gap-1">
-          {shots.map((_, i) => (
-            <span key={i} className={`h-1.5 flex-1 rounded transition-colors ${i === now ? "bg-ig-pink" : i < now ? "bg-ink-foreground/80" : "bg-ink-foreground/25"}`} />
+        <p className="mt-3 text-[15px] font-bold leading-snug">The Reel you liked</p>
+        <p className="truncate text-[15px] leading-snug text-ink-foreground/80">{reel ? `@${reel.handle}` : "\u00a0"}</p>
+        <p className="text-[15px] leading-snug text-ink-foreground/80">{reel ? `${fmtLakh(reel.views)} views` : "\u00a0"}</p>
+      </div>
+      <div className="min-w-0 flex-[1_1_300px] rounded-[22px] bg-card p-5 text-foreground sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <b className="text-[20px] tracking-tight">Your shot list</b>
+          <ExampleTag />
+        </div>
+        <div className="mt-3">
+          {SHOT_LIST.map((x, i) => (
+            <div key={x.part} className="flex gap-4 border-t border-border py-4 last:pb-0">
+              <b className={`w-10 shrink-0 text-[17px] tabular-nums ${i === now ? "text-pink-strong" : ""}`}>{fmtClock(entry(SHORT_STARTS, x.part))}</b>
+              <div className="min-w-0">
+                <p className="text-[18px] font-bold leading-[1.3] tracking-tight">{x.does}</p>
+                <p className="mt-1 text-[16px] leading-normal">
+                  <span className={`rounded box-decoration-clone px-1 -mx-1 ${i === now ? "bg-pink-soft text-pink-strong" : "text-foreground/80"}`}>{entry(script.lines, x.part)}</span>
+                </p>
+                <p className="mt-1.5 text-[14px] text-muted-foreground">
+                  {SIZE[x.size]} · {ANGLE[x.angle]}
+                </p>
+              </div>
+            </div>
           ))}
         </div>
       </div>
