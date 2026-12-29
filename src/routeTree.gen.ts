@@ -11,36 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
-import { Route as BrowseRouteImport } from './routes/browse'
-import { Route as CreatorsRouteImport } from './routes/creators'
-import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as FeedRouteImport } from './routes/feed'
-import { Route as HomeRouteImport } from './routes/home'
-import { Route as IdeasRouteImport } from './routes/ideas'
 import { Route as LaneRouteImport } from './routes/lane'
-import { Route as PicksRouteImport } from './routes/picks'
 import { Route as PlanRouteImport } from './routes/plan'
 import { Route as ReadyRouteImport } from './routes/ready'
-import { Route as ReportRouteImport } from './routes/report'
-import { Route as ScriptsRouteImport } from './routes/scripts'
-import { Route as SongsRouteImport } from './routes/songs'
-import { Route as StartRouteImport } from './routes/start'
 import { Route as CheckinIdRouteImport } from './routes/checkin.$id'
-import { Route as ConnectIndexRouteImport } from './routes/connect.index'
-import { Route as ConnectCallbackRouteImport } from './routes/connect.callback'
-import { Route as ConnectMeRouteImport } from './routes/connect.me'
-import { Route as ConnectPlaybookRouteImport } from './routes/connect.playbook'
-import { Route as ConnectReelsRouteImport } from './routes/connect.reels'
-import { Route as ConnectTwinsRouteImport } from './routes/connect.twins'
-import { Route as CreatorHandleRouteImport } from './routes/creator.$handle'
-import { Route as EarlyNicheRouteImport } from './routes/early.$niche'
-import { Route as ForKeyRouteImport } from './routes/for.$key'
 import { Route as ReelIdRouteImport } from './routes/reel.$id'
-import { Route as ScriptIdRouteImport } from './routes/script.$id'
-import { Route as ScriptNewRouteImport } from './routes/script.new'
-import { Route as ShootIdRouteImport } from './routes/shoot.$id'
-import { Route as StyleIndexRouteImport } from './routes/style.index'
-import { Route as StyleIdRouteImport } from './routes/style.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,44 +28,14 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BrowseRoute = BrowseRouteImport.update({
-  id: '/browse',
-  path: '/browse',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CreatorsRoute = CreatorsRouteImport.update({
-  id: '/creators',
-  path: '/creators',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ExploreRoute = ExploreRouteImport.update({
-  id: '/explore',
-  path: '/explore',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const FeedRoute = FeedRouteImport.update({
   id: '/feed',
   path: '/feed',
   getParentRoute: () => rootRouteImport,
 } as any)
-const HomeRoute = HomeRouteImport.update({
-  id: '/home',
-  path: '/home',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const IdeasRoute = IdeasRouteImport.update({
-  id: '/ideas',
-  path: '/ideas',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LaneRoute = LaneRouteImport.update({
   id: '/lane',
   path: '/lane',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PicksRoute = PicksRouteImport.update({
-  id: '/picks',
-  path: '/picks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlanRoute = PlanRouteImport.update({
@@ -102,74 +48,9 @@ const ReadyRoute = ReadyRouteImport.update({
   path: '/ready',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ReportRoute = ReportRouteImport.update({
-  id: '/report',
-  path: '/report',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScriptsRoute = ScriptsRouteImport.update({
-  id: '/scripts',
-  path: '/scripts',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SongsRoute = SongsRouteImport.update({
-  id: '/songs',
-  path: '/songs',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StartRoute = StartRouteImport.update({
-  id: '/start',
-  path: '/start',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const CheckinIdRoute = CheckinIdRouteImport.update({
   id: '/checkin/$id',
   path: '/checkin/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ConnectIndexRoute = ConnectIndexRouteImport.update({
-  id: '/connect/',
-  path: '/connect/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ConnectCallbackRoute = ConnectCallbackRouteImport.update({
-  id: '/connect/callback',
-  path: '/connect/callback',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ConnectMeRoute = ConnectMeRouteImport.update({
-  id: '/connect/me',
-  path: '/connect/me',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ConnectPlaybookRoute = ConnectPlaybookRouteImport.update({
-  id: '/connect/playbook',
-  path: '/connect/playbook',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ConnectReelsRoute = ConnectReelsRouteImport.update({
-  id: '/connect/reels',
-  path: '/connect/reels',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ConnectTwinsRoute = ConnectTwinsRouteImport.update({
-  id: '/connect/twins',
-  path: '/connect/twins',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CreatorHandleRoute = CreatorHandleRouteImport.update({
-  id: '/creator/$handle',
-  path: '/creator/$handle',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EarlyNicheRoute = EarlyNicheRouteImport.update({
-  id: '/early/$niche',
-  path: '/early/$niche',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ForKeyRoute = ForKeyRouteImport.update({
-  id: '/for/$key',
-  path: '/for/$key',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReelIdRoute = ReelIdRouteImport.update({
@@ -177,273 +58,80 @@ const ReelIdRoute = ReelIdRouteImport.update({
   path: '/reel/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ScriptIdRoute = ScriptIdRouteImport.update({
-  id: '/script/$id',
-  path: '/script/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ScriptNewRoute = ScriptNewRouteImport.update({
-  id: '/script/new',
-  path: '/script/new',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ShootIdRoute = ShootIdRouteImport.update({
-  id: '/shoot/$id',
-  path: '/shoot/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StyleIndexRoute = StyleIndexRouteImport.update({
-  id: '/style/',
-  path: '/style/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StyleIdRoute = StyleIdRouteImport.update({
-  id: '/style/$id',
-  path: '/style/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/browse': typeof BrowseRoute
-  '/creators': typeof CreatorsRoute
-  '/explore': typeof ExploreRoute
   '/feed': typeof FeedRoute
-  '/home': typeof HomeRoute
-  '/ideas': typeof IdeasRoute
   '/lane': typeof LaneRoute
-  '/picks': typeof PicksRoute
   '/plan': typeof PlanRoute
   '/ready': typeof ReadyRoute
-  '/report': typeof ReportRoute
-  '/scripts': typeof ScriptsRoute
-  '/songs': typeof SongsRoute
-  '/start': typeof StartRoute
   '/checkin/$id': typeof CheckinIdRoute
-  '/connect/callback': typeof ConnectCallbackRoute
-  '/connect/me': typeof ConnectMeRoute
-  '/connect/playbook': typeof ConnectPlaybookRoute
-  '/connect/reels': typeof ConnectReelsRoute
-  '/connect/twins': typeof ConnectTwinsRoute
-  '/creator/$handle': typeof CreatorHandleRoute
-  '/early/$niche': typeof EarlyNicheRoute
-  '/for/$key': typeof ForKeyRoute
   '/reel/$id': typeof ReelIdRoute
-  '/script/$id': typeof ScriptIdRoute
-  '/script/new': typeof ScriptNewRoute
-  '/shoot/$id': typeof ShootIdRoute
-  '/style/$id': typeof StyleIdRoute
-  '/connect/': typeof ConnectIndexRoute
-  '/style/': typeof StyleIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/browse': typeof BrowseRoute
-  '/creators': typeof CreatorsRoute
-  '/explore': typeof ExploreRoute
   '/feed': typeof FeedRoute
-  '/home': typeof HomeRoute
-  '/ideas': typeof IdeasRoute
   '/lane': typeof LaneRoute
-  '/picks': typeof PicksRoute
   '/plan': typeof PlanRoute
   '/ready': typeof ReadyRoute
-  '/report': typeof ReportRoute
-  '/scripts': typeof ScriptsRoute
-  '/songs': typeof SongsRoute
-  '/start': typeof StartRoute
   '/checkin/$id': typeof CheckinIdRoute
-  '/connect/callback': typeof ConnectCallbackRoute
-  '/connect/me': typeof ConnectMeRoute
-  '/connect/playbook': typeof ConnectPlaybookRoute
-  '/connect/reels': typeof ConnectReelsRoute
-  '/connect/twins': typeof ConnectTwinsRoute
-  '/creator/$handle': typeof CreatorHandleRoute
-  '/early/$niche': typeof EarlyNicheRoute
-  '/for/$key': typeof ForKeyRoute
   '/reel/$id': typeof ReelIdRoute
-  '/script/$id': typeof ScriptIdRoute
-  '/script/new': typeof ScriptNewRoute
-  '/shoot/$id': typeof ShootIdRoute
-  '/style/$id': typeof StyleIdRoute
-  '/connect': typeof ConnectIndexRoute
-  '/style': typeof StyleIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
-  '/browse': typeof BrowseRoute
-  '/creators': typeof CreatorsRoute
-  '/explore': typeof ExploreRoute
   '/feed': typeof FeedRoute
-  '/home': typeof HomeRoute
-  '/ideas': typeof IdeasRoute
   '/lane': typeof LaneRoute
-  '/picks': typeof PicksRoute
   '/plan': typeof PlanRoute
   '/ready': typeof ReadyRoute
-  '/report': typeof ReportRoute
-  '/scripts': typeof ScriptsRoute
-  '/songs': typeof SongsRoute
-  '/start': typeof StartRoute
   '/checkin/$id': typeof CheckinIdRoute
-  '/connect/callback': typeof ConnectCallbackRoute
-  '/connect/me': typeof ConnectMeRoute
-  '/connect/playbook': typeof ConnectPlaybookRoute
-  '/connect/reels': typeof ConnectReelsRoute
-  '/connect/twins': typeof ConnectTwinsRoute
-  '/creator/$handle': typeof CreatorHandleRoute
-  '/early/$niche': typeof EarlyNicheRoute
-  '/for/$key': typeof ForKeyRoute
   '/reel/$id': typeof ReelIdRoute
-  '/script/$id': typeof ScriptIdRoute
-  '/script/new': typeof ScriptNewRoute
-  '/shoot/$id': typeof ShootIdRoute
-  '/style/$id': typeof StyleIdRoute
-  '/connect/': typeof ConnectIndexRoute
-  '/style/': typeof StyleIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/about'
-    | '/browse'
-    | '/creators'
-    | '/explore'
     | '/feed'
-    | '/home'
-    | '/ideas'
     | '/lane'
-    | '/picks'
     | '/plan'
     | '/ready'
-    | '/report'
-    | '/scripts'
-    | '/songs'
-    | '/start'
     | '/checkin/$id'
-    | '/connect/callback'
-    | '/connect/me'
-    | '/connect/playbook'
-    | '/connect/reels'
-    | '/connect/twins'
-    | '/creator/$handle'
-    | '/early/$niche'
-    | '/for/$key'
     | '/reel/$id'
-    | '/script/$id'
-    | '/script/new'
-    | '/shoot/$id'
-    | '/style/$id'
-    | '/connect/'
-    | '/style/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
-    | '/browse'
-    | '/creators'
-    | '/explore'
     | '/feed'
-    | '/home'
-    | '/ideas'
     | '/lane'
-    | '/picks'
     | '/plan'
     | '/ready'
-    | '/report'
-    | '/scripts'
-    | '/songs'
-    | '/start'
     | '/checkin/$id'
-    | '/connect/callback'
-    | '/connect/me'
-    | '/connect/playbook'
-    | '/connect/reels'
-    | '/connect/twins'
-    | '/creator/$handle'
-    | '/early/$niche'
-    | '/for/$key'
     | '/reel/$id'
-    | '/script/$id'
-    | '/script/new'
-    | '/shoot/$id'
-    | '/style/$id'
-    | '/connect'
-    | '/style'
   id:
     | '__root__'
     | '/'
     | '/about'
-    | '/browse'
-    | '/creators'
-    | '/explore'
     | '/feed'
-    | '/home'
-    | '/ideas'
     | '/lane'
-    | '/picks'
     | '/plan'
     | '/ready'
-    | '/report'
-    | '/scripts'
-    | '/songs'
-    | '/start'
     | '/checkin/$id'
-    | '/connect/callback'
-    | '/connect/me'
-    | '/connect/playbook'
-    | '/connect/reels'
-    | '/connect/twins'
-    | '/creator/$handle'
-    | '/early/$niche'
-    | '/for/$key'
     | '/reel/$id'
-    | '/script/$id'
-    | '/script/new'
-    | '/shoot/$id'
-    | '/style/$id'
-    | '/connect/'
-    | '/style/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
-  BrowseRoute: typeof BrowseRoute
-  CreatorsRoute: typeof CreatorsRoute
-  ExploreRoute: typeof ExploreRoute
   FeedRoute: typeof FeedRoute
-  HomeRoute: typeof HomeRoute
-  IdeasRoute: typeof IdeasRoute
   LaneRoute: typeof LaneRoute
-  PicksRoute: typeof PicksRoute
   PlanRoute: typeof PlanRoute
   ReadyRoute: typeof ReadyRoute
-  ReportRoute: typeof ReportRoute
-  ScriptsRoute: typeof ScriptsRoute
-  SongsRoute: typeof SongsRoute
-  StartRoute: typeof StartRoute
   CheckinIdRoute: typeof CheckinIdRoute
-  ConnectCallbackRoute: typeof ConnectCallbackRoute
-  ConnectMeRoute: typeof ConnectMeRoute
-  ConnectPlaybookRoute: typeof ConnectPlaybookRoute
-  ConnectReelsRoute: typeof ConnectReelsRoute
-  ConnectTwinsRoute: typeof ConnectTwinsRoute
-  CreatorHandleRoute: typeof CreatorHandleRoute
-  EarlyNicheRoute: typeof EarlyNicheRoute
-  ForKeyRoute: typeof ForKeyRoute
   ReelIdRoute: typeof ReelIdRoute
-  ScriptIdRoute: typeof ScriptIdRoute
-  ScriptNewRoute: typeof ScriptNewRoute
-  ShootIdRoute: typeof ShootIdRoute
-  StyleIdRoute: typeof StyleIdRoute
-  ConnectIndexRoute: typeof ConnectIndexRoute
-  StyleIndexRoute: typeof StyleIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -462,27 +150,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/browse': {
-      id: '/browse'
-      path: '/browse'
-      fullPath: '/browse'
-      preLoaderRoute: typeof BrowseRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/creators': {
-      id: '/creators'
-      path: '/creators'
-      fullPath: '/creators'
-      preLoaderRoute: typeof CreatorsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/explore': {
-      id: '/explore'
-      path: '/explore'
-      fullPath: '/explore'
-      preLoaderRoute: typeof ExploreRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/feed': {
       id: '/feed'
       path: '/feed'
@@ -490,32 +157,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FeedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/home': {
-      id: '/home'
-      path: '/home'
-      fullPath: '/home'
-      preLoaderRoute: typeof HomeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ideas': {
-      id: '/ideas'
-      path: '/ideas'
-      fullPath: '/ideas'
-      preLoaderRoute: typeof IdeasRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/lane': {
       id: '/lane'
       path: '/lane'
       fullPath: '/lane'
       preLoaderRoute: typeof LaneRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/picks': {
-      id: '/picks'
-      path: '/picks'
-      fullPath: '/picks'
-      preLoaderRoute: typeof PicksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/plan': {
@@ -532,102 +178,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReadyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/report': {
-      id: '/report'
-      path: '/report'
-      fullPath: '/report'
-      preLoaderRoute: typeof ReportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/scripts': {
-      id: '/scripts'
-      path: '/scripts'
-      fullPath: '/scripts'
-      preLoaderRoute: typeof ScriptsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/songs': {
-      id: '/songs'
-      path: '/songs'
-      fullPath: '/songs'
-      preLoaderRoute: typeof SongsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/start': {
-      id: '/start'
-      path: '/start'
-      fullPath: '/start'
-      preLoaderRoute: typeof StartRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/checkin/$id': {
       id: '/checkin/$id'
       path: '/checkin/$id'
       fullPath: '/checkin/$id'
       preLoaderRoute: typeof CheckinIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/connect/': {
-      id: '/connect/'
-      path: '/connect'
-      fullPath: '/connect/'
-      preLoaderRoute: typeof ConnectIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/connect/callback': {
-      id: '/connect/callback'
-      path: '/connect/callback'
-      fullPath: '/connect/callback'
-      preLoaderRoute: typeof ConnectCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/connect/me': {
-      id: '/connect/me'
-      path: '/connect/me'
-      fullPath: '/connect/me'
-      preLoaderRoute: typeof ConnectMeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/connect/playbook': {
-      id: '/connect/playbook'
-      path: '/connect/playbook'
-      fullPath: '/connect/playbook'
-      preLoaderRoute: typeof ConnectPlaybookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/connect/reels': {
-      id: '/connect/reels'
-      path: '/connect/reels'
-      fullPath: '/connect/reels'
-      preLoaderRoute: typeof ConnectReelsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/connect/twins': {
-      id: '/connect/twins'
-      path: '/connect/twins'
-      fullPath: '/connect/twins'
-      preLoaderRoute: typeof ConnectTwinsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/creator/$handle': {
-      id: '/creator/$handle'
-      path: '/creator/$handle'
-      fullPath: '/creator/$handle'
-      preLoaderRoute: typeof CreatorHandleRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/early/$niche': {
-      id: '/early/$niche'
-      path: '/early/$niche'
-      fullPath: '/early/$niche'
-      preLoaderRoute: typeof EarlyNicheRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/for/$key': {
-      id: '/for/$key'
-      path: '/for/$key'
-      fullPath: '/for/$key'
-      preLoaderRoute: typeof ForKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reel/$id': {
@@ -637,77 +192,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReelIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/script/$id': {
-      id: '/script/$id'
-      path: '/script/$id'
-      fullPath: '/script/$id'
-      preLoaderRoute: typeof ScriptIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/script/new': {
-      id: '/script/new'
-      path: '/script/new'
-      fullPath: '/script/new'
-      preLoaderRoute: typeof ScriptNewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/shoot/$id': {
-      id: '/shoot/$id'
-      path: '/shoot/$id'
-      fullPath: '/shoot/$id'
-      preLoaderRoute: typeof ShootIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/style/': {
-      id: '/style/'
-      path: '/style'
-      fullPath: '/style/'
-      preLoaderRoute: typeof StyleIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/style/$id': {
-      id: '/style/$id'
-      path: '/style/$id'
-      fullPath: '/style/$id'
-      preLoaderRoute: typeof StyleIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
-  BrowseRoute: BrowseRoute,
-  CreatorsRoute: CreatorsRoute,
-  ExploreRoute: ExploreRoute,
   FeedRoute: FeedRoute,
-  HomeRoute: HomeRoute,
-  IdeasRoute: IdeasRoute,
   LaneRoute: LaneRoute,
-  PicksRoute: PicksRoute,
   PlanRoute: PlanRoute,
   ReadyRoute: ReadyRoute,
-  ReportRoute: ReportRoute,
-  ScriptsRoute: ScriptsRoute,
-  SongsRoute: SongsRoute,
-  StartRoute: StartRoute,
   CheckinIdRoute: CheckinIdRoute,
-  ConnectCallbackRoute: ConnectCallbackRoute,
-  ConnectMeRoute: ConnectMeRoute,
-  ConnectPlaybookRoute: ConnectPlaybookRoute,
-  ConnectReelsRoute: ConnectReelsRoute,
-  ConnectTwinsRoute: ConnectTwinsRoute,
-  CreatorHandleRoute: CreatorHandleRoute,
-  EarlyNicheRoute: EarlyNicheRoute,
-  ForKeyRoute: ForKeyRoute,
   ReelIdRoute: ReelIdRoute,
-  ScriptIdRoute: ScriptIdRoute,
-  ScriptNewRoute: ScriptNewRoute,
-  ShootIdRoute: ShootIdRoute,
-  StyleIdRoute: StyleIdRoute,
-  ConnectIndexRoute: ConnectIndexRoute,
-  StyleIndexRoute: StyleIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
