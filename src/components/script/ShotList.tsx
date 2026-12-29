@@ -3,11 +3,13 @@ import { Loader2, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { Cover } from "@/components/reel/Cover";
 import { igButton } from "@/components/app/ui-classes";
+import { GuidedEntry, GuidedShooting } from "@/components/script/GuidedShooting";
 import { ANGLE, CUT, LAYOUT, SIZE } from "@/components/script/ShotFrame";
 import { supabase } from "@/lib/supabase";
 import { makeShotVoice, SHOT_VOICES, type ShotVoice } from "@/lib/api";
 import { reelClock } from "@/lib/format";
-import { checksStore, toggleCheck, useLocal } from "@/lib/local";
+import { checksStore, GUIDED_SHOOT_KEY, guidedShootStore, toggleCheck, useLocal } from "@/lib/local";
+import { estimatedSecondsLabel, prepareGuidedPlan, readGuideProgress, type GuidedPlan, type GuideProgress } from "@/lib/guidedShoot";
 import { filmingSteps, shotTiming, type Shot, type ShotBoard, type VoiceClip } from "@/lib/shotList";
 
 /** What the script was made from: a Reel, or their own idea. */
@@ -39,11 +41,41 @@ export function ShotList({ videoId, board, stale, busy, error, onMake, voice, li
         <button type="button" onClick={onMake} className={igButton}>{stale ? "Update my shot list" : "Make my shot list"}</button>
       </div>
     );
-  return <Board key={board.shots.map((s) => s.say.join(" ")).join("|")} videoId={videoId} board={board} voice={voice} listKey={listKey} from={from} />;
+  const plan = prepareGuidedPlan(board);
+  if (!plan)
+    return (
+      <div className="space-y-3 rounded-xl border border-border bg-card p-5 text-center">
+        <p className="text-[16px] font-extrabold">We couldn't read this shot list</p>
+        <p className="text-[13.5px] text-muted-foreground">Some shot numbers or instructions are missing. Retry before filming.</p>
+        {error && <p className="text-[13px] font-semibold text-destructive" role="alert">{error}</p>}
+        <button type="button" onClick={onMake} className={igButton}>Retry shot list</button>
+      </div>
+    );
+  return <Board key={JSON.stringify([listKey, plan.version])} videoId={videoId} plan={plan} voice={voice} listKey={listKey} from={from} />;
 }
 
-function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; listKey: string; videoId: string; board: ShotBoard; voice?: "he" | "she" | undefined }) {
+function Board({ videoId, plan, voice, listKey, from }: { from: ShotSource; listKey: string; videoId: string; plan: GuidedPlan; voice?: "he" | "she" | undefined }) {
+  const { board } = plan;
   const { shots } = board;
+  const savedProgress = useLocal(guidedShootStore);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [memoryProgress, setMemoryProgress] = useState<GuideProgress | null>(null);
+  const [persisted, setPersisted] = useState(true);
+  const progress = readGuideProgress(plan, memoryProgress ?? savedProgress?.[listKey]);
+  const saveProgress = (p: GuideProgress) => {
+    const next = { ...p, updatedAt: new Date().toISOString() };
+    guidedShootStore.update((prev) => ({ ...prev, [listKey]: next }));
+    // The existing store is best-effort. Verify persistence, and keep progress in memory if it fails.
+    try {
+      const raw = window.localStorage.getItem(GUIDED_SHOOT_KEY);
+      if (!raw || JSON.stringify(JSON.parse(raw)[listKey]) !== JSON.stringify(next)) throw new Error("storage");
+      setMemoryProgress(null);
+      setPersisted(true);
+    } catch {
+      setMemoryProgress(next);
+      setPersisted(false);
+    }
+  };
   const ticked = useLocal(checksStore)[listKey] ?? [];
   const [speaker, setSpeaker] = useState<ShotVoice>(voice === "she" ? "ritu" : "shubh");
   const [clips, setClips] = useState<VoiceClip[] | null>(null);
@@ -114,20 +146,23 @@ function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; lis
   };
   // PAID: runs only from this button
   const makeVoice = async () => {
+    if (making) return;
     setMaking(true);
     setVoiceError(null);
-    const r = await makeShotVoice({ video_id: videoId, speaker, shots: shots.filter((s) => s.say.length).map((s) => ({ n: s.n, text: s.say.join(" ") })) });
     try {
+      const r = await makeShotVoice({ video_id: videoId, speaker, shots: shots.filter((s) => s.say.length).map((s) => ({ n: s.n, text: s.say.join(" ") })) });
       if (!r.clips) throw new Error(r.message);
       // download first, so every shot starts exactly on time
-      const ready = await Promise.all(r.clips.map(async (c) => {
+      const valid = r.clips.filter((c) => shots.some((s) => s.n === c.n && s.say.length > 0) && typeof c.url === "string" && Boolean(c.url) && Number.isFinite(c.dur) && c.dur > 0);
+      if (!valid.length) throw new Error("No usable voice clips returned.");
+      const ready = await Promise.all(valid.map(async (c) => {
         const res = await fetch(c.url);
         if (!res.ok) throw new Error();
         return { ...c, url: URL.createObjectURL(await res.blob()) };
       }));
       seek(0, false);
       setClips(ready);
-      toast("Voice ready. Press Play.");
+      toast("Voice ready. Listen when you are ready.");
     } catch (e) {
       setVoiceError((e instanceof Error && e.message) || "Couldn't load the voice. Try again.");
     }
@@ -142,7 +177,11 @@ function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; lis
   return (
     <div className="space-y-5">
       <MadeFrom from={from} />
-      <div ref={top} className="scroll-mt-16 rounded-2xl bg-[#17111d] p-3 text-[#f6eff8]">
+      <GuidedEntry plan={plan} progress={progress} persisted={persisted} onOpen={() => { setPlaying(false); stop(); if (!progress.updatedAt) saveProgress(progress); setGuideOpen(true); }} />
+      {guideOpen && <GuidedShooting plan={plan} progress={progress} onSave={saveProgress} onClose={() => setGuideOpen(false)}
+        persisted={persisted} clips={clips} makingVoice={making} voiceError={voiceError} onMakeVoice={() => void makeVoice()}
+        referenceHandle={"handle" in from ? from.handle : undefined} />}
+      {plan.previewReady ? <div ref={top} className="scroll-mt-16 rounded-2xl bg-[#17111d] p-3 text-[#f6eff8]">
         <div className="flex min-h-[350px] flex-col px-2 pb-2 pt-1">
           <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-white/75">
             <span>Shot {s.n} of {shots.length}</span>
@@ -195,11 +234,12 @@ function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; lis
           )}
           {voiceError && <p className="mt-2 text-[13px] font-semibold text-[#ffb3c9]" role="alert">{voiceError}</p>}
         </div>}
-      </div>
+      </div> : <p className="rounded-xl border border-border bg-card p-3 text-[13px] text-muted-foreground">The timed preview needs more complete timing and dialogue data. You can still use guided shooting for the available instructions.</p>}
 
       <section>
         <h2 className="text-[18px] font-extrabold">Before you film</h2>
         <div className="mt-2 space-y-3 rounded-xl border border-border bg-card p-3.5">
+          {board.setups.length === 0 && board.inset_list.length === 0 && <p className="text-[13px] text-muted-foreground">No preparation details supplied. Review each shot before filming.</p>}
           {board.setups.map((x) => (
             <div key={x.id}>
               <h3 className="text-[15px] font-extrabold">Setup {x.id} · {x.place}</h3>
@@ -220,7 +260,7 @@ function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; lis
       <section>
         <h2 className="text-[18px] font-extrabold">Your {shots.length} shots</h2>
         <div className="mt-2 space-y-3">
-          {shots.map((x, i) => <ShotCard key={x.n} from={from} shot={x} secs={timing.shots[i]!.t1 - timing.shots[i]!.t0} onPlay={() => { seek(timing.shots[i]!.t0 + 0.01, true); top.current?.scrollIntoView({ behavior: "smooth" }); }} />)}
+          {shots.map((x, i) => <ShotCard key={x.n} from={from} shot={x} secs={plan.previewReady ? timing.shots[i]!.t1 - timing.shots[i]!.t0 : plan.seconds[x.n] ?? null} onPlay={plan.previewReady ? () => { seek(timing.shots[i]!.t0 + 0.01, true); top.current?.scrollIntoView({ behavior: "smooth" }); } : undefined} />)}
         </div>
       </section>
 
@@ -228,7 +268,9 @@ function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; lis
         <h2 className="text-[18px] font-extrabold">Film in this order</h2>
         <p className="text-[13px] text-muted-foreground">Similar takes go together, so you move the phone less.</p>
         <ol className="mt-2 space-y-2">
-          {filmingSteps(board, (z) => SIZE[z] ?? z).map((x, i) => (
+          {(board.shoot_order.every((g) => board.setups.some((s) => s.id === g.setup))
+            ? filmingSteps(board, (z) => SIZE[z] || "Framing not specified")
+            : plan.order.map((n) => ({ title: `Shot ${n}`, detail: board.shots.find((s) => s.n === n)?.beat_name || "" }))).map((x, i) => (
             <li key={i} className="flex gap-3 rounded-xl border border-border bg-card p-3">
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-pink-strong text-[13px] font-extrabold text-white">{i + 1}</span>
               <div className="min-w-0"><b className="text-[14.5px]">{x.title}</b>{x.detail && <p className="text-[13px] text-muted-foreground">{x.detail}</p>}</div>
@@ -253,12 +295,12 @@ function Rows({ rows }: { rows: [string, string | undefined][] }) {
   );
 }
 
-function ShotCard({ shot: x, secs, onPlay, from }: { shot: Shot; secs: number; onPlay: () => void; from: ShotSource }) {
+function ShotCard({ shot: x, secs, onPlay, from }: { shot: Shot; secs: number | null; onPlay: (() => void) | undefined; from: ShotSource }) {
   return (
     <article className="rounded-xl border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 text-[13px] font-semibold tabular-nums text-muted-foreground"><b className="text-pink-strong">Shot {x.n}</b> · {secs.toFixed(1)} sec{x.beat_name && ` · ${x.beat_name}`}</p>
-        <button type="button" onClick={onPlay} aria-label={`Preview shot ${x.n}`} className="-mt-1.5 flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-[12.5px] font-bold"><Play className="size-3.5" aria-hidden /> Preview</button>
+        <p className="min-w-0 text-[13px] font-semibold tabular-nums text-muted-foreground"><b className="text-pink-strong">Shot {x.n}</b>{estimatedSecondsLabel(secs) && ` · ${estimatedSecondsLabel(secs)}`}{x.beat_name && ` · ${x.beat_name}`}</p>
+        {onPlay && <button type="button" onClick={onPlay} aria-label={`Preview shot ${x.n}`} className="-mt-1.5 flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-[12.5px] font-bold"><Play className="size-3.5" aria-hidden /> Preview</button>}
       </div>
       <h3 className="mt-2 text-[17px] font-extrabold leading-snug tracking-tight">{x.action || x.beat_name}</h3>
       {x.say.length > 0 && <p className="mt-1.5 text-[15px] leading-snug">“{x.say.join(" ")}”</p>}

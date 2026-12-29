@@ -215,3 +215,7 @@ export const mineResultsStore = createLocalStore<Record<string, { answers: Recor
 
 /** Last written script per Reel (with the answers that made it). */
 export const scriptResultsStore = createLocalStore<Record<string, { answers: Record<string, string>; result: import("./api").ScriptResult; at: string; board?: import("./shotList").ShotBoard; boardFor?: string }>>("rr_script_results", {});
+
+/** Guided shooting checklist: separate from scripts, shot-list responses and preparation ticks. */
+export const GUIDED_SHOOT_KEY = "rr_guided_shoot";
+export const guidedShootStore = createLocalStore<Record<string, import("./guidedShoot").GuideProgress>>(GUIDED_SHOOT_KEY, {});
