@@ -136,6 +136,52 @@ export function stepLike(i: FilmIdea, step: number): { text: string; link: strin
 /** What the script steps show on top. */
 export const scriptTip = (i: FilmIdea) => `Start with: “${i.line}”`;
 
+/* ---------- "Film this next": one recommended idea, the others folded ---------- */
+/** Cards that can be shown: only ideas with a first line, only cards with such an idea. The order stays as it came. */
+export function filmCards(cards: FilmCard[] | null | undefined): FilmCard[] {
+  if (!Array.isArray(cards)) return [];
+  return cards
+    .map((c) => ({ ...c, ideas: Array.isArray(c?.ideas) ? c.ideas.filter((i) => typeof i?.line === "string" && i.line.trim() !== "") : [] }))
+    .filter((c) => c.ideas.length > 0);
+}
+/** The recommended card is "Repeat your best idea" when there is one, else the first. Nothing is ranked again. */
+export function recommendedFirst(cards: FilmCard[] | null | undefined): { main: FilmCard | null; others: FilmCard[] } {
+  const valid = filmCards(cards), main = valid.find((c) => c.kind === "repeat") ?? valid[0] ?? null;
+  return { main, others: valid.filter((c) => c !== main) };
+}
+const realViews = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
+/** "3.5× your usual views". null without real views and a usual number above zero. Below usual is said plainly. */
+export function vsUsual(views: number | null | undefined, usual: number | null | undefined): string | null {
+  if (!realViews(views) || !realViews(usual) || usual <= 0) return null;
+  const x = views / usual;
+  return x >= 1.05 ? `${timesText(x)}× your usual views` : x >= 0.95 ? "About your usual views" : "Below your usual views";
+}
+export interface EvidenceRow { name: string | null; views: number; link: string | null; times: string | null }
+/**
+ * The Reels behind an idea. With a link: only the Reels the report names for this idea (its own Reel, then the moments its steps copy), each once.
+ * Without any: the card's view numbers as text. A view number is never turned into a link or a cover.
+ */
+export function ideaEvidence(c: FilmCard, i: FilmIdea, usual: number): EvidenceRow[] {
+  const rows: EvidenceRow[] = [];
+  for (const r of [i.reel, ...(i.like ?? []).map((l) => l.reel)]) {
+    if (!r || typeof r.link !== "string" || !r.link || !realViews(r.views) || rows.some((x) => x.link === r.link)) continue;
+    rows.push({ name: reelName(r), views: r.views, link: r.link, times: vsUsual(r.views, usual) });
+  }
+  if (rows.length) return rows;
+  return (c.proof ?? []).filter(realViews).map((v) => ({ name: null, views: v, link: null, times: vsUsual(v, usual) }));
+}
+/** Their best Reel's cover, only when that Reel is one of the linked ones behind the idea (the same link, letter for letter). */
+export function evidenceCover(best: { link: string; thumb: string | null } | null | undefined, rows: EvidenceRow[]): { src: string; row: EvidenceRow } | null {
+  if (!best?.thumb || !best.link) return null;
+  const row = rows.find((r) => r.link !== null && r.link === best.link);
+  return row ? { src: best.thumb, row } : null;
+}
+/** "3 filming steps": the steps of "How to film it", counted. Not a number of shots. */
+export const stepsTag = (i: FilmIdea): string | null => {
+  const n = Array.isArray(i.film) ? i.film.filter((s) => typeof s === "string" && s.trim() !== "").length : 0;
+  return n ? `${n} filming step${n === 1 ? "" : "s"}` : null;
+};
+
 /* ---------- The loading screen: one fact about this creator at a time, on one of their own covers ---------- */
 export interface LoadingMe { handle: string; followers: number | null; usual_views: number | null; best_views: number | null; best?: { views: number; thumb: string | null } | null }
 export interface LoadingSlide { id: string; label: string; big: string; small: string; img: string | null }

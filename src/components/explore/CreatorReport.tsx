@@ -4,14 +4,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { AskCreators, CARD, CreatorIdeas, Rows } from "@/components/explore/FirstLook";
 import { CreatorsLikeYou } from "@/components/explore/CreatorsLikeYou";
+import { FilmNext } from "@/components/explore/FilmNext";
 import { PickCard } from "@/components/explore/PickCard";
 import { ReportLoader, ThinkingCard, WaitBar } from "@/components/explore/ReportLoader";
 import { APP_NICHES, nicheLabel, type HandleResult } from "@/lib/explore";
-import { startScriptWith } from "@/lib/firstLook";
 import { discoverPath, type AppNiche } from "@/lib/landing";
 import { useProfile } from "@/lib/local";
 import { rivalsQuery } from "@/lib/rivals";
-import { askReportAgain, cardReason, cardTag, creatorReportQuery, reelName, reportHeadline, reportProblem, roundViews, scriptTip, songReason, stepLike, viewsTrend, waitStep, type CreatorReport as Report, type FilmCard, type ReportNumbers } from "@/lib/report";
+import { askReportAgain, creatorReportQuery, filmCards, reelName, reportHeadline, reportProblem, roundViews, viewsTrend, waitStep, type CreatorReport as Report, type ReportNumbers } from "@/lib/report";
 
 export type ReportMe = Extract<HandleResult, { ok: true }>;
 
@@ -49,17 +49,18 @@ export function CreatorReport({ me, code = "", names, n, page, like = false, ins
       </div>
     );
   if (!r.ok) return <>{instead(r.reason, ["busy", "error", "limit"].includes(r.reason) ? <Again onClick={again} busy={retrying} /> : null)}</>;
-  const numbers = r.numbers!, cards = r.state === "reading" ? undefined : r.cards, busy = r.state === "reading" || r.state === "thinking";
+  // Cards without a first line are left out; with none left, the page is the same as with no cards.
+  const numbers = r.numbers!, cards = r.state === "reading" ? undefined : filmCards(r.cards), busy = r.state === "reading" || r.state === "thinking";
+  // The ideas are ready: they lead, and the numbers fold into one line on top.
+  const lead = !busy && Boolean(cards?.length), Title = lead ? "h1" : "h2";
   return (
     <>
-      <Numbers handle={me.handle} n={numbers} step={busy ? waitStep(r) : null} />
-      <section id="film" aria-labelledby="film-h" className="scroll-mt-16 pt-3">
-        <h2 id="film-h" className="text-[26px] font-extrabold leading-tight tracking-tight">{cards?.length === 1 ? "Film this Reel next" : `Film these ${cards?.length || 3} Reels next`}</h2>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">Start from what already worked for you.</p>
+      {lead ? <Summary handle={me.handle} n={numbers} /> : <Numbers handle={me.handle} n={numbers} step={busy ? waitStep(r) : null} />}
+      <section id="film" aria-labelledby="film-h" className={`scroll-mt-16 ${lead ? "" : "pt-3"}`}>
+        <Title id="film-h" className={`${lead ? "text-[28px]" : "text-[26px]"} font-extrabold leading-tight tracking-tight`}>{cards?.length ? "Film this next." : "Film these 3 Reels next"}</Title>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{cards?.length ? "An idea based on what already worked for you." : "Start from what already worked for you."}</p>
         {cards?.length ? (
-          <div className="mt-3.5 divide-y divide-border rounded-2xl border border-border bg-card px-4">
-            {cards.map((c, i) => <Film key={c.kind} c={c} at={i + 1} usual={numbers.usual} about={about} />)}
-          </div>
+          <FilmNext cards={cards} usual={numbers.usual} about={about} best={me.best} />
         ) : r.state === "reading" ? (
           <ReportLoader me={me} code={code} early={r.early} className="mt-3.5 h-[420px]" />
         ) : r.state === "thinking" ? (
@@ -112,17 +113,41 @@ function Again({ onClick, busy }: { onClick: () => void; busy: boolean }) {
   return <button type="button" onClick={onClick} disabled={busy} className="mt-1 min-h-11 text-[15px] font-semibold underline underline-offset-4">{busy ? "Trying again…" : "Try again"}</button>;
 }
 
-function Numbers({ handle, n, step }: { handle: string; n: ReportNumbers; step: 0 | 1 | 2 | null }) {
+/** After the ideas are ready: who this is and their usual views in one line. "Your numbers" opens the full numbers right below. */
+function Summary({ handle, n }: { handle: string; n: ReportNumbers }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <p className="min-w-0 text-[14px] leading-snug text-muted-foreground">
+          <span className="block truncate font-semibold text-foreground">@{handle}</span>
+          {n.usual > 0 && <span className="block tabular-nums">Usually about {roundViews(n.usual)} views</span>}
+        </p>
+        <button type="button" aria-expanded={open} aria-controls="your-numbers" onClick={() => setOpen((o) => !o)} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-[14.5px] font-bold text-pink-strong underline underline-offset-4">
+          Your numbers <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+        </button>
+      </div>
+      <div id="your-numbers" hidden={!open} className="pb-2 pt-2"><Numbers handle={handle} n={n} step={null} folded /></div>
+    </div>
+  );
+}
+
+/** `folded`: inside "Your numbers", under the summary line, where the page already has its title. */
+function Numbers({ handle, n, step, folded = false }: { handle: string; n: ReportNumbers; step: 0 | 1 | 2 | null; folded?: boolean }) {
   const rows = (list: ReportNumbers["best"]) => list.map((x) => ({ ...x, name: reelName(x), link: step === null ? x.link : null }));
   const l = n.lately, trend = l && viewsTrend(l);
   return (
     <section aria-labelledby="report-h" className="space-y-3.5">
-      <div>
-        <p className="text-[14px] text-muted-foreground">@{handle}</p>
-        <h1 id="report-h" className="mt-0.5 text-balance text-[28px] font-extrabold leading-[1.12] tracking-tight">{reportHeadline(n)}</h1>
-        {step !== null && <WaitBar step={step} className="mt-2.5" />}
-        <a href="#film" className="mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-pink-strong underline underline-offset-4">{step === null ? "See the Reels to film next" : "See what we're watching"}</a>
-      </div>
+      {folded ? (
+        <h2 id="report-h" className="text-balance text-[19px] font-extrabold leading-snug tracking-tight">{reportHeadline(n)}</h2>
+      ) : (
+        <div>
+          <p className="text-[14px] text-muted-foreground">@{handle}</p>
+          <h1 id="report-h" className="mt-0.5 text-balance text-[28px] font-extrabold leading-[1.12] tracking-tight">{reportHeadline(n)}</h1>
+          {step !== null && <WaitBar step={step} className="mt-2.5" />}
+          <a href="#film" className="mt-1 inline-flex min-h-11 items-center text-[15px] font-bold text-pink-strong underline underline-offset-4">{step === null ? "See the Reels to film next" : "See what we're watching"}</a>
+        </div>
+      )}
       <div className={CARD}>
         <Rows title={`Your best ${n.best.length}`} list={rows(n.best)} strong />
         <Rows title="Your usual ones" list={rows(n.usual_ones)} />
@@ -138,36 +163,5 @@ function Numbers({ handle, n, step }: { handle: string; n: ReportNumbers; step: 
         </div>
       )}
     </section>
-  );
-}
-
-function Film({ c, at, usual, about }: { c: FilmCard; at: number; usual: number; about: string | null }) {
-  const navigate = useNavigate();
-  const [i, setI] = useState(0);
-  const x = c.ideas[i % c.ideas.length];
-  if (!x) return null;
-  return (
-    <article className="pb-1.5 pt-4">
-      <p className="text-[13.5px] font-bold text-pink-strong">{at}. {cardTag(c)}</p>
-      <div aria-live="polite">
-        <h3 className="mt-1 text-[18px] font-extrabold leading-snug tracking-tight">“{x.line}”</h3>
-        <p className="mt-1.5 text-[14.5px] leading-snug text-muted-foreground">{cardReason(c, x, usual)}</p>
-        {x.source && <p className="mt-1.5 text-[14.5px] leading-snug">Check this fact before you film: <a href={x.source.link} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">Wikipedia, {x.source.title}</a></p>}
-      </div>
-      <div className="mt-2.5 flex items-center gap-4">
-        <button type="button" onClick={() => void navigate({ to: "/script/new", search: startScriptWith(scriptTip(x), about ?? "general") })} className="min-h-11 rounded-xl bg-pink-strong px-4 text-[15px] font-bold text-primary-foreground active:scale-[0.99]">Write my script</button>
-        {c.ideas.length > 1 && <button type="button" onClick={() => setI((k) => k + 1)} className="min-h-11 text-[15px] font-semibold underline underline-offset-4">Another idea</button>}
-      </div>
-      <details className="group [&_summary::-webkit-details-marker]:hidden">
-        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[14.5px] font-semibold text-muted-foreground">How to film it <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden /></summary>
-        <ol className="list-decimal space-y-1 pl-5 text-[14.5px] leading-snug">{x.film.map((s, k) => {
-          const like = stepLike(x, k + 1);
-          return <li key={k}>{s}{like && <a href={like.link} target="_blank" rel="noreferrer" className="block py-1 font-semibold text-pink-strong underline underline-offset-4">{like.text}</a>}</li>;
-        })}</ol>
-        {x.song && <p className="mt-2 text-[14.5px] leading-snug"><b>Why this song:</b> {songReason(x.song)}</p>}
-        {x.source && <p className="mt-2 text-[14.5px] leading-snug"><b>The fact:</b> “{x.source.quote}”</p>}
-        <div className="h-2" />
-      </details>
-    </article>
   );
 }
