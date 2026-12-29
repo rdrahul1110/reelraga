@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT: Riyaz.ai
 
-**Snapshot date:** 29 December 2026 (about 1:50 PM IST). Row counts and switch values were last read on 28 December.
+**Snapshot date:** 29 December 2026 (about 4 PM IST). Row counts and most switch values were last read on 28 December.
 **Owner:** Rahul (product owner; not a full-time developer, prefers plain-language explanations)
 **Purpose:** everything another AI assistant needs to understand this project and continue it.
 
@@ -105,7 +105,7 @@ These personas are working summaries from the product work and two creator inter
 | **The motivation / fitness creator** | Has a message, films gym clips with text or voiceover | Strong true statements, scripts, not repeating themselves | Handle report, script flow, Quick/Deep watch |
 | **The bedroom singer or guitarist** | Covers known songs on a phone | Which song, which part, how to open | Songs, best part to sing, hooks, shot plan |
 | **The fashion / GRWM creator** | Shows outfits or getting ready | A story or twist that makes the look worth watching | Fashion/GRWM feeds, three-part reasons, script flow |
-| **The creator from an unstudied niche** | Poetry, lifestyle, food, comedy | Ideas although there is no matching library | Own-Reels report, name a creator, soon competitor finder |
+| **The creator from an unstudied niche** | Poetry, lifestyle, food, comedy | Ideas although there is no matching library | Own-Reels report, name a creator, "Creators like you" |
 | **The beginner** | Has never posted a Reel | See what works before sharing anything | "I don't post Reels yet" to the mixed feed |
 | **The connected creator** | Has a Creator/Business account and wants private numbers | Skip rate, saves, shares, what to fix | Connect Instagram (testers only) |
 
@@ -151,7 +151,7 @@ Homepage headlines in page order: "Your best Reel already knows your next one.",
 | Ideas in the creator's own language mix | **LIVE** | If 30% or more of their Reels are not in English, lines follow their mix |
 | Changing loading screen with facts and their own covers | **LIVE** | Covers are not clickable |
 | Matching saved Reels from other creators | **LIVE, LIMITED** | Only when the creator's niche is one we study |
-| "Whose Reels do you wish you had made?" (name up to 3 creators) | **LIVE** | Watches those creators' best Reels and shows the idea behind them |
+| "Whose Reels do you wish you had made?" (name up to 3 creators) | **LIVE** | Replaced by "Creators like you" in the new report, where "Add someone else" still opens it. Still the question in the older report, and when `rivals_live` is false |
 | Older report (FirstLook / OwnReels) | **LIVE as fallback** | Used when the new report is full, switched off or the account has too few Reels |
 | "Creators like you": competitors found from the handle, right after the 3 ideas | **ON GITHUB** 29 Dec | Tick up to 3 and get ideas from them. Switch: `rivals_live` in `public.config` |
 | Showing each idea as soon as it is ready | **IDEA** | Not built |
@@ -233,7 +233,7 @@ Saved analyses by niche (28 Dec update): Quick watch 81 fitness, 26 GRWM, 20 fas
 | Personal idea links (`/for/...`) | **PRIVATE** | Six ideas for one creator with "I'd film this" / "Not for me" |
 | Eval review, Quick watch review, niche finder test, shot-list preview | **PRIVATE** | Older review tools in `src/components/waitlist/`, opened with keys |
 
-**`/report` without a flow** shows the full journey, with "Creators like you" after the 3 ideas (pushed 29 Dec, commit `5aa4fbd`).
+**`/report` without a flow** shows the full journey, with "Creators like you" after the 3 ideas on the test AI key and with its own limits. Visitors get the same part on `/picks` (commit `3908ad6`).
 
 ## 3.9 Connect Instagram (`/connect`)
 **LIVE, LIMITED: only people added by hand as testers in Meta's dashboard can connect.**
@@ -255,7 +255,7 @@ Login or accounts for normal users, payments, push or email messages, scheduling
 4. A loading screen shows facts about their account while the AI watches some of their Reels.
 5. **"Film these 3 next"** appears, typically after 30 to 95 seconds.
 6. They can ask for another idea, open the filming steps, save it, or tap **Write my script**.
-7. They can name up to 3 creators they admire and get the ideas behind those creators' best Reels.
+7. **"Creators like you"** shows up to 6 creators of the same kind. They tick up to 3, or add someone themselves, and get the ideas behind those creators' best Reels. The first time, these ideas take about 1.5 to 2 minutes.
 
 **When something goes wrong**
 - Private or misspelled account: a clear message, no guess.
@@ -403,6 +403,9 @@ Read the current values in the table before relying on them.
 | `medium_plus_nightly_max` | Quick watch target per night |
 | `bright_month_max`, `monthly_budget_usd`, `budget_stop_pct` | Spending guards |
 | `capture_max_mb` | Stops saving new video copies above this |
+| `rivals_live` | **Set to false to switch "Creators like you" off for visitors at once** |
+| `rivals_search_per_hour`, `bright_finder_day_max`, `bright_finder_month_max` | Limits for visitors' full searches |
+| `ig_fetch_hours` | Hours (IST) in which saved creators are read again |
 | `scraping_enabled` | Kill switch |
 | `maturity_hours` | Age before a Reel is judged |
 | `rivals_rules` | The locked competitor formula |
@@ -411,12 +414,15 @@ Read the current values in the table before relying on them.
 
 | Time | Job |
 |---|---|
-| Every 1 to 4 minutes | Quick watch queue, transcripts, Reel parts, refetching, covers, matching, Instagram fetch queue |
+| Every 1 to 4 minutes | Quick watch queue, transcripts, Reel parts, refetching, covers, matching |
+| 11 PM to 8 AM, every 4 minutes | Read our saved creators again through Instagram. Only at night since 29 Dec (`ig_fetch_hours`), with a pause around the competitor searches |
 | 1:00 to 4:45 AM | Deep watch preparation and analysis |
 | 1:30 to 5:30 AM | Quick watch may start new Reels |
 | 2:30, 2:40, 4:45 AM | Free check of candidate creators |
 | 2:50 AM | Refetch missing video links; clean old look-ups |
-| 3:44 AM | Competitor search for new kinds (new, first full run 29 Dec) |
+| 2:55 AM | Delete visitors' competitor searches older than 30 days |
+| 3:44 AM | Competitor search, 2 kinds a night |
+| 5:15 AM | Extra competitor search, 3 kinds, only on 30 and 31 Dec and 1 Jan |
 | 4:43 AM | n8n music pipeline WF-0 (fixed 29 Dec, see section 10) |
 | 4:50 to 7:27 AM | Collect and label fashion, GRWM, fitness and guitar |
 | 6:00 to 7:00 AM | Charts, songs, previews, trends, best part, hook templates |
@@ -661,7 +667,7 @@ App pages open only after someone picks a way in on the homepage or used a previ
 | 26 Dec | New script writer live, three questions, own-Reels analysis, covers shrunk |
 | 27 Dec | New report built, tested by two creators and made live |
 | 28 Dec | Age badge, new homepage, mixed feed, competitor finder on the test page, 10 UX fixes |
-| 29 Dec | Homepage redesign, one button style and progress bar, one "Why it worked" page, shot list without the cartoon, competitor formula locked, "Creators like you" on the test page |
+| 29 Dec | Homepage redesign, one button style and progress bar, one "Why it worked" page, shot list without the cartoon, competitor formula locked, "Creators like you" for visitors |
 
 ## 9.2 Script writer evals
 **Five questions per script:** nothing made up; sounds natural; goes somewhere; first line stops the scroll; only this creator could post it.
@@ -775,7 +781,7 @@ The bar was not reached. Rahul chose to continue with L9. It is **not live**. Th
 | Website, five-niche feeds, handle report, scripts, songs, plans | **LIVE** |
 | New homepage and mixed feed | **LIVE** since 28 Dec; redesign on GitHub 29 Dec |
 | Competitor finder, "Creators like you" | On GitHub for visitors, 29 Dec. Formula locked (version 15). See `COMPETITOR_FINDER.md` |
-| Overnight competitor search | Runs at 3:44 AM IST, 3 kinds a night; first run on 29 Dec was fine |
+| Overnight competitor search | 3:44 AM IST, 2 kinds a night, plus 3 extra until 1 Jan. Check the first extra run on 30 Dec |
 | Script eval | Step 5 of 7 passed, **step 6 failed (5 of 10)**. Next: fix the part after the first line |
 | Script to video | Sample made, waiting for Rahul's opinion |
 | UX plan, phases 1 to 4 | Done and on GitHub, except the parts left for later below |
@@ -787,6 +793,7 @@ The bar was not reached. Rahul chose to continue with L9. It is **not live**. Th
 Visitor numbers from before the redesign are in the full version, to compare with later.
 
 **Latest commits on `main`**
+- `3908ad6` "Creators like you" for visitors
 - `5aa4fbd` "Creators like you" on the test page
 - `41b76ed` app shot list without the cartoon
 - `472ce9f`, `c36c0cf` homepage Shot list with its own real Reel
@@ -805,6 +812,7 @@ Visitor numbers from before the redesign are in the full version, to compare wit
 
 | To undo | Do this |
 |---|---|
+| "Creators like you" | Set config `rivals_live` to false; no Publish needed |
 | New report | Set config `report_live` to false; no Publish needed |
 | Any website change | `git revert` its commit, push, Rahul publishes. Never force-push. Later commits touch the same files, so expect conflicts with older ones |
 | Age badge | `git revert cad4788`, push, Rahul publishes |
@@ -870,6 +878,7 @@ There is no single roadmap signed off by Rahul. "Agreed" items are work Rahul as
 
 10. **The competitor formula is locked** (version 15). Change it only when Rahul asks. Nobody should have to name a competitor.
 11. **Show pictures or the result before pushing app code**, and push only after Rahul says yes.
+12. **Keep these documents up to date with every change** (Rahul, 29 Dec), so that both AI agents know the same things.
 
 ## How Rahul likes to work
 - Simple English, short answers, result first, then what they need to do.

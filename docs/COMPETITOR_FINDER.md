@@ -25,14 +25,14 @@ A creator types only their own Instagram handle. Riyaz finds up to 6 creators cl
 
 | Part | Place |
 |---|---|
-| Page | `src/routes/report.tsx`, shown with `flow=3` (needs the test code and preview key) |
-| Screen | `src/components/explore/Competitors.tsx` |
+| Page | Visitors: `src/routes/picks.tsx`. Test: `src/routes/report.tsx` (needs the test code and preview key; `flow=3` opens the finder alone) |
+| Screen | `src/components/explore/CreatorsLikeYou.tsx` in the report, `Competitors.tsx` for the finder alone |
 | Types, texts and calls | `src/lib/rivals.ts` |
 | Tests | `src/test/rivals.test.ts` |
 | Backend | Supabase edge function **`rivals`** (version 12). It is **not in the GitHub repository**; read it in Supabase |
-| Formula | `public.config`, key **`rivals_rules`** (locked at `"v": 15`; an exact copy is in `rivals_rules_locked`, older ones in `rivals_rules_v14` and `rivals_rules_v12`) |
+| Formula | `public.config`, key **`rivals_rules`** (locked at `"v": 15`; a copy of the formula is in `rivals_rules_locked`, still with the older 8 and 6 look-ups per round, older ones in `rivals_rules_v14` and `rivals_rules_v12`) |
 | Saved-creator query | SQL function `rival_known(kind, handle, followers, n)` |
-| Night job | cron `rivals-nightly`, 3:44 AM IST |
+| Night job | cron `rivals-nightly`, 3:44 AM IST, 2 kinds; `rivals-nightly-extra`, 5:15 AM on 30 and 31 Dec and 1 Jan, 3 kinds |
 
 `rivals_formula` in `config` is the old version 8 and is unused. The functions `rivals-test`, `rivals-test-2`, `rivals-fast-test`, `serp-test` and `ig-usage-test` are old experiments.
 

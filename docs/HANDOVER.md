@@ -7,7 +7,7 @@ GitHub (this repository), Supabase (`music-trend-radar`) and Lovable (`RiyazAI`)
 
 ## The app in one minute
 1. A creator types their Instagram handle on the homepage.
-2. `/picks` asks "Is this your account?", then shows their best Reels and 3 ideas to film next.
+2. `/picks` asks "Is this your account?", then shows their best Reels, 3 ideas to film next and creators like them.
 3. They pick an idea, answer one question and get a script and a shot list.
 4. Someone who doesn't post Reels yet goes to `/browse`, with Reels from five niches: fitness, fashion, GRWM, singing and guitar.
 
@@ -22,7 +22,7 @@ GitHub (this repository), Supabase (`music-trend-radar`) and Lovable (`RiyazAI`)
 | One "Why it worked" page for all niches | `f3ce190`, `a6368c8` |
 | Homepage Shot list with a real Reel | `472ce9f`, `c36c0cf` |
 | The app's shot list without the cartoon | `41b76ed` |
-| "Creators like you", first on the test page (`5aa4fbd`), then for visitors on `/picks` | newest commits |
+| "Creators like you", first on the test page, then for visitors on `/picks` | `5aa4fbd`, `3908ad6` |
 
 A commit on `main` is live only after Rahul clicks Publish, so check the live site.
 
@@ -44,9 +44,23 @@ A commit on `main` is live only after Rahul clicks Publish, so check the live si
 4. Run `git checkout src/routeTree.gen.ts`, because a build changes that file. Stage files by name.
 5. Push to `main` only after Rahul says yes. Never force-push.
 6. Tell Rahul to click **Publish** in Lovable. Never publish it yourself.
-7. Update this file when something is finished or decided.
+7. **Update the documents in the same push** (Rahul's rule): this file, plus the matching part of `PROJECT_CONTEXT.md` or `COMPETITOR_FINDER.md`. Do it for database and server changes too, because nothing else in this repository shows them.
 
 **Going back:** `git revert` the commit, push, and Rahul publishes. To bring back the older report at once, set `report_live` to false in Supabase `public.config`.
+
+## Working next to another agent
+- Two AI agents work on this project. Fetch `main` before you start and again before you push, and keep the other agent's changes.
+- Before a larger change, read the log below. After it, add a line.
+- Changes in Supabase leave no trace here, so always write them down.
+
+## Change log (newest first)
+
+| Date | Change | Where |
+|---|---|---|
+| 29 Dec, 3:45 PM | "Creators like you" for visitors, with its own limits and the switch `rivals_live` | App `3908ad6`; Supabase: function `rivals` v12, migration `creators_like_you_live` |
+| 29 Dec, 3:35 PM | Saved creators are read again only from 11 PM to 8 AM IST | Supabase: `ig_fetch_tick`, `ig_fetch_hours` |
+| 29 Dec, 1:35 PM | "Creators like you" on the test page | App `5aa4fbd`; Supabase: `rivals` v11, `rival_report_page` |
+| 29 Dec, morning | Nightly music job: three functions got a 120 s limit | Supabase |
 
 ## Easy mistakes
 - **Database and server functions are live the moment you deploy them.** Publish does not protect visitors there. Read the live version first and save a copy.

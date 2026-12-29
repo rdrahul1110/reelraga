@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
-- Start with `docs/HANDOVER.md` (current state, next steps, how to ship); the background is in `docs/PROJECT_CONTEXT.md`. Update the handover when something is finished or decided.
+- Start with `docs/HANDOVER.md` (current state, next steps, how to ship); the background is in `docs/PROJECT_CONTEXT.md`. Every change also updates these documents in the same push, with a line in the handover's change log, database and server changes included: two AI agents work here and rely on them.
 - Rahul owns the product. Show visible changes before pushing, push to `main` only after Rahul's yes, and never publish: Rahul clicks Publish in Lovable.
 - The database and edge functions are in Rahul's own Supabase project, not in Lovable and not in this repository. Changes there reach visitors at once.
 - This repository is public: no keys, private links, test codes, emails or testers' names.
