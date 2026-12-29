@@ -55,12 +55,12 @@ export function CreatorReport({ me, code = "", names, n, page, like = false, ins
   const lead = !busy && Boolean(cards?.length), Title = lead ? "h1" : "h2";
   return (
     <>
-      {lead ? <Summary handle={me.handle} n={numbers} /> : <Numbers handle={me.handle} n={numbers} step={busy ? waitStep(r) : null} />}
+      {lead ? <Summary key={me.handle} handle={me.handle} n={numbers} /> : <Numbers handle={me.handle} n={numbers} step={busy ? waitStep(r) : null} />}
       <section id="film" aria-labelledby="film-h" className={`scroll-mt-16 ${lead ? "" : "pt-3"}`}>
-        <Title id="film-h" className={`${lead ? "text-[28px]" : "text-[26px]"} font-extrabold leading-tight tracking-tight`}>{cards?.length ? "Film this next." : "Film these 3 Reels next"}</Title>
+        <Title id="film-h" className={`${lead ? "text-[28px]" : "text-[26px]"} font-extrabold leading-tight tracking-tight`}>{cards?.length ? <>Film this <span className="text-pink-strong">next.</span></> : "Film these 3 Reels next"}</Title>
         <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{cards?.length ? "An idea based on what already worked for you." : "Start from what already worked for you."}</p>
         {cards?.length ? (
-          <FilmNext cards={cards} usual={numbers.usual} about={about} best={me.best} />
+          <FilmNext key={me.handle} cards={cards} usual={numbers.usual} about={about} best={me.best} />
         ) : r.state === "reading" ? (
           <ReportLoader me={me} code={code} early={r.early} className="mt-3.5 h-[420px]" />
         ) : r.state === "thinking" ? (
@@ -121,7 +121,7 @@ function Summary({ handle, n }: { handle: string; n: ReportNumbers }) {
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <p className="min-w-0 text-[14px] leading-snug text-muted-foreground">
           <span className="block truncate font-semibold text-foreground">@{handle}</span>
-          {n.usual > 0 && <span className="block tabular-nums">Usually about {roundViews(n.usual)} views</span>}
+          {Number.isFinite(n.usual) && n.usual > 0 && <span className="block tabular-nums">Usually about {roundViews(n.usual)} views</span>}
         </p>
         <button type="button" aria-expanded={open} aria-controls="your-numbers" onClick={() => setOpen((o) => !o)} className="inline-flex min-h-11 shrink-0 items-center gap-1 text-[14.5px] font-bold text-pink-strong underline underline-offset-4">
           Your numbers <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />

@@ -39,6 +39,10 @@ Rahul approved the design (mockup v2) and this build. It changes only how the fi
 - **Code:** `src/components/explore/FilmNext.tsx` (cards), `CreatorReport.tsx` (summary line), `src/lib/report.ts` (`recommendedFirst`, `ideaEvidence`, `vsUsual`, `evidenceCover`, `stepsTag`), tests in `src/test/filmNext.test.tsx`.
 - **Tested:** `bun run test` 174 of 174, `bun run build` passes, type errors unchanged (53 old ones, none in these files). Browser at 360, 390 and 1280 px with made-up report data only: `functions/v1` and `log_page_event` were answered locally. Not yet seen with a real account's report.
 
+## Recommended Reel — direct GitHub refinement (29 Dec)
+
+After the initial implementation landed, the approved mockup was aligned more closely: a soft-pink hero with the opening line and matched reference cover, separate white proof area, prominent real comparison, bordered evidence rows and the collapsed alternatives control. The CTA, backend, original script flow and report contracts remain unchanged. The selected idea and disclosure state reset when the handle changes. Invalid reference links and overflowing view ratios are omitted. The Gemini analysis remains in `docs/GEMINI_ANALYSIS.md`. Focused evidence/selection tests checked directly with Node; the prior full build and browser checks documented above predate this refinement, so rerun them in the full project before publishing.
+
 ## What is next
 
 | Item | State |
@@ -70,6 +74,7 @@ Rahul approved the design (mockup v2) and this build. It changes only how the fi
 
 | Date | Change | Where |
 |---|---|---|
+| 29 Dec | Direct GitHub refinement of approved recommended Reel UI, evidence safeguards, tests; no backend or downstream changes | `FilmNext.tsx`, `CreatorReport.tsx`, `report.ts`, `filmNext.test.tsx` |
 | 29 Dec, 6:30 PM | "Film this next.": one recommended Reel, other ideas folded, numbers behind "Your numbers". Frontend only, nothing changed in Supabase. `GEMINI_ANALYSIS.md` moved from the top folder into `docs/` | App `15fc942`; docs in the next commit |
 | 29 Dec, 3:45 PM | "Creators like you" for visitors, with its own limits and the switch `rivals_live` | App `3908ad6`; Supabase: function `rivals` v12, migration `creators_like_you_live` |
 | 29 Dec, 3:35 PM | Saved creators are read again only from 11 PM to 8 AM IST | Supabase: `ig_fetch_tick`, `ig_fetch_hours` |

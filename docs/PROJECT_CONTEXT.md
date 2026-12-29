@@ -158,6 +158,8 @@ Homepage headlines in page order: "Your best Reel already knows your next one.",
 | Showing each idea as soon as it is ready | **IDEA** | Not built |
 | Checking back after posting, for handle-only users | **PLANNED** | Suggested as the reason to sign up |
 
+**Recommended Reel refinement (direct GitHub, 29 Dec):** the pink hero and separate proof area match the approved visual direction; the reference thumbnail appears only for a true URL match, the most directly available above-usual evidence is emphasized, and alternatives remain collapsed. The existing script handoff, questions, writer, and RPC contracts are unchanged. Invalid web links and nonfinite ratios are excluded. The previous full build/browser checks predate this refinement; focused selection/evidence tests were checked directly, and the full suite/preview should be validated before publishing.
+
 ## 3.3 Reel discovery and explanations
 
 | Feature | Status | Notes |

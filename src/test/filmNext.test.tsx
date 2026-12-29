@@ -40,6 +40,7 @@ describe("the evidence behind an idea", () => {
     expect(vsUsual(7000, 0)).toBeNull();
     expect(vsUsual(null, 2000)).toBeNull();
     expect(vsUsual(Number.NaN, 2000)).toBeNull();
+    expect(vsUsual(Number.MAX_VALUE, Number.MIN_VALUE)).toBeNull();
   });
   it("links only the Reels the report names, each once", () => {
     const a = reel(7000, "https://ig/a", "Lambi Judai"), b = reel(900, "https://ig/b");
@@ -48,6 +49,10 @@ describe("the evidence behind an idea", () => {
       { name: "Lambi Judai", views: 7000, link: "https://ig/a", times: "3.5× your usual views" },
       { name: "Your Reel of 10 Aug", views: 900, link: "https://ig/b", times: "Below your usual views" },
     ]);
+  });
+  it("does not present a non-web reference as a link", () => {
+    const x = idea("l", { reel: reel(7000, "javascript:alert(1)") });
+    expect(ideaEvidence(card("repeat", [x], { proof: [7000] }), x, 2000)).toEqual([{ name: null, views: 7000, link: null, times: "3.5× your usual views" }]);
   });
   it("shows the card's view numbers as text, never as links, when no Reel is named", () => {
     const x = idea("l");

@@ -9,7 +9,7 @@
 
 This is a structured distillation of the Gemini audit supplied by the product team, covering its selected sections A, B, C and E. Gemini explicitly stated it had not inspected the live application, repository, transcripts, roadmap or current external sources when writing its original analysis. Therefore its observations are flow/architecture inferences or creator-economy hypotheses, not verified research findings. Suggested impact, effort and timing are hypotheses for validation. Sections D and F are not adopted as independent specifications.
 
-This document supplements, rather than supersedes, the current owner-selected roadmap. The proposed recommended-Reel card is approved as a visual direction only; its downstream CTA behavior is constrained below.
+This document supplements, rather than supersedes, the current owner-selected roadmap. The recommended-Reel card was subsequently approved for frontend implementation; its downstream CTA behavior is constrained below. All other ideas remain proposals.
 
 ## A. Executive assessment
 
@@ -124,3 +124,7 @@ Track meaningful creator progress rather than passive feed time: idea selected â
 | 29 Dec 2026 | Recommended-Reel card (visual direction only; see "approved visual boundary" above) | **Implemented, on GitHub, not published.** One recommended idea in full, the other ideas folded, the numbers behind "Your numbers". Frontend only: no new AI call, no reranking, no change to the report function, the script questions or the screen after the button. **Make this Reel** runs the handler that "Write my script" ran before, with the idea on screen. Details and the cover limitation are in `HANDOVER.md` and section 3.2 of `PROJECT_CONTEXT.md` | App `15fc942` |
 
 Everything else in this document is still a proposal. Nothing in sections A, B, C or E was built with this change.
+
+### Implementation update â€” 29 December 2026
+
+The approved Recommended Reel card is implemented in the report frontend and refined to match the mockup, with the existing creation route and backend contracts unchanged. The remaining Gemini proposals are not implemented by this change. Reference covers require an exact URL match; proof without links remains text. See the current handover for validation status before publishing.

@@ -154,6 +154,7 @@ const realViews = (v: unknown): v is number => typeof v === "number" && Number.i
 export function vsUsual(views: number | null | undefined, usual: number | null | undefined): string | null {
   if (!realViews(views) || !realViews(usual) || usual <= 0) return null;
   const x = views / usual;
+  if (!Number.isFinite(x)) return null;
   return x >= 1.05 ? `${timesText(x)}× your usual views` : x >= 0.95 ? "About your usual views" : "Below your usual views";
 }
 export interface EvidenceRow { name: string | null; views: number; link: string | null; times: string | null }
@@ -164,7 +165,7 @@ export interface EvidenceRow { name: string | null; views: number; link: string 
 export function ideaEvidence(c: FilmCard, i: FilmIdea, usual: number): EvidenceRow[] {
   const rows: EvidenceRow[] = [];
   for (const r of [i.reel, ...(i.like ?? []).map((l) => l.reel)]) {
-    if (!r || typeof r.link !== "string" || !r.link || !realViews(r.views) || rows.some((x) => x.link === r.link)) continue;
+    if (!r || typeof r.link !== "string" || !/^https?:\/\//i.test(r.link) || !realViews(r.views) || rows.some((x) => x.link === r.link)) continue;
     rows.push({ name: reelName(r), views: r.views, link: r.link, times: vsUsual(r.views, usual) });
   }
   if (rows.length) return rows;
