@@ -35,6 +35,8 @@ export const WALL = [
   ["4053445066296125947", "4051069862123103890", "4056140894590793834", "4056149359355464850"],
 ];
 export const WATCHED_REEL = "4045817522791186716";
+/** The Reel beside the shot list: a different one from WATCHED_REEL, so no cover shows twice. Loaded with styleReelQuery. */
+export const FILM_REEL = "4042195077585402056";
 export const RESULT_REEL = "4059550796428810453";
 export const ACCOUNT = "_ankit.chaudharyy";
 
@@ -92,11 +94,11 @@ export const SCRIPTS: ExampleScript[] = [
   },
 ];
 
-/** The example shot list: the fitness script above, in its shorter version, made from WATCHED_REEL. Words and times come from that script. */
+/** The example shot list: the fitness script above, in its shorter version, for your own take on FILM_REEL (push-ups on a road, "restart your life"). Words and times come from that script. */
 export const SHOT_LIST: { part: number; does: string; size: string; angle: string }[] = [
   { part: 0, does: "Sit on the bed, shoes in your hand.", size: "waist", angle: "eye" },
   { part: 1, does: "Look at your phone. Put the shoes down.", size: "close", angle: "eye" },
-  { part: 3, does: "Tie the laces and run out of the frame.", size: "full", angle: "low" },
+  { part: 3, does: "Go outside and do ten push-ups.", size: "full", angle: "low" },
 ];
 
 export const HOME_FAQ = [

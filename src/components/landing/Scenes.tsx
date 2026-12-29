@@ -5,15 +5,16 @@ import { ANGLE, SIZE } from "@/components/script/ShotFrame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMotion, useScene } from "@/components/landing/scene";
 import { APP_NICHES } from "@/lib/explore";
+import { styleReelQuery } from "@/lib/api";
 import { BREAKOUT_REACH, fmtCount, fmtClock, fmtLakh, fmtReach } from "@/lib/format";
-import { ACCOUNT, CAPTIONS, DEEP, IDEAS, LONG_STARTS, LOOK, PARTS, QUICK, REEL_SEC, RESULT_REEL, SCRIPTS, SHORT_STARTS, SHOT_LIST, WATCHED_REEL, at as entry, homeShowcaseQuery, median, reached, type Moment, type ShowReel } from "@/lib/homeShowcase";
+import { ACCOUNT, CAPTIONS, DEEP, FILM_REEL, IDEAS, LONG_STARTS, LOOK, PARTS, QUICK, REEL_SEC, RESULT_REEL, SCRIPTS, SHORT_STARTS, SHOT_LIST, WATCHED_REEL, at as entry, homeShowcaseQuery, median, reached, type Moment, type ShowReel } from "@/lib/homeShowcase";
 
 const fade = "transition-opacity duration-500";
 
 const ExampleTag = () => <span className="shrink-0 rounded-full border border-border bg-card px-2.5 py-1 text-[13px] font-semibold text-foreground/75">Example</span>;
 
 /** A cover, or a quiet block while the numbers load. */
-function Shot({ reel, eager = false }: { reel: ShowReel | undefined; eager?: boolean }) {
+function Shot({ reel, eager = false }: { reel: Pick<ShowReel, "thumb"> | undefined; eager?: boolean }) {
   return reel ? <Cover src={reel.thumb} alt="" eager={eager} /> : <Skeleton className="size-full rounded-none" />;
 }
 
@@ -194,7 +195,7 @@ const SHOT_TICKS = 6;
 export function FilmScene() {
   const [ref, t] = useScene<HTMLDivElement>(SHOT_TICKS * SHOT_LIST.length, 1, 1);
   const now = Math.floor(t / SHOT_TICKS);
-  const reel = useQuery(homeShowcaseQuery).data?.reels[WATCHED_REEL];
+  const reel = useQuery(styleReelQuery(FILM_REEL)).data;
   const script = entry(SCRIPTS, 0);
   return (
     <div ref={ref} className="flex flex-wrap items-center gap-6">
@@ -204,7 +205,7 @@ export function FilmScene() {
         </div>
         <p className="mt-3 text-[15px] font-bold leading-snug">The Reel you liked</p>
         <p className="truncate text-[15px] leading-snug text-ink-foreground/80">{reel ? `@${reel.handle}` : "\u00a0"}</p>
-        <p className="text-[15px] leading-snug text-ink-foreground/80">{reel ? `${fmtLakh(reel.views)} views` : "\u00a0"}</p>
+        <p className="text-[15px] leading-snug text-ink-foreground/80">{reel?.views ? `${fmtLakh(reel.views)} views` : "\u00a0"}</p>
       </div>
       <div className="min-w-0 flex-[1_1_300px] rounded-[22px] bg-card p-5 text-foreground sm:p-6">
         <div className="flex items-center justify-between gap-3">

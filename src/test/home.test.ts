@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ANGLE, SIZE } from "@/components/script/ShotFrame";
 import { fmtClock, fmtLakh } from "@/lib/format";
-import { LONG_STARTS, PARTS, SCRIPTS, SHORT_STARTS, SHOT_LIST, median, reached } from "@/lib/homeShowcase";
+import { FILM_REEL, IDEAS, LONG_STARTS, PARTS, RESULT_REEL, SCRIPTS, SHORT_STARTS, SHOT_LIST, WALL, WATCHED_REEL, median, reached } from "@/lib/homeShowcase";
 import { browseAllStore, fillGenre, openNiche, startAnswersStore, startBrowsing } from "@/lib/landing";
 import { profileStore } from "@/lib/local";
 
@@ -64,5 +64,9 @@ describe("I don't post Reels yet", () => {
     fillGenre("punjabi");
     expect(profileStore.get()?.genre).toBe("bollywood");
     expect(profileStore.get()?.instrument).not.toBe("guitar");
+  });
+
+  it("shows a Reel beside the shot list that no other part of the page uses", () => {
+    expect([...WALL.flat(), ...IDEAS.map((x) => x.id), WATCHED_REEL, RESULT_REEL]).not.toContain(FILM_REEL);
   });
 });
