@@ -4,13 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Pause, Play } from "lucide-react";
 import { LogoMark } from "@/components/app/Logo";
 import { HERO_INPUT, HandleBox, HandleProvider, useTypedHandle } from "@/components/landing/HandleBox";
-import { FilmScene, IdeasScene, ResultScene, ScriptScene, TrendingScene, WatchScene } from "@/components/landing/Scenes";
+import { ExampleTag, FilmScene, IdeasScene, ResultScene, ScriptScene, TrendingScene, WatchScene } from "@/components/landing/Scenes";
 import { MotionProvider, useMotion } from "@/components/landing/scene";
 import { AgeBadge } from "@/components/reel/AgeBadge";
 import { Cover } from "@/components/reel/Cover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtLakh } from "@/lib/format";
-import { HOME_FAQ, WALL, homeShowcaseQuery } from "@/lib/homeShowcase";
+import { HOME_FAQ, NEXT_REELS, WALL, homeShowcaseQuery } from "@/lib/homeShowcase";
 import { logEvent, startBrowsing } from "@/lib/landing";
 
 const wrap = "mx-auto w-full max-w-[1160px] px-5";
@@ -41,6 +41,26 @@ function Header() {
   );
 }
 
+/** What someone gets, before they type anything. */
+function NextReels() {
+  return (
+    <div className="absolute inset-x-4 top-1/2 mx-auto max-w-[400px] -translate-y-1/2 -rotate-2 rounded-[22px] bg-card px-5 pb-2 pt-4 shadow-[0_18px_50px_rgb(0_0_0/0.35)]">
+      <div className="flex items-center justify-between gap-3 pb-2">
+        <b className="text-[21px] tracking-tight">Your next Reels</b>
+        <ExampleTag />
+      </div>
+      <ol>
+        {NEXT_REELS.map((n) => (
+          <li key={n.title} className="border-t border-border py-2.5">
+            <span className="text-[14px] font-semibold text-pink-strong">{n.title}</span>
+            <p className="text-[17px] font-bold leading-[1.3] tracking-tight">{n.line}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function Wall() {
   const reels = useQuery(homeShowcaseQuery).data?.reels;
   const { playing, still } = useMotion();
@@ -48,7 +68,7 @@ function Wall() {
   const moving = run && playing;
   return (
     <div className="relative">
-      <div role="img" aria-label="Real Reels from creators we have studied, with their views and age" className="grid h-[clamp(330px,48vw,620px)] grid-cols-3 gap-2.5 overflow-hidden rounded-3xl">
+      <div role="img" aria-label="Real Reels from creators we have studied, with their views and age" className="grid h-[clamp(420px,48vw,620px)] grid-cols-3 gap-2.5 overflow-hidden rounded-3xl">
         {WALL.map((ids, c) => (
           <div key={c} className="min-w-0 overflow-hidden">
             <div className={`motion-reduce:animate-none ${c === 1 ? "animate-drift-down" : "animate-drift-up"}`} style={{ animationDuration: `${44 + c * 8}s`, animationPlayState: moving ? "running" : "paused" }}>
@@ -66,6 +86,7 @@ function Wall() {
           </div>
         ))}
       </div>
+      <NextReels />
       {!still && (
         <button type="button" onClick={() => setRun((x) => !x)} aria-label={run ? "Pause the moving Reels" : "Play the moving Reels"} className="absolute bottom-3 right-3 grid size-11 place-items-center rounded-full bg-card text-foreground">
           {run ? <Pause className="size-[18px] fill-current" aria-hidden /> : <Play className="size-[18px] fill-current" aria-hidden />}
@@ -91,13 +112,20 @@ function Hero({ onNoReels }: { onNoReels: () => void }) {
   );
 }
 
+const Step = ({ n, name, dark = false }: { n: number; name: string; dark?: boolean }) => (
+  <p className={`text-[15px] font-bold ${dark ? "text-pink-bright" : "text-pink-strong"}`}>
+    {String(n).padStart(2, "0")} / {name}
+  </p>
+);
+
 /** One feature: the promise on one side, the feature playing by itself on the other. */
-function Feature({ title, text, label, tone, flip = false, children }: { title: string; text: string; label: string; tone: "ink" | "pink" | "card" | "plain"; flip?: boolean; children: ReactNode }) {
+function Feature({ n, name, title, text, label, tone, flip = false, children }: { n: number; name: string; title: string; text: string; label: string; tone: "ink" | "pink" | "card" | "plain"; flip?: boolean; children: ReactNode }) {
   const bg = { ink: "bg-ink text-ink-foreground", pink: "bg-pink-soft", card: "bg-card", plain: "" }[tone];
   return (
     <section className={bg}>
       <div className={`${wrap} flex flex-wrap items-center gap-x-[60px] gap-y-9 py-16 md:py-[84px] ${flip ? "flex-row-reverse" : ""}`}>
         <div className="flex flex-[1_1_min(340px,100%)] flex-col gap-[18px]">
+          <Step n={n} name={name} dark={tone === "ink"} />
           <h2 className={h2}>{title}</h2>
           <p className={`max-w-[420px] text-[18px] leading-normal ${tone === "ink" ? "text-ink-foreground/80" : "text-foreground/80"}`}>{text}</p>
         </div>
@@ -114,8 +142,9 @@ function Trending() {
     <section className="border-t border-border bg-card">
       <div className={`${wrap} flex flex-col gap-[34px] py-16 md:py-[84px]`}>
         <div>
-          <h2 className={`${h2} max-w-[640px]`}>Catch it before everyone copies it.</h2>
-          <p className="mt-4 text-[18px] leading-normal text-foreground/80">What's taking off in your niche, and the songs to use.</p>
+          <Step n={6} name="Discover" />
+          <h2 className={`${h2} mt-[18px] max-w-[640px]`}>Catch it before everyone copies it.</h2>
+          <p className="mt-4 text-[18px] leading-normal text-foreground/80">See the Reels taking off in five niches, and which part of a song to use.</p>
         </div>
         <div role="img" aria-label="Reels taking off in Fitness, Fashion, GRWM, Singing and Guitar, shown one niche after another">
           <TrendingScene />
@@ -208,33 +237,30 @@ export function Landing() {
           <main>
             <Hero onNoReels={browse} />
             <Feature
+              n={1}
+              name="Ideas"
               tone="pink"
               title="Your best Reel already knows your next one."
               text="We find what worked on your page and turn it into lines you can film."
-              label="A creator's Reels in a chart, then three first lines made from the best three"
+              label="A real account's best Reels, each with a first line made from it"
             >
               <IdeasScene />
             </Feature>
             <Feature
-              tone="ink"
-              flip
-              title="Know exactly why it blew up."
-              text="Quick watch gives you the short version. Deep watch goes through every part."
-              label="A real Reel being explained, first with Quick watch and then with Deep watch"
-            >
-              <WatchScene />
-            </Feature>
-            <Feature
+              n={2}
+              name="Script"
               tone="card"
+              flip
               title="One line in. Full script out."
-              text="In Hinglish or English, longer or shorter."
-              label="A first line turning into a four part script, then switching to English and to a shorter version"
+              text="In Hinglish, Hindi or English. Talking scripts can go longer or shorter."
+              label="A four part script appearing line by line, then getting shorter"
             >
               <ScriptScene />
             </Feature>
             <Feature
+              n={3}
+              name="Shot list"
               tone="ink"
-              flip
               title="Your phone is the whole film crew."
               text="A drawing for every shot, with your words on screen as you practise."
               label="A shot list playing one shot at a time beside a phone preview"
@@ -242,12 +268,25 @@ export function Landing() {
               <FilmScene />
             </Feature>
             <Feature
+              n={4}
+              name="Result"
               tone="plain"
+              flip
               title="Flop, hit or breakout? Now you’ll know."
-              text="A breakout gets 5× your followers in views. Post your Reel and see where it lands."
-              label="Views climbing on three real Reels until each one becomes a breakout"
+              text="Post your Reel, then type in its views. A breakout is 5× your followers."
+              label="Views typed in for a real Reel, which turns out to be a breakout"
             >
               <ResultScene />
+            </Feature>
+            <Feature
+              n={5}
+              name="Breakdown"
+              tone="ink"
+              title="Know exactly why it blew up."
+              text="Quick watch gives you the short version. Deep watch goes part by part, on the Reels we’ve studied."
+              label="A real Reel being explained, first with Quick watch and then with Deep watch"
+            >
+              <WatchScene />
             </Feature>
             <Trending />
             <FinalStep onNoReels={browse} />

@@ -35,7 +35,7 @@ export const WALL = [
   ["4053445066296125947", "4051069862123103890", "4056140894590793834", "4056149359355464850"],
 ];
 export const WATCHED_REEL = "4045817522791186716";
-export const RESULT_REELS = ["4059550796428810453", "4037465697991883233", "4042069577851826061"];
+export const RESULT_REEL = "4059550796428810453";
 export const ACCOUNT = "_ankit.chaudharyy";
 
 export interface Moment {
@@ -53,41 +53,44 @@ export const QUICK: Moment[] = [
 export const DEEP: Moment[] = [
   { sec: 0, title: "The excuse", text: "“Har din sochta hai kal shuru karunga.” Running on an empty street, text on screen." },
   { sec: 4, title: "What it costs you", text: "“Har kal aaj ka afsos banta ja raha hai.” The voice becomes the inner voice." },
-  { sec: 10, title: "One year later", text: "“Wahi purana tu, wahi bahane, wahi adhure sapne.” A direct question to the viewer." },
   { sec: 16, title: "The first step", text: "“Darte hue bhi pehla kadam rakh de.” The music builds." },
-  { sec: 24, title: "The sprint", text: "No words. The beat drops as the runner sprints away." },
 ];
 export const CAPTIONS: { sec: number; text: string }[] = [
   { sec: 0, text: "“Har din sochta hai kal shuru karunga.”" },
   { sec: 4, text: "“Har kal aaj ka afsos banta ja raha hai.”" },
-  { sec: 10, text: "“Ek saal baad tu kya dekhega?”" },
   { sec: 16, text: "“Darte hue bhi pehla kadam rakh de.”" },
-  { sec: 24, text: "The beat drops" },
 ];
-export const LOOK = ["One road run", "Black and white start", "Voice added later", "3 changes in 5 seconds"];
+export const LOOK = ["One road run", "Black and white start", "Voice added later"];
 
-/** First lines made from the example account's three best Reels. A pair is [what to fill in, an example]. */
-export const HOOKS: { id: string; parts: (string | [string, string])[] }[] = [
-  { id: "4059029606669018601", parts: ["A ", ["person", "singer"], " who ", ["does this", "apologises"], " before ", ["the real thing", "the first note"], " returns home hungry."] },
-  { id: "4057590540639502311", parts: [["A famous person", "Newton"], "’s ", ["made-up number", "5th"], " law: ", ["your truth", "a Reel in drafts gets zero views"], "."] },
-  { id: "4056149359355464850", parts: ["Stop ", ["what you keep doing", "saving Reels"], ", you know you can ", ["do more", "make one"], "."] },
+/** Example ideas for the example account: a finished first line, each made from one of its best Reels. */
+export const IDEAS: { id: string; line: string }[] = [
+  { id: "4059029606669018601", line: "A singer who apologises before the first note returns home hungry." },
+  { id: "4057590540639502311", line: "Newton’s 5th law: a Reel in drafts gets zero views." },
+  { id: "4056149359355464850", line: "Stop saving Reels, you know you can make one." },
+];
+/** The sheet at the top. The titles are the ones the report uses. */
+export const NEXT_REELS: { title: string; line: string }[] = [
+  { title: "Repeat your best idea", line: "“Aaj bahut thak gaye, Monday se pakka.”" },
+  { title: "Your hidden winner", line: "“Gym ke pehle din sab mujhe dekh rahe the.”" },
+  { title: "Make a weaker Reel better", line: "“Roz das minute. Bas itna hi.”" },
 ];
 
 export const PARTS = ["The excuse", "What it costs you", "One year later", "The first step"];
 export const LONG_STARTS = [0, 2, 10, 17];
 /** The shorter version leaves out the third part. */
 export const SHORT_STARTS = [0, 2, 10, 10];
+/** Talking scripts only: singing and guitar scripts have no Shorter or Longer in the app. */
 export interface ExampleScript {
   niche: string;
-  hinglish: string[];
-  english: string[];
+  language: string;
+  lines: string[];
   shots: { size: string; text: string }[];
 }
 export const SCRIPTS: ExampleScript[] = [
   {
     niche: "Fitness",
-    hinglish: ["“Aaj bahut thak gaye, Monday se pakka.”", "“Har Monday ek naya bahana le aata hai.”", "“Ek saal baad wahi shoes, wahi excuse.”", "“Aaj bas das minute. Kal khud ho jayega.”"],
-    english: ["“Too tired today. Monday for sure.”", "“Every Monday brings a new excuse.”", "“A year later: same shoes, same excuse.”", "“Just ten minutes today. Tomorrow gets easier.”"],
+    language: "Hinglish",
+    lines: ["“Aaj bahut thak gaye, Monday se pakka.”", "“Har Monday ek naya bahana le aata hai.”", "“Ek saal baad wahi shoes, wahi excuse.”", "“Aaj bas das minute. Kal khud ho jayega.”"],
     shots: [
       { size: "full", text: "Run towards the camera, phone at chest height." },
       { size: "full", text: "Same run, filmed from the side." },
@@ -96,20 +99,9 @@ export const SCRIPTS: ExampleScript[] = [
     ],
   },
   {
-    niche: "Singing",
-    hinglish: ["“Meri awaaz achhi nahi hai, baad mein post karenge.”", "“Drafts mein chaalis gaane pade hain.”", "“Ek saal baad bhi wahi drafts, zero Reels.”", "“Aaj ek line gaao. Bas ek.”"],
-    english: ["“My voice isn’t good enough. I’ll post later.”", "“There are forty songs in my drafts.”", "“A year later: same drafts, zero Reels.”", "“Sing one line today. Just one.”"],
-    shots: [
-      { size: "close", text: "Face close to the camera, by a window." },
-      { size: "hands_only", text: "Scroll through your drafts." },
-      { size: "hands_only", text: "Phone lying face down on a table." },
-      { size: "medium", text: "Look up and sing one line." },
-    ],
-  },
-  {
     niche: "Fashion",
-    hinglish: ["“Mere paas pehenne ko kuch nahi hai.”", "“Aur cupboard band bhi nahi hota.”", "“Ek saal baad bhi wahi do kurte.”", "“Aaj ek purana piece, naye tareeke se.”"],
-    english: ["“I have nothing to wear.”", "“And the cupboard won’t even close.”", "“A year later: the same two kurtas.”", "“One old piece today, worn a new way.”"],
+    language: "English",
+    lines: ["“I have nothing to wear.”", "“And the cupboard won’t even close.”", "“A year later: the same two kurtas.”", "“One old piece today, worn a new way.”"],
     shots: [
       { size: "full", text: "Stand in front of a full cupboard." },
       { size: "waist", text: "Try to close the cupboard door." },

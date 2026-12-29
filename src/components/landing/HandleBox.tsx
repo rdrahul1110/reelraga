@@ -30,9 +30,9 @@ export function HandleBox({ hero = false, onNoReels }: { hero?: boolean; onNoRee
         Your Instagram handle
       </label>
       <div
-        className="flex flex-wrap gap-1.5 rounded-2xl border-[1.5px] border-foreground bg-card p-1.5 text-foreground focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pink-strong"
+        className="flex flex-col gap-2.5 text-foreground sm:flex-row sm:gap-1.5 sm:rounded-2xl sm:border-[1.5px] sm:border-foreground sm:bg-card sm:p-1.5 sm:focus-within:outline-3 sm:focus-within:outline-offset-2 sm:focus-within:outline-pink-strong"
       >
-        <span className="flex min-w-0 flex-[1_1_170px] items-center pl-2.5">
+        <span className="flex min-w-0 items-center rounded-2xl border-[1.5px] border-foreground bg-card py-0.5 pl-3.5 max-sm:focus-within:outline-3 max-sm:focus-within:outline-offset-2 max-sm:focus-within:outline-pink-strong sm:flex-1 sm:border-0 sm:py-0 sm:pl-2.5">
           <span aria-hidden className="text-[17px] font-bold text-muted-foreground">
             @
           </span>
@@ -57,7 +57,7 @@ export function HandleBox({ hero = false, onNoReels }: { hero?: boolean; onNoRee
         </span>
         <button
           type="submit"
-          className="min-h-12 flex-[1_0_auto] rounded-[11px] bg-pink-strong px-6 text-[16px] font-bold text-primary-foreground transition-[transform,background-color] hover:brightness-90 active:scale-[0.98]"
+          className="min-h-[54px] rounded-2xl bg-pink-strong px-6 text-[17px] sm:min-h-12 sm:rounded-[11px] sm:text-[16px] font-bold text-primary-foreground transition-[transform,background-color] hover:brightness-90 active:scale-[0.98]"
         >
           Get my ideas
         </button>

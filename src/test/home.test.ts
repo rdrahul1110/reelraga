@@ -20,7 +20,7 @@ describe("homepage numbers", () => {
     expect(reached([1, 4, 7], 5)).toBe(1);
   });
   it("has a line and a shot for every part of each example script", () => {
-    for (const s of SCRIPTS) for (const list of [s.hinglish, s.english, s.shots, LONG_STARTS, SHORT_STARTS]) expect(list).toHaveLength(PARTS.length);
+    for (const s of SCRIPTS) for (const list of [s.lines, s.shots, LONG_STARTS, SHORT_STARTS]) expect(list).toHaveLength(PARTS.length);
   });
 });
 
