@@ -31,9 +31,11 @@ function ScriptPage() {
     flowsStore.update((m) => ({ ...m, [id]: script ? { ...start, step: 3, talk: true, thought: Object.values(old.answers).filter(Boolean).join(". ").slice(0, 600), script, board: old.board, boardFor: old.boardFor } : start }));
   }, [hydrated, d, id]);
 
+  const gone = !flow && (q.isError || d?.found === false);
+
   return (
-    <>
-      <AppHeader back title="Your script" />
+    <div data-no-tabs={gone ? undefined : ""}>
+      <AppHeader back backTo="/ready" title="Your script" />
       {flow && hydrated ? (
         <ScriptFlow flowKey={id} flow={flow} parts={d?.parts} />
       ) : d && !d.found ? (
@@ -43,7 +45,7 @@ function ScriptPage() {
       ) : (
         <main className="px-4 pt-4"><CardSkeletons count={2} /></main>
       )}
-    </>
+    </div>
   );
 }
 function Gone({ text }: { text: string }) {

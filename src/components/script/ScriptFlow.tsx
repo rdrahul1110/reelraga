@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Copy, Loader2, Pencil, RotateCcw } from "lucide-react";
+import { ChevronLeft, Copy, Loader2, Pencil, RotateCcw } from "lucide-react";
 import { BottomDock } from "@/components/app/BottomDock";
 import { Fold } from "@/components/app/Fold";
+import { StepLine } from "@/components/explore/StepLine";
 import { chipBase, chipOff, chipOn, igButton, secondaryButton } from "@/components/app/ui-classes";
 import { ShotList } from "@/components/script/ShotList";
 import { SpeakButton, useCanSpeak } from "@/components/script/SpeakButton";
@@ -16,7 +17,6 @@ import { savedLinesStore } from "@/lib/saves";
 import { ASK, askLines, askQuestions, askResize, askScript, askTwists, basisOf, editLine, editText, failText, flowsStore, hasBlank, hintFrom, isMusic, saveFlow, scriptText, totalSecs, WPS, type Flow, type Question } from "@/lib/scriptFlow";
 import { scriptFingerprint, type ShotBoard } from "@/lib/shotList";
 
-const STEPS = ["Thought", "Twist", "First line", "Script"] as const;
 const PLACES = ["bedroom", "mirror", "gym", "outdoors", "car", "kitchen", "office_desk"];
 const GEAR = ["phone_only", "tripod", "ring_light", "mic"];
 const NEW_PROFILE: MineProfile = { on_camera: "face_talking", places: [], gear: ["phone_only"], language: "hinglish", vibe: "relatable", time: "1_hour" };
@@ -120,26 +120,32 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
   const lineReady = Boolean(f.line && f.line.text.trim().split(/\s+/).filter(Boolean).length > 0 && !hasBlank(f.line.text));
   const sameScript = Boolean(f.script) && f.basis?.script === basisOf(f).script;
 
-  const done = [true, f.twists.length > 0 || f.step >= 1, f.lines.length > 0, Boolean(f.script)];
+  /* ---------- Idea, Script, Film: one bar over the four screens ---------- */
+  const at = f.step < 2 ? 0 : f.step === 3 && f.board ? 2 : 1;
+  /** The screen before this one. An older script has no first lines or twists saved, so it goes back to the thought. */
+  const before =
+    f.step === 0 ? null
+    : f.step === 3 && f.lines.length ? ({ step: 2, label: "Change my first line" } as const)
+    : f.step === 2 && f.twists.length ? ({ step: 1, label: "Change my twist" } as const)
+    : ({ step: 0, label: "Change my thought" } as const);
+  const pick = (i: number) => {
+    if (i === 0) return f.step !== 0 && go(0);
+    if (i === 1) return go(f.script ? 3 : 2);
+    if (f.step !== 3) go(3);
+    setTimeout(() => document.getElementById("film")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
 
   return (
     <>
       <main className="space-y-5 px-4 pb-40 pt-3">
-        <ol aria-label="Your steps" className="flex gap-1.5">
-          {STEPS.map((s, i) => (
-            <li key={s} className="flex-1">
-              <button
-                type="button"
-                disabled={!done[i] || busy !== null}
-                aria-current={i === f.step ? "step" : undefined}
-                onClick={() => i !== f.step && go(i as Flow["step"])}
-                className={`w-full border-t-4 pb-2 pt-1.5 text-left text-[12.5px] ${i <= f.step ? "border-pink-strong text-foreground" : "border-border text-muted-foreground"} ${i === f.step ? "font-bold" : "font-medium"}`}
-              >
-                {s}
-              </button>
-            </li>
-          ))}
-        </ol>
+        <div>
+          <StepLine at={at} way={music ? "plan" : "talk"} open={[!busy, !busy && (f.lines.length > 0 || Boolean(f.script)), !busy && Boolean(f.script)]} onPick={pick} />
+          {before && (
+            <button type="button" disabled={busy !== null} onClick={() => go(before.step)} className={`${QUIET} -mt-1`}>
+              <ChevronLeft className="size-4" aria-hidden /> {before.label}
+            </button>
+          )}
+        </div>
 
         {f.step === 0 && (
           <>
@@ -200,7 +206,8 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
             {sameScript ? "Back to my script" : f.talk && !music ? "Write my script" : "Plan my Reel"}
           </Main>
         )}
-        {f.step === 3 && f.script && (
+        {f.step === 3 && f.script && f.saved && busy === null && <Link to="/ready" className={igButton}>Saved. Open Plan</Link>}
+        {f.step === 3 && f.script && !(f.saved && busy === null) && (
           <Main
             busy={busy === "save"}
             working="Saving…"
@@ -215,7 +222,7 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
               })
             }
           >
-            {f.saved ? "Saved in Plan" : "Save my script"}
+            Save my script
           </Main>
         )}
       </BottomDock>
@@ -502,7 +509,7 @@ function ScriptStep({ flowKey, f, script, patch, profile, setProfile, busy, run 
         </Fold>
       )}
 
-      <section className="space-y-4">
+      <section id="film" className="scroll-mt-16 space-y-4">
         <h2 className="text-[18px] font-extrabold">Where will you film?</h2>
         <Many label="Place" all={PLACES} on={profile.places} onPick={(v) => toggle("places", v)} />
         <Many label="What you have" all={GEAR} on={profile.gear} onPick={(v) => toggle("gear", v)} />

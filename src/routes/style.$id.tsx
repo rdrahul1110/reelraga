@@ -246,7 +246,7 @@ function StyleReelPage() {
     <>
       <AppHeader back title="Why it worked" />
       <main className="space-y-4 px-3 pb-40 pt-3">
-        <StepLine at={1} />
+        <StepLine at={0} way={scriptReady ? "talk" : "shots"} />
         <ReelPlayer
           link={d.permalink}
           handle={d.handle}
@@ -318,14 +318,14 @@ function StyleReelPage() {
         <div className="flex gap-2">
         <SaveButton variant="dock" from="reel" reel={{ video_id: d.video_id, handle: d.handle, thumbnail_url: d.thumb, reach_x: d.reach_x, link: d.permalink }} />
         {scriptReady ? (
-          <Link to="/script/$id" params={{ id: d.video_id }} onClick={() => logEvent("make_mine", { video_id: d.video_id, card: Boolean(d.parts) })} className="inline-flex h-13 min-w-0 flex-1 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground shadow-ig">
+          <Link to="/script/$id" params={{ id: d.video_id }} onClick={() => logEvent("make_mine", { video_id: d.video_id, card: Boolean(d.parts) })} className="inline-flex h-13 min-w-0 flex-1 items-center justify-center rounded-xl bg-pink-strong text-[16px] font-bold text-primary-foreground">
             Make my version
           </Link>
         ) : (
           <button
             type="button"
             onClick={() => void copyPlan()}
-            className="inline-flex h-13 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-ig-gradient text-[15px] font-bold text-primary-foreground shadow-ig"
+            className="inline-flex h-13 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-pink-strong text-[15px] font-bold text-primary-foreground"
           >
             <Copy className="size-4" aria-hidden /> Copy my shot plan
           </button>

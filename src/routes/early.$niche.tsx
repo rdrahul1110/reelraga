@@ -62,7 +62,7 @@ function EarlyLookPage() {
           logEvent("try_click", { niche });
           void navigate({ to: openFreeApp(niche) });
         }}
-        className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-xl bg-ig-gradient text-[15px] font-bold text-primary-foreground shadow-ig"
+        className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-xl bg-pink-strong text-[15px] font-bold text-primary-foreground"
       >
         Open the {label} feed, free
       </button>

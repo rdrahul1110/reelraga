@@ -207,7 +207,7 @@ function Report({ handle, report: p, about, busy, onRetry }: { handle: string; r
             logEvent("look_next", { about: about ?? "unknown" });
             void navigate({ to: "/script/new", search: startScriptWith(p.next.do, about ?? "general") });
           }}
-          className="mt-3.5 min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]"
+          className="mt-3.5 min-h-13 w-full rounded-xl bg-pink-strong text-[16px] font-bold text-primary-foreground active:scale-[0.99]"
         >
           Write this script
         </button>
@@ -318,7 +318,7 @@ export function AskCreators({ handle, names, about, n, page = "/picks", flow, on
         </button>
       )}
       <p aria-live="polite" className="min-h-5 text-[13px] font-semibold text-crowded">{error}</p>
-      <button type="submit" className="mt-1 min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Get ideas from their Reels</button>
+      <button type="submit" className="mt-1 min-h-13 w-full rounded-xl bg-pink-strong text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Get ideas from their Reels</button>
       {!studied && <Link to="/script/new" search={scriptSearch(about)} className="mt-2 flex min-h-11 items-center justify-center text-[14.5px] font-semibold underline underline-offset-4">Skip, write a script from my own thought</Link>}
     </form>
   );
@@ -400,7 +400,7 @@ function Result({ look, r, names, about, me, covers, writing, onChange }: { look
             ? `Take the idea, not the Reel. Answer the question and it becomes yours.${me?.ok && me.report?.headline ? ` ${me.report.headline}, so try it that way.` : ""}`
             : writing ? "Finding them now…" : "We couldn't find them just now. Start from your own thought instead."}
         </p>
-        {!ideas.length && !writing && <Link to="/script/new" search={scriptSearch(about)} className="mt-3 flex min-h-13 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Write my script</Link>}
+        {!ideas.length && !writing && <Link to="/script/new" search={scriptSearch(about)} className="mt-3 flex min-h-13 items-center justify-center rounded-xl bg-pink-strong text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Write my script</Link>}
         <ul className="mt-3 space-y-3">
           {ideas.map((x) => (
             <IdeaCard key={x.id} idea={{ id: x.id, idea: x.idea, yours: x.yours, handle: x.handle, link: x.link, about: about ?? undefined }} cover={covers.get(x.link)} views={x.views} times={look.creators.find((c) => c.link === x.link)?.times} from="compare" />

@@ -108,7 +108,7 @@ function IsThisYou({ r }: { r: Extract<HandleResult, { ok: true }> }) {
       {r.profile?.name && <p className="text-[15px] text-muted-foreground">{r.profile.name}</p>}
       {r.followers != null && <p className="mt-0.5 text-[15px] text-muted-foreground tabular-nums">{fmtCount(r.followers)} followers</p>}
       <div className="mt-7 grid w-full gap-2.5">
-        <button type="button" onClick={() => { logEvent("handle_result", { confirm: "yes" }); rememberMe(r); }} className="min-h-13 rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Yes, that's me</button>
+        <button type="button" onClick={() => { logEvent("handle_result", { confirm: "yes" }); rememberMe(r); }} className="min-h-13 rounded-xl bg-pink-strong text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Yes, that's me</button>
         <button type="button" onClick={() => { logEvent("handle_result", { confirm: "no" }); setNo(true); }} className="min-h-13 rounded-xl border border-foreground/40 bg-card text-[16px] font-bold active:scale-[0.99]">No, change it</button>
       </div>
     </section>
@@ -143,7 +143,7 @@ function LookAround() {
           logEvent("niche_tap", { from: "picks_no_reels" });
           void navigate({ to: startBrowsing() });
         }}
-        className="mt-3 min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]"
+        className="mt-3 min-h-13 w-full rounded-xl bg-pink-strong text-[16px] font-bold text-primary-foreground active:scale-[0.99]"
       >
         Show me Reels
       </button>
@@ -194,7 +194,7 @@ function Found({ r, names, n }: { r: Extract<HandleResult, { ok: true }>; names:
         </p>
       </OwnReels>
       <CreatorIdeas r={r} names={names} n={n} />
-      <StepLine at={0} className="pt-3" />
+      <StepLine at={0} way={r.niche === "singing" || r.niche === "guitar" ? "shots" : "talk"} className="pt-3" />
       {r.picks.length === 0 ? (
         <ExploreInstead title="Nothing close enough yet" />
       ) : (

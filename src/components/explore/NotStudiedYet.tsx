@@ -50,7 +50,7 @@ export function NamedCards({ about, names, onChange }: { about: string | null; n
         ))}
       </div>
       {missing.length > 0 && <p className="mt-2.5 text-[13.5px] text-muted-foreground">We couldn't read {missing.map((c) => `@${c.handle}`).join(", ")}. Instagram only shows us Creator and Business accounts.</p>}
-      <Link to="/script/new" search={scriptSearch(about)} className="mt-4 flex min-h-13 items-center justify-center rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Write my script</Link>
+      <Link to="/script/new" search={scriptSearch(about)} className="mt-4 flex min-h-13 items-center justify-center rounded-xl bg-pink-strong text-[16px] font-bold text-primary-foreground active:scale-[0.99]">Write my script</Link>
       <div className="text-center">{change}</div>
     </section>
   );

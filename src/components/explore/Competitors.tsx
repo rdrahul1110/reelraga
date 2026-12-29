@@ -69,7 +69,7 @@ export function Competitors({ handle, code }: { handle: string; code: string }) 
             type="button"
             disabled={!chosen.length}
             onClick={() => void navigate({ to: "/report", search: { h: handle, c: chosen.join(","), flow: 2 } })}
-            className="min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99] disabled:opacity-50"
+            className="min-h-13 w-full rounded-xl bg-pink-strong text-[16px] font-bold text-primary-foreground active:scale-[0.99] disabled:opacity-50"
           >
             {chosen.length ? `Get ideas from ${chosen.length === 1 ? `@${chosen[0]}` : `these ${chosen.length}`}` : "Tick a creator first"}
           </button>

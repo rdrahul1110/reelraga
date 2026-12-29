@@ -66,7 +66,7 @@ export function HandleForm({ from, button = "Show my 3 Reels", initial = "" }: {
             className="min-h-12 w-full min-w-0 bg-transparent px-2 text-[17px] font-semibold outline-none placeholder:font-medium placeholder:text-muted-foreground"
           />
         </span>
-        <button type="submit" className="min-h-12 flex-[1_0_auto] rounded-xl bg-ig-gradient px-5 text-[16px] font-bold text-primary-foreground transition-transform active:scale-[0.98]">
+        <button type="submit" className="min-h-12 flex-[1_0_auto] rounded-xl bg-pink-strong px-5 text-[16px] font-bold text-primary-foreground transition-transform active:scale-[0.98]">
           {button}
         </button>
       </div>

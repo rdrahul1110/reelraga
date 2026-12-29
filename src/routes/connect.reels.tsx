@@ -37,7 +37,7 @@ function ReelCardsPage() {
         {conn.data && !connected && (
           <div className="rounded-xl border border-border bg-card p-5 text-center">
             <p className="text-[15px] font-bold">Connect Instagram to see your report cards</p>
-            <Link to="/connect" className="mt-3 inline-flex h-11 items-center rounded-xl bg-ig-gradient px-5 text-[14px] font-bold text-primary-foreground">
+            <Link to="/connect" className="mt-3 inline-flex h-11 items-center rounded-xl bg-pink-strong px-5 text-[14px] font-bold text-primary-foreground">
               Connect Instagram
             </Link>
           </div>

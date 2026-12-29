@@ -45,7 +45,7 @@ export function IdeaCard({ idea: x, cover, views, times, from }: { idea: SavedId
             logEvent("idea_script", { from });
             void navigate({ to: "/script/new", search: startScriptWith(`${x.idea}. ${x.yours}`, x.about ?? "general", `An idea from @${x.handle}'s Reel`) });
           }}
-          className="min-h-12 rounded-xl bg-ig-gradient text-[14.5px] font-bold text-primary-foreground active:scale-[0.99]"
+          className="min-h-12 rounded-xl bg-pink-strong text-[14.5px] font-bold text-primary-foreground active:scale-[0.99]"
         >
           Write script
         </button>

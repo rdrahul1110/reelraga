@@ -107,7 +107,7 @@ function Ask({ note, flow }: { note?: string | undefined; flow?: 2 | 3 | undefin
         <span aria-hidden className="text-[17px] font-bold text-muted-foreground">@</span>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="instagram_handle" maxLength={100} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" className="min-h-12 w-full min-w-0 bg-transparent px-2 text-[17px] font-semibold outline-none placeholder:font-medium placeholder:text-muted-foreground" />
       </label>
-      <button type="submit" className="min-h-13 w-full rounded-xl bg-ig-gradient text-[16px] font-bold text-primary-foreground active:scale-[0.99]">{flow === 3 ? "Find creators close to me" : flow ? "Next: name a creator" : "Show the report"}</button>
+      <button type="submit" className="min-h-13 w-full rounded-xl bg-pink-strong text-[16px] font-bold text-primary-foreground active:scale-[0.99]">{flow === 3 ? "Find creators close to me" : flow ? "Next: name a creator" : "Show the report"}</button>
     </form>
   );
 }

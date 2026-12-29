@@ -110,14 +110,14 @@ function Explore() {
               <button type="button" onClick={() => vote(false)} className="min-h-14 rounded-2xl border border-foreground/40 bg-card text-[16px] font-bold active:scale-[0.98]">
                 Not for me
               </button>
-              <button type="button" onClick={() => vote(true)} className="min-h-14 rounded-2xl bg-foreground text-[16px] font-bold text-background active:scale-[0.98]">
+              <button type="button" onClick={() => vote(true)} className="min-h-14 rounded-2xl bg-pink-strong text-[16px] font-bold text-primary-foreground active:scale-[0.98]">
                 Like this
               </button>
             </div>
           </>
         ) : done ? (
           <div className="animate-rise space-y-4 pt-2">
-            <StepLine at={0} />
+            <StepLine at={0} way={niche === "singing" || niche === "guitar" ? "shots" : "talk"} />
             <section className="rounded-3xl bg-foreground p-5 text-background">
               <p className="text-[14px] opacity-80">What we noticed</p>
               <h1 className="mt-1 text-balance text-[26px] font-extrabold leading-tight tracking-tight">{tasteLine(niche, taste.liked)}</h1>

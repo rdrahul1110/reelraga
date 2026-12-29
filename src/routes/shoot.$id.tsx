@@ -9,6 +9,7 @@ import { igButton, secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
 import { Fold, MoreLine } from "@/components/app/Fold";
 import { BestPart } from "@/components/songs/BestPart";
+import { StepLine } from "@/components/explore/StepLine";
 import { HookPicker } from "@/components/hooks/HookPicker";
 import { rateTutorial, reelQuery, tutorialsQuery, type ReelDetail, type Tutorial } from "@/lib/api";
 import { editAppStore, shotStepsStore, toggleShotStep, useLocal, useProfile } from "@/lib/local";
@@ -50,6 +51,7 @@ function ShootPage() {
         )}
         {q.data?.found && (
           <>
+            <StepLine at={1} way="shots" />
             <FocusBanner compact />
             <TrackPlanCard sourceVideoId={id} song={q.data.song ?? null} />
             <Plan id={id} d={q.data} />

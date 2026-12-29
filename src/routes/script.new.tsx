@@ -35,13 +35,13 @@ function NewScript() {
   }, [hydrated, k, niche, about, navigate]);
 
   return (
-    <>
-      <AppHeader back title="Your script" />
+    <div data-no-tabs>
+      <AppHeader back backTo="/ready" title="Your script" />
       {hydrated && k && flow ? (
         <ScriptFlow key={k} flowKey={k} flow={flow} />
       ) : (
         <main className="px-4 pt-4"><CardSkeletons count={2} /></main>
       )}
-    </>
+    </div>
   );
 }

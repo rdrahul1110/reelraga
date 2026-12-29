@@ -84,7 +84,7 @@ export function TrackPlanCard({ sourceVideoId, song }: { sourceVideoId: string; 
         type="button"
         onClick={() => void track()}
         disabled={busy}
-        className="mt-2.5 inline-flex h-10 items-center gap-2 rounded-xl bg-foreground px-4 text-[13.5px] font-bold text-background disabled:opacity-60"
+        className="mt-2.5 inline-flex h-10 items-center gap-2 rounded-xl bg-pink-strong px-4 text-[13.5px] font-bold text-primary-foreground disabled:opacity-60"
       >
         {busy && <Loader2 className="size-4 animate-spin" aria-hidden />} Track this plan
       </button>
@@ -165,7 +165,7 @@ function PlanCard({ p, loop, usual }: { p: LoopPlan; loop: MyLoop; usual: Return
           <p className="line-clamp-3 text-[12.5px] leading-snug text-muted-foreground">{(r.caption ?? "").split("\n")[0] || "Your Reel"}</p>
         </div>
         <div className="mt-2.5 flex gap-2">
-          <button type="button" disabled={busy} onClick={() => void act(() => answerMyPlan(p.id, true), "Linked. We'll judge it after 3 days.")} className="h-10 flex-1 rounded-xl bg-foreground text-[13.5px] font-bold text-background">
+          <button type="button" disabled={busy} onClick={() => void act(() => answerMyPlan(p.id, true), "Linked. We'll judge it after 3 days.")} className="h-10 flex-1 rounded-xl bg-pink-strong text-[13.5px] font-bold text-primary-foreground">
             Yes, that's it
           </button>
           <button type="button" disabled={busy} onClick={() => void act(() => answerMyPlan(p.id, false))} className="h-10 flex-1 rounded-xl bg-secondary text-[13.5px] font-bold">

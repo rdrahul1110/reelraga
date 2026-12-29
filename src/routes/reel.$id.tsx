@@ -58,7 +58,7 @@ function ReelPage() {
     <>
       <AppHeader step={2} back title="Why it worked" />
       <main className="space-y-4 px-4 pb-64 pt-4">
-        <StepLine at={1} />
+        <StepLine at={0} way="shots" />
         {q.isPending && (
           <>
             <Skeleton className="mx-auto aspect-[9/16] h-[52vh] max-h-[460px] rounded-2xl" />
