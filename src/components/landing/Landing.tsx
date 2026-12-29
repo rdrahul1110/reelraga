@@ -34,7 +34,7 @@ function Header() {
           }}
           className="min-h-11 rounded-xl bg-ink px-[18px] text-[15px] font-bold text-ink-foreground active:scale-[0.98]"
         >
-          Get my 3 Reels
+          Get my ideas
         </button>
       </div>
     </header>
@@ -84,24 +84,22 @@ function Hero({ onNoReels }: { onNoReels: () => void }) {
           Know what to <em className={serif}>film next.</em>
         </h1>
         <p className="mb-2 max-w-[460px] text-[19px] leading-normal text-foreground/80">3 Reel ideas, made from what already works on your own Instagram.</p>
-        <HandleBox big hero onNoReels={onNoReels} />
+        <HandleBox hero onNoReels={onNoReels} />
       </div>
       <Wall />
     </section>
   );
 }
 
-/** One feature: the promise and the handle box on one side, the feature playing by itself on the other. */
+/** One feature: the promise on one side, the feature playing by itself on the other. */
 function Feature({ title, text, label, tone, flip = false, children }: { title: string; text: string; label: string; tone: "ink" | "pink" | "card" | "plain"; flip?: boolean; children: ReactNode }) {
-  const dark = tone === "ink";
   const bg = { ink: "bg-ink text-ink-foreground", pink: "bg-pink-soft", card: "bg-card", plain: "" }[tone];
   return (
     <section className={bg}>
       <div className={`${wrap} flex flex-wrap items-center gap-x-[60px] gap-y-9 py-16 md:py-[84px] ${flip ? "flex-row-reverse" : ""}`}>
         <div className="flex flex-[1_1_min(340px,100%)] flex-col gap-[18px]">
           <h2 className={h2}>{title}</h2>
-          <p className={`mb-2.5 max-w-[420px] text-[18px] leading-normal ${dark ? "text-ink-foreground/80" : "text-foreground/80"}`}>{text}</p>
-          <HandleBox dark={dark} />
+          <p className={`max-w-[420px] text-[18px] leading-normal ${tone === "ink" ? "text-ink-foreground/80" : "text-foreground/80"}`}>{text}</p>
         </div>
         <div role="img" aria-label={label} className="min-w-0 flex-[1.75_1_min(520px,100%)]">
           {children}
@@ -115,14 +113,9 @@ function Trending() {
   return (
     <section className="border-t border-border bg-card">
       <div className={`${wrap} flex flex-col gap-[34px] py-16 md:py-[84px]`}>
-        <div className="flex flex-wrap items-end justify-between gap-x-[60px] gap-y-[26px]">
-          <div className="flex-[1_1_min(460px,100%)]">
-            <h2 className={`${h2} max-w-[640px]`}>Catch it before everyone copies it.</h2>
-            <p className="mt-4 text-[18px] leading-normal text-foreground/80">What's taking off in your niche, and the songs to use.</p>
-          </div>
-          <div className="w-full max-w-[440px]">
-            <HandleBox />
-          </div>
+        <div>
+          <h2 className={`${h2} max-w-[640px]`}>Catch it before everyone copies it.</h2>
+          <p className="mt-4 text-[18px] leading-normal text-foreground/80">What's taking off in your niche, and the songs to use.</p>
         </div>
         <div role="img" aria-label="Reels taking off in Fitness, Fashion, GRWM, Singing and Guitar, shown one niche after another">
           <TrendingScene />
@@ -146,7 +139,7 @@ function FinalStep({ onNoReels }: { onNoReels: () => void }) {
           <h2 className="text-[clamp(38px,5.4vw,64px)] font-extrabold leading-none tracking-[-0.04em]">
             Your 3 Reels are <em className={serif}>one handle</em> away.
           </h2>
-          <HandleBox big onNoReels={onNoReels} />
+          <HandleBox onNoReels={onNoReels} />
         </div>
         <div className="flex flex-col gap-3 rounded-3xl bg-card p-[22px]">
           <p className="mb-1 text-[21px] font-extrabold tracking-tight [overflow-wrap:anywhere]">Film next for @{handle || "your_handle"}</p>
@@ -215,21 +208,21 @@ export function Landing() {
           <main>
             <Hero onNoReels={browse} />
             <Feature
-              tone="ink"
-              title="Know exactly why it blew up."
-              text="Quick watch gives you the short version. Deep watch goes through every part."
-              label="A real Reel being explained, first with Quick watch and then with Deep watch"
-            >
-              <WatchScene />
-            </Feature>
-            <Feature
               tone="pink"
-              flip
               title="Your best Reel already knows your next one."
               text="We find what worked on your page and turn it into lines you can film."
               label="A creator's Reels in a chart, then three first lines made from the best three"
             >
               <IdeasScene />
+            </Feature>
+            <Feature
+              tone="ink"
+              flip
+              title="Know exactly why it blew up."
+              text="Quick watch gives you the short version. Deep watch goes through every part."
+              label="A real Reel being explained, first with Quick watch and then with Deep watch"
+            >
+              <WatchScene />
             </Feature>
             <Feature
               tone="card"
