@@ -1,26 +1,29 @@
-# Reelraga
+# Riyaz
 
-Implement exactly the screenshot and nothing else
+Riyaz tells Instagram creators what to film next, based on what already works on their own page and in their niche. Then it helps them write the script, film it and check the result.
 
-This project was built with [Lovable](https://lovable.dev).
+**Live app:** https://riyaz-ai.lovable.app
+**Editor:** [Lovable project](https://lovable.dev/projects/30711df9-eb39-476a-b43a-e34370928fcf)
 
-**Live app**: https://riyaz-ai.lovable.app
+The repository is still called `reelraga`, the app's first name.
 
-## Build with Lovable
+## Start here
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/30711df9-eb39-476a-b43a-e34370928fcf).
+| File | What it is for |
+|---|---|
+| [`docs/HANDOVER.md`](docs/HANDOVER.md) | **Read this first.** Where things stand, what is next, how to ship a change |
+| [`AGENTS.md`](AGENTS.md) | Rules for anyone changing the code, people and AI agents |
+| [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) | The full background: product, features, architecture, database, design, decisions, bugs, roadmap |
+| [`docs/COMPETITOR_FINDER.md`](docs/COMPETITOR_FINDER.md) | How Riyaz finds creators like you (private test) |
+| [`docs/niche-finder-playbook.md`](docs/niche-finder-playbook.md) | Lessons from the older niche finder tests |
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Run it
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev      # local app
+bun run test     # unit tests
+bun run build
 ```
+
+This repository holds the website only. The database and the server functions live in Supabase and have no copy here.

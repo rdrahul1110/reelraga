@@ -30,6 +30,12 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Start with `docs/HANDOVER.md` (current state, next steps, how to ship); the background is in `docs/PROJECT_CONTEXT.md`. Update the handover when something is finished or decided.
+- Rahul owns the product. Show visible changes before pushing, push to `main` only after Rahul's yes, and never publish: Rahul clicks Publish in Lovable.
+- The database and edge functions are in Rahul's own Supabase project, not in Lovable and not in this repository. Changes there reach visitors at once.
+- This repository is public: no keys, private links, test codes, emails or testers' names.
+- Never edit or commit `src/routeTree.gen.ts`; a build changes it, so restore it and stage files by name.
+- The homepage shows only features the app has, no Reels of Rahul, friends or testers, and never the same Reel in two sections.
 - All Reel, lane and plan data comes live from the user's own Supabase project through RPCs in `src/lib/api.ts` (client in `src/lib/supabase.ts`); never enable Lovable Cloud, create tables or add mock data — the user owns that database.
 - Data is fetched in the browser with TanStack Query `useQuery` (not route loaders): every RPC takes the localStorage profile, which the server cannot read.
 - Device state lives in the small localStorage stores of `src/lib/local.ts` (`useSyncExternalStore`, server snapshot = fallback); gate profile-dependent redirects on `useHydrated()` to avoid hydration mismatches.
