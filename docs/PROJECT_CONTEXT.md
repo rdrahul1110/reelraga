@@ -702,6 +702,18 @@ The bar was not reached. Rahul chose to continue with L9. It is **not live**. Th
 **Step 5 (28 Dec), passed:** ChatGPT and Gemini, judging blind, each preferred the new pre-picked line on 13 of 16. The other options are weaker, so show only the pre-picked line.
 **Step 6, final exam (28 Dec), failed:** 5 of 10 passed and 8 were needed. All 10 first lines were true; the rest of the script failed through small invented details, a repeated line and a contradiction. Those 10 ideas are now used, so a new exam needs about 10 new ones.
 
+**Fix for the part after the first line (29 Dec), private test:** every line must come from the person's exact words. Two fact checks and one read of the whole script look for problems, a judge decides which of them matter, and only the bad line is repaired or removed.
+
+| 16 known ideas, Claude's own marks | Passed |
+|---|---|
+| Live writer | 10 of 16 |
+| New writer | 15 of 16 (one still says "clothes" instead of "shirts") |
+
+This is not proof: the new writer was tuned on these same ideas, two of them needed a second run, and Claude's marks have been too soft before. A blind A/B file is ready for ChatGPT and Gemini, and their answers are still missing. Code: edge function `script-rest-test`. The prompts are in `app_internal.script_eval`, round P6, and the results in round S3. The live `script-flow` is unchanged.
+
+- Lesson: the reader of the whole script often calls true details "added", so its objections need a judge.
+- Lesson: without a clear rule, the writer copies half English sentences into the Hinglish.
+
 ## 9.3 "Film these 3 next" rules
 - More than 30 rule versions between 26 and 27 December.
 - Generic lines improved when the rules asked for the **kind of surprise**, a small scene and something a camera can show.
@@ -742,7 +754,7 @@ The bar was not reached. Rahul chose to continue with L9. It is **not live**. Th
 
 | Issue | Detail |
 |---|---|
-| **Nightly music job: check the fix** | WF-0 failed on 27, 28 and 29 Dec because one step needs about 15 s and the REST API stopped it after 8 s. On 29 Dec three functions got a 120 s limit. First real night with the fix: 30 Dec, 4:43 AM IST |
+| **Nightly music job: check the fix** | WF-0 failed on 27, 28 and 29 Dec because one step needs about 15 s and the REST API stopped it after 8 s. On 29 Dec `build_reel_insights`, `build_shoot_plans` and `generate_demand_seeds` got their own 120 s limit (to undo: `alter function ... reset statement_timeout`). The first two were also run by hand that morning: 342 Reels and 8 plans refreshed. First real night with the fix: 30 Dec, 4:43 AM IST |
 | **Server code has no Git copy** | Edge functions and 280 migrations exist only in Supabase. Risky to review or roll back |
 | **Meta approval not started** | The public can't connect Instagram. A registered business is needed for Business Verification first |
 | **No privacy policy or data deletion page found in the app** | Needed for Meta and good practice |
@@ -782,7 +794,7 @@ The bar was not reached. Rahul chose to continue with L9. It is **not live**. Th
 | New homepage and mixed feed | **LIVE** since 28 Dec; redesign on GitHub 29 Dec |
 | Competitor finder, "Creators like you" | On GitHub for visitors, 29 Dec. Formula locked (version 15). See `COMPETITOR_FINDER.md` |
 | Overnight competitor search | 3:44 AM IST, 2 kinds a night, plus 3 extra until 1 Jan. Check the first extra run on 30 Dec |
-| Script eval | Step 5 of 7 passed, **step 6 failed (5 of 10)**. Next: fix the part after the first line |
+| Script eval | Step 5 of 7 passed, **step 6 failed (5 of 10)**. The part after the first line is fixed in a private test (29 Dec); waiting for the blind marks from ChatGPT and Gemini |
 | Script to video | Sample made, waiting for Rahul's opinion |
 | UX plan, phases 1 to 4 | Done and on GitHub, except the parts left for later below |
 | UX plan, phase 5 (My Reels, filming one shot at a time, three tabs) | **Later**, start only when Rahul says so |
@@ -826,7 +838,7 @@ There is no single roadmap signed off by Rahul. "Agreed" items are work Rahul as
 
 ## Now (agreed or in progress)
 1. **"Creators like you":** watch how visitors use it: do the creators feel right, is the wait for ideas (about a minute and a half) too long, and do the credits last?
-2. **Scripts:** fix the part after the first line and test it on the 16 known ideas. Then a new exam with about 10 new ideas (at least 8 must pass), then 3 to 5 real creators.
+2. **Scripts:** get the blind marks from ChatGPT and Gemini for the new part after the first line (section 9.2). Then a new exam with about 10 new ideas (at least 8 must pass), then 3 to 5 real creators.
 3. Check the first night run of the music job with the fix (30 Dec).
 4. Compare homepage results with the baseline.
 

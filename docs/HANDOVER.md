@@ -31,7 +31,7 @@ A commit on `main` is live only after Rahul clicks Publish, so check the live si
 | Item | State |
 |---|---|
 | **"Creators like you"** | Open to visitors once published. Watch the quality of matches and the credits. To switch it off at once, set `rivals_live` to false in `public.config` |
-| **Scripts** | The final exam failed (5 of 10, 8 needed). The first lines were fine; fix the part after them, then run a new exam with about 10 new ideas |
+| **Scripts** | The final exam failed (5 of 10, 8 needed) because of the part after the first line. A new writer for that part is in a private test; Rahul gives a blind file to ChatGPT and Gemini. If they prefer it, run a new exam with about 10 new ideas and real answers. The live writer is unchanged |
 | **Nightly music job** | Fixed on 29 Dec. Check the first real run, 30 Dec at 4:43 AM IST |
 | **Login** | Later. Save on the idea cards and a "See my results" link on the homepage come with it |
 | **My Reels, filming one shot at a time, three tabs** | Later. Start only when Rahul says so |
@@ -59,8 +59,9 @@ A commit on `main` is live only after Rahul clicks Publish, so check the live si
 |---|---|---|
 | 29 Dec, 3:45 PM | "Creators like you" for visitors, with its own limits and the switch `rivals_live` | App `3908ad6`; Supabase: function `rivals` v12, migration `creators_like_you_live` |
 | 29 Dec, 3:35 PM | Saved creators are read again only from 11 PM to 8 AM IST | Supabase: `ig_fetch_tick`, `ig_fetch_hours` |
+| 29 Dec, 1:35 to 2 PM | Private test of a new writer for the script after the first line. The live `script-flow` is unchanged | Supabase: new function `script-rest-test`; prompts and results in `app_internal.script_eval` (rounds P6 and S3) |
 | 29 Dec, 1:35 PM | "Creators like you" on the test page | App `5aa4fbd`; Supabase: `rivals` v11, `rival_report_page` |
-| 29 Dec, morning | Nightly music job: three functions got a 120 s limit | Supabase |
+| 29 Dec, 10:40 AM | Nightly music job: three functions got a 120 s limit; insights and shoot plans refreshed by hand | Supabase: `build_reel_insights`, `build_shoot_plans`, `generate_demand_seeds` |
 
 ## Easy mistakes
 - **Database and server functions are live the moment you deploy them.** Publish does not protect visitors there. Read the live version first and save a copy.
