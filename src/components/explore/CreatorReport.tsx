@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { AskCreators, CARD, CreatorIdeas, Rows } from "@/components/explore/FirstLook";
+import { CreatorsLikeYou } from "@/components/explore/CreatorsLikeYou";
 import { PickCard } from "@/components/explore/PickCard";
 import { ReportLoader, ThinkingCard, WaitBar } from "@/components/explore/ReportLoader";
 import { APP_NICHES, nicheLabel, type HandleResult } from "@/lib/explore";
@@ -16,9 +17,15 @@ export type ReportMe = Extract<HandleResult, { ok: true }>;
 /**
  * The whole report, in the order a creator reads it: what worked, how views are going, 3 Reels to film next, Reels from others, then a creator they admire.
  * `code`: the test page's code, "" for visitors. `instead`: what to show when this account can't have a report now (limits, switched off, too few Reels).
+ * `like`: "Creators like you" right after the ideas, instead of asking for a name. Only on the test page for now.
  */
-export function CreatorReport({ me, code = "", names, n, page, instead }: { me: ReportMe; code?: string; names: string[]; n: AppNiche | undefined; page: "/picks" | "/report"; instead: (reason: string, again: ReactNode) => ReactNode }) {
+export function CreatorReport({ me, code = "", names, n, page, like = false, instead }: { like?: boolean; me: ReportMe; code?: string; names: string[]; n: AppNiche | undefined; page: "/picks" | "/report"; instead: (reason: string, again: ReactNode) => ReactNode }) {
   const profile = useProfile();
+  const navigate = useNavigate();
+  const [ticked, setTicked] = useState(names);
+  const likeBox = useRef<HTMLDivElement>(null), shown = names.join(","), before = useRef(shown);
+  // The list and the ideas take the same place on the page: start at its top when one replaces the other.
+  useEffect(() => { if (before.current !== shown) { before.current = shown; likeBox.current?.scrollIntoView({ block: "start" }); } }, [shown]);
   const client = useQueryClient();
   const options = creatorReportQuery(me.handle, code);
   const q = useQuery(options);
@@ -62,6 +69,16 @@ export function CreatorReport({ me, code = "", names, n, page, instead }: { me: 
         )}
       </section>
 
+      {like && !busy && (
+        <div ref={likeBox} className="scroll-mt-16 space-y-3.5">
+          {names.length ? (
+            <CreatorIdeas r={me} names={names} n={n} page={page} code={code} onChange={() => void navigate({ to: page, search: { h: me.handle, ...(n ? { n } : {}) }, resetScroll: false })} />
+          ) : (
+            <CreatorsLikeYou handle={me.handle} code={code} about={about} n={n} page={page} backup={!cards?.length} ticked={ticked} onTick={setTicked} />
+          )}
+        </div>
+      )}
+
       {/* Other creators come after the ideas: until then there is nothing here to wander off to. */}
       {!busy && me.niche && me.picks.length > 0 && (
         <section className="pt-3">
@@ -80,7 +97,7 @@ export function CreatorReport({ me, code = "", names, n, page, instead }: { me: 
         </section>
       )}
 
-      {busy ? null : names.length ? <CreatorIdeas r={me} names={names} n={n} page={page} code={code} /> : <AskCreators handle={me.handle} names={names} about={about} n={n} page={page} onDone={() => {}} />}
+      {busy || like ? null : names.length ? <CreatorIdeas r={me} names={names} n={n} page={page} code={code} /> : <AskCreators handle={me.handle} names={names} about={about} n={n} page={page} onDone={() => {}} />}
 
       <p className="text-[13px] leading-relaxed text-muted-foreground">From the last {numbers.total} Reels that are at least 2 days old. This is a clue, not a promise of views.</p>
       {!busy && page === "/report" && <Link to="/report" className="inline-flex min-h-11 items-center text-[14.5px] font-semibold underline underline-offset-4">Try another account</Link>}

@@ -45,13 +45,13 @@ export function FirstLook({ r, names }: { r: Me; names: string[] }) {
 }
 
 /** The same question for creators whose kind of Reels we do study: name someone you admire, get the ideas behind their best Reels. "n" keeps a kind they picked themselves, "code" and "flow" belong to the test page. */
-export function CreatorIdeas({ r, names, n, page, code = "", flow }: { r: Me; names: string[]; n?: AppNiche | undefined; page?: "/picks" | "/report"; code?: string; flow?: 2 | undefined }) {
+export function CreatorIdeas({ r, names, n, page, code = "", flow, onChange }: { r: Me; names: string[]; n?: AppNiche | undefined; page?: "/picks" | "/report"; code?: string; flow?: 2 | undefined; /** They ticked these creators in the report: "change" goes back to that list. */ onChange?: () => void }) {
   const [editing, setEditing] = useState(false);
   const me = useLookMe(r.handle, code);
   return !names.length || editing ? (
     <AskCreators handle={r.handle} names={names} about={r.niche ?? r.seems ?? null} n={n} {...(page ? { page } : {})} flow={flow} onDone={() => setEditing(false)} />
   ) : (
-    <Compared r={r} names={names} about={r.niche ?? r.seems ?? null} me={me.data} code={code} onChange={() => setEditing(true)} />
+    <Compared r={r} names={names} about={r.niche ?? r.seems ?? null} me={me.data} code={code} ticked={Boolean(onChange)} onChange={onChange ?? (() => setEditing(true))} />
   );
 }
 
@@ -324,7 +324,7 @@ export function AskCreators({ handle, names, about, n, page = "/picks", flow, on
   );
 }
 
-function Compared({ r, names, about, me, code = "", onChange }: { r: Me; names: string[]; about: string | null; me: LookMe | undefined; code?: string; onChange: () => void }) {
+function Compared({ r, names, about, me, code = "", ticked = false, onChange }: { r: Me; names: string[]; about: string | null; me: LookMe | undefined; code?: string; ticked?: boolean; onChange: () => void }) {
   // The creators' lists come first (a few seconds), then their best Reels are watched.
   const found = useQuery(namedPicksQuery(names, about));
   const ready = found.data?.ok === true && found.data.picks.length > 0;
@@ -349,13 +349,13 @@ function Compared({ r, names, about, me, code = "", onChange }: { r: Me; names: 
   if (!look?.ok)
     return (
       <section className={CARD} role="status">
-        <h2 className="text-[19px] font-extrabold tracking-tight">Comparing you with {names.length === 1 ? `@${names[0]}` : `${names.length} creators`}</h2>
+        <h2 className="text-[19px] font-extrabold tracking-tight">{ticked ? "Finding ideas in" : "Comparing you with"} {names.length === 1 ? `@${names[0]}` : `${names.length} creators`}{ticked && (names.length === 1 ? "'s Reels" : "' Reels")}</h2>
         <ul className="mt-3 space-y-2.5 text-[15px]">
           <Step done={ready} now={!ready}>Finding their best Reels</Step>
           <Step done={ready && !!me} now={ready && !me}>Watching your Reels</Step>
           <Step done={false} now={ready && !!me}>Watching theirs and finding the ideas</Step>
         </ul>
-        <p className="mt-3 text-[13.5px] text-muted-foreground">Usually 20 to 60 seconds.</p>
+        <p className="mt-3 text-[13.5px] text-muted-foreground">{ticked ? "Usually one to two minutes. Your ideas above stay here." : "Usually 20 to 60 seconds."}</p>
       </section>
     );
   return <Result look={look} r={r} names={names} about={about} me={me} covers={covers} writing={!look.ideas?.length && tries < 3} onChange={onChange} />;

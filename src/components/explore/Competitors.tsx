@@ -82,7 +82,7 @@ export function Competitors({ handle, code }: { handle: string; code: string }) 
   );
 }
 
-function RivalCard({ p, cover, on, full, onToggle }: { p: Rival; cover: string | null | undefined; on: boolean; full: boolean; onToggle: () => void }) {
+export function RivalCard({ p, cover, on, full, onToggle }: { p: Rival; cover: string | null | undefined; on: boolean; full: boolean; onToggle: () => void }) {
   const reel = p.top[0];
   return (
     <li className={`rounded-2xl bg-card p-3 ${on ? "border-2 border-foreground" : "border border-border"}`}>

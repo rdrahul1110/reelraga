@@ -64,7 +64,7 @@ function ReportPage() {
             <Link to="/report" search={{ flow }} className="inline-flex min-h-11 items-center text-[14.5px] font-semibold underline underline-offset-4">Try another account</Link>
           </div>
         ) : me ? (
-          <CreatorReport key={handle} me={me} code={code} names={namesFrom(c)} n={n} page="/report" instead={(reason, again) => <><Ask note={reportProblem(reason)} />{again}</>} />
+          <CreatorReport key={handle} me={me} code={code} names={namesFrom(c)} n={n} page="/report" like instead={(reason, again) => <><Ask note={reportProblem(reason)} />{again}</>} />
         ) : !q.data || slow || q.data.ok ? (
           <Waiting title={`Reading @${handle}`}>{slow ? "This account takes a little longer to read, about a minute. Keep this page open." : "Looking at the public page and Reels. A few seconds."}</Waiting>
         ) : (

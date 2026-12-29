@@ -21,12 +21,13 @@ async function call<T>(body: Record<string, unknown>): Promise<T | null> {
 }
 export const rivalsRunning = (j: RivalJob | undefined) => Boolean(j?.ok && j.state !== "done" && j.state !== "failed");
 
-export const rivalsQuery = (handle: string, code: string) =>
+/** "saved": only creators we already know, a few seconds and no look-ups. Its reason "more" says there were fewer than 4, so a real search may find others. */
+export const rivalsQuery = (handle: string, code: string, saved = false) =>
   queryOptions({
-    queryKey: ["rivals", handle, code],
+    queryKey: ["rivals", handle, code, saved ? "saved" : "all"],
     queryFn: async ({ client, queryKey }): Promise<RivalJob> => {
       const had = client.getQueryData<RivalJob>(queryKey);
-      const next = await call<RivalJob>(had?.ok && rivalsRunning(had) ? { action: "get", code, id: had.id } : { action: "start", code, handle, session_id: getSessionId() });
+      const next = await call<RivalJob>(had?.ok && rivalsRunning(had) ? { action: "get", code, id: had.id } : { action: "start", code, handle, session_id: getSessionId(), ...(saved ? { saved } : {}) });
       // One lost answer while it runs is not the end: keep what is there and ask again.
       return next ?? (rivalsRunning(had) ? had! : { ok: false, reason: "error" });
     },
@@ -45,6 +46,26 @@ export const rivalCoversQuery = (id: number, code: string) =>
     refetchOnWindowFocus: false,
     retry: false,
   });
+
+/** What "Creators like you" shows in the report: the quick look at saved creators first, then the search once they asked for it. */
+export type LikeView = { show: "checking" | "list" | "offer" | "searching" | "problem"; picks: Rival[]; /** Under the list: search for more, or why that isn't possible now. */ more: "offer" | "busy" | null; reason: string | null; id: number };
+export function likeView(saved: RivalJob | undefined, all: RivalJob | undefined, asked: boolean): LikeView {
+  const had = saved?.ok ? saved.picks : [];
+  const from = (j: RivalJob | undefined, picks: Rival[]) => ({ picks, id: j?.ok ? j.id : 0 });
+  if (asked) {
+    if (!all || rivalsRunning(all)) return { show: "searching", ...(all?.ok && all.picks.length ? from(all, all.picks) : from(saved, had)), more: null, reason: null };
+    const found = all.ok ? all.picks : [], reason = all.ok ? (all.reason ?? (found.length ? null : "none")) : all.reason;
+    // A search that broke off never takes away the creators they already saw.
+    if (found.length || had.length) return { show: "list", ...(found.length ? from(all, found) : from(saved, had)), more: reason === "busy" ? "busy" : reason && reason !== "none" ? "offer" : null, reason };
+    return { show: "problem", picks: [], more: null, reason, id: 0 };
+  }
+  if (!saved || rivalsRunning(saved)) return { show: "checking", picks: [], more: null, reason: null, id: 0 };
+  if (had.length) return { show: "list", ...from(saved, had), more: saved.ok && saved.reason === "more" ? "offer" : saved.ok && saved.reason === "busy" ? "busy" : null, reason: null };
+  const reason = saved.reason;
+  // Not enough to go on, or a real search already said so today. Anything else: the search is worth a try.
+  if (reason && ["none", "few_reels", "cant_read", "full", "code", "bad_handle"].includes(reason)) return { show: "problem", picks: [], more: null, reason, id: 0 };
+  return { show: "offer", picks: [], more: null, reason: null, id: 0 };
+}
 
 export const RIVAL_STEPS = ["Reading your Reels", "Checking creators we already know", "Searching for more like you", "Comparing their Reels"] as const;
 export const rivalStep = (s: RivalState): number => (s === "reading" ? 0 : s === "known" ? 1 : s === "searching" ? 2 : s === "checking" ? 3 : 4);
