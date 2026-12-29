@@ -18,7 +18,7 @@ interface Props {
 const DOUBLE_TAP_MS = 250;
 
 /** One cover in the feed grid. Tap opens the quick view; double-tap loves it. */
-export function ReelTile({ item, eager = false, onOpen, onLove, watch }: Props & { watch?: WatchKind }) {
+export function ReelTile({ item, eager = false, onOpen, onLove, watch }: Props & { watch?: WatchKind | undefined }) {
   const hidden = item.mine.includes("not_my_style");
   const loved = item.mine.includes("love");
   const [collapsed, setCollapsed] = useState(false);

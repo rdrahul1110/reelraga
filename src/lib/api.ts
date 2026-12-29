@@ -647,7 +647,7 @@ export interface RephraseResult {
 }
 
 /** "Make mine": 3 versions of a template for the creator's song, mood and language. Limited per device per day. */
-export async function rephraseHook(args: { niche: string; kind: HookKind; rank: number; song?: string; mood?: string; language?: string }): Promise<RephraseResult> {
+export async function rephraseHook(args: { niche: string; kind: HookKind; rank: number; song?: string | undefined; mood?: string | undefined; language?: string | undefined }): Promise<RephraseResult> {
   const { data, error } = await supabase.functions.invoke("hook-rephrase", { body: { ...args, session_id: getSessionId() } });
   if (error) {
     const ctx = (error as { context?: Response }).context;

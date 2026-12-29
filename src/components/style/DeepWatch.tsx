@@ -26,7 +26,7 @@ export function DeepWatch({ dw, music = false }: { dw: DW; music?: boolean }) {
     dv.meme_inserts?.length ? { icon: <Laugh className="size-3.5" />, label: "Meme inserts", value: String(dv.meme_inserts.length) } : null,
     dw.speech?.words_per_sec ? { icon: <Mic className="size-3.5" />, label: "How fast they talk", value: `${dw.speech.words_per_sec} words/sec` } : null,
     dw.speech ? { icon: <Mic className="size-3.5" />, label: "English words used", value: `${dw.speech.english_pct}%` } : null,
-  ].filter((x): x is { icon: ReactNode; label: string; value: string } => x !== null);
+  ].filter((x) => x !== null) as { icon: ReactNode; label: string; value: string }[];
   const shown = all ? rows : rows.slice(0, 8);
   return (
     <section aria-labelledby="dw-h" className="rounded-xl border border-pink-strong/30 bg-card p-4">

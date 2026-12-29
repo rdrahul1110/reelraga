@@ -77,7 +77,7 @@ function FirstSession() {
 
   useEffect(() => {
     if (step === "reading" && ready && answered) {
-      void saveOnboarding(answers.goal ?? "", answers.shoots ?? "", answers.content ?? "").catch(() => undefined);
+      void saveOnboarding(answers["goal"] ?? "", answers["shoots"] ?? "", answers["content"] ?? "").catch(() => undefined);
       setStep("story");
     }
   }, [step, ready, answered, answers]);

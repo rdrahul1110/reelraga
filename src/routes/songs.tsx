@@ -192,7 +192,7 @@ function EarlyList({
   onPlay,
   ytOpen,
 }: {
-  q: { data?: { songs: EarlySong[]; history_days: number }; isError: boolean; refetch: () => unknown };
+  q: { data?: { songs: EarlySong[]; history_days: number } | undefined; isError: boolean; refetch: () => unknown };
   role: "singer" | "guitarist";
   playing: string | null;
   onPlay: (s: EarlySong) => void;

@@ -116,7 +116,7 @@ export function HowItWorks() {
     if (!("IntersectionObserver" in window) || els.length === 0) return;
     const io = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.step));
+        for (const e of entries) if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset["step"]));
       },
       { rootMargin: "-45% 0px -45% 0px" },
     );

@@ -276,7 +276,7 @@ function Spark({ values }: { values: number[] }) {
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="shrink-0" aria-hidden>
       <path d={d} fill="none" stroke="currentColor" strokeWidth="1.75" className="text-foreground/70" />
-      <circle cx={x(values.length - 1)} cy={y(values[values.length - 1])} r="2.5" className="fill-pink-strong" />
+      <circle cx={x(values.length - 1)} cy={y(values[values.length - 1]!)} r="2.5" className="fill-pink-strong" />
     </svg>
   );
 }

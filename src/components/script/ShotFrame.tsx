@@ -10,7 +10,7 @@ export const CUT: Record<string, string> = { start: "Opens the Reel", hard_cut: 
 function person(size: string) {
   const P = ({ extreme_close: [45, 82, 40], close: [45, 64, 22], medium: [45, 56, 15], waist: [45, 46, 11], full: [45, 30, 6.5], wide: [52, 78, 4.2] } as Record<string, number[]>)[size];
   if (!P) return "";
-  const [x, y, r] = P, sw = r * 3.3, top = y + r * 1.05;
+  const [x, y, r] = P as [number, number, number], sw = r * 3.3, top = y + r * 1.05;
   const legs = size === "full" ? `<rect x="${x - r * 1.1}" y="${y + r * 9}" width="${r * 0.9}" height="${r * 8}" rx="2" fill="#2a2a3a"/><rect x="${x + r * 0.2}" y="${y + r * 9}" width="${r * 0.9}" height="${r * 8}" rx="2" fill="#2a2a3a"/>` : "";
   const torsoH = size === "full" ? r * 8 : size === "wide" ? r * 7 : 160;
   return `${legs}<path d="M${x - sw / 2} ${top + r * 0.9} Q${x - sw / 2} ${top} ${x - r * 0.6} ${top} L${x + r * 0.6} ${top} Q${x + sw / 2} ${top} ${x + sw / 2} ${top + r * 0.9} L${x + sw / 2 - r * 0.2} ${top + torsoH} L${x - sw / 2 + r * 0.2} ${top + torsoH} Z" fill="#e1306c"/>

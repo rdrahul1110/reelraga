@@ -27,7 +27,7 @@ export function NicheHero() {
     logEvent("niche_tap", { niche: id });
   };
 
-  const line = picked ? picked.line : ROTATING[spin].line;
+  const line = picked ? picked.line : ROTATING[spin]!.line;
 
   return (
     <div>

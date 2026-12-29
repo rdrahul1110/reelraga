@@ -169,7 +169,7 @@ function Group({ icon: Icon, title, note, children }: { icon: typeof Sparkles; t
   );
 }
 
-function Bar({ label, pct, strong }: { label: string; pct: number; strong?: boolean }) {
+function Bar({ label, pct, strong }: { label: string; pct: number; strong?: boolean | undefined }) {
   return (
     <div className="grid grid-cols-[88px_1fr_40px] items-center gap-2 text-[12px]">
       <span className={strong ? "font-bold" : "text-muted-foreground"}>{label}</span>

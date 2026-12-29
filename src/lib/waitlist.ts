@@ -48,8 +48,8 @@ export interface Answers {
   genre?: string;
   setup?: string;
   struggle?: string;
-  instagram?: string;
-  name?: string;
+  instagram?: string | undefined;
+  name?: string | undefined;
 }
 
 const CODE_KEY = "riyaz_waitlist_code";
@@ -71,7 +71,7 @@ function sourceInfo() {
   }
   return {
     ref: q.get("ref") ?? undefined,
-    source: utm.utm_source ?? (document.referrer ? new URL(document.referrer).hostname : "direct"),
+    source: utm["utm_source"] ?? (document.referrer ? new URL(document.referrer).hostname : "direct"),
     utm: Object.keys(utm).length ? utm : undefined,
   };
 }

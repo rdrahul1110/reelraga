@@ -82,7 +82,7 @@ function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; lis
 
   // one audio element for all clips: phones only allow sound on an element the person's tap has started
   const playShot = (i: number, offset: number) => {
-    const clip = clips?.find((c) => c.n === shots[i].n);
+    const clip = clips?.find((c) => c.n === shots[i]!.n);
     audio.current?.pause();
     started.current = i;
     if (!clip) return;
@@ -92,7 +92,7 @@ function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; lis
     void el.play().catch(() => {});
   };
   useEffect(() => {
-    if (playing && started.current !== cur) playShot(cur, at.current - timing.shots[cur].t0);
+    if (playing && started.current !== cur) playShot(cur, at.current - timing.shots[cur]!.t0);
   }, [cur, playing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const seek = (time: number, play: boolean) => {
@@ -100,7 +100,7 @@ function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; lis
     at.current = time;
     setT(time);
     const i = Math.max(0, timing.shots.findIndex((s) => time < s.t1));
-    if (play) playShot(i, time - timing.shots[i].t0);
+    if (play) playShot(i, time - timing.shots[i]!.t0);
     setPlaying(play);
   };
   const toggle = () => (playing ? (setPlaying(false), stop()) : seek(at.current >= total - 0.05 ? 0 : at.current, true));
@@ -134,8 +134,8 @@ function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; lis
     setMaking(false);
   };
 
-  const s = shots[cur];
-  const ts = timing.shots[cur];
+  const s = shots[cur]!;
+  const ts = timing.shots[cur]!;
   const words = s.say.join(" ").split(/\s+/).filter(Boolean);
   const lit = Math.min(words.length, Math.floor(((t - ts.t0) / Math.max(0.5, ts.dur)) * words.length) + 1);
 
@@ -171,8 +171,8 @@ function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; lis
         </div>
         <div className="mt-3 flex h-8 gap-0.5 overflow-hidden rounded-lg">
           {shots.map((x, i) => (
-            <button key={x.n} type="button" onClick={() => seek(timing.shots[i].t0 + 0.01, playing)} aria-label={`Go to shot ${x.n}`}
-              style={{ flexGrow: timing.shots[i].t1 - timing.shots[i].t0 }} className={`basis-0 text-[11px] font-bold ${i === cur ? "bg-pink-strong text-white" : "bg-white/15"}`}>{x.n}</button>
+            <button key={x.n} type="button" onClick={() => seek(timing.shots[i]!.t0 + 0.01, playing)} aria-label={`Go to shot ${x.n}`}
+              style={{ flexGrow: timing.shots[i]!.t1 - timing.shots[i]!.t0 }} className={`basis-0 text-[11px] font-bold ${i === cur ? "bg-pink-strong text-white" : "bg-white/15"}`}>{x.n}</button>
           ))}
         </div>
 
@@ -220,7 +220,7 @@ function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; lis
       <section>
         <h2 className="text-[18px] font-extrabold">Your {shots.length} shots</h2>
         <div className="mt-2 space-y-3">
-          {shots.map((x, i) => <ShotCard key={x.n} from={from} shot={x} secs={timing.shots[i].t1 - timing.shots[i].t0} onPlay={() => { seek(timing.shots[i].t0 + 0.01, true); top.current?.scrollIntoView({ behavior: "smooth" }); }} />)}
+          {shots.map((x, i) => <ShotCard key={x.n} from={from} shot={x} secs={timing.shots[i]!.t1 - timing.shots[i]!.t0} onPlay={() => { seek(timing.shots[i]!.t0 + 0.01, true); top.current?.scrollIntoView({ behavior: "smooth" }); }} />)}
         </div>
       </section>
 

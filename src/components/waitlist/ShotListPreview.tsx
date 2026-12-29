@@ -114,7 +114,7 @@ export function ShotListPreview({ id, reviewKey }: { id: string; reviewKey: stri
   // start each shot's clip as playback enters it
   useEffect(() => {
     if (!playing || !timing) return;
-    if (spoken.current !== cur) { spoken.current = cur; startClip(cur, t - timing.shots[cur].t0); }
+    if (spoken.current !== cur) { spoken.current = cur; startClip(cur, t - timing.shots[cur]!.t0); }
   }, [cur, playing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const seek = (time: number, autoplay = false) => {
@@ -137,7 +137,7 @@ export function ShotListPreview({ id, reviewKey }: { id: string; reviewKey: stri
   if (!board || !timing) return <div className="mx-auto flex max-w-[430px] items-center gap-2 p-6 text-[15px]"><Loader2 className="size-4 animate-spin" /> Loading the shot list…</div>;
 
   const shots = board.shots;
-  const s = shots[cur], ts = timing.shots[cur];
+  const s = shots[cur]!, ts = timing.shots[cur]!;
   const words = s.say.join(" ").split(/\s+/).filter(Boolean);
   const spokenFor = ts.dur > 0 ? ts.dur : Math.max(0.5, ts.t1 - ts.t0 - 0.3);
   const k = Math.min(words.length, Math.floor(((t - ts.t0) / spokenFor) * words.length) + 1);
@@ -148,7 +148,7 @@ export function ShotListPreview({ id, reviewKey }: { id: string; reviewKey: stri
     { v: "sarvam", label: "Sarvam voice", sub: S ? `₹${S.cost_inr.toFixed(2)} · ${S.total.toFixed(0)} s` : "not made yet", ok: Boolean(S) },
     { v: "none", label: "No voice", sub: `text only · ${CALM_WPS} words/s`, ok: true },
   ];
-  const timeOf = (i: number) => timing.shots[i];
+  const timeOf = (i: number) => timing.shots[i]!;
   const moves = new Set(shots.map((x) => x.setup)).size;
 
   // filming order: by setup, then same framing together
@@ -157,8 +157,8 @@ export function ShotListPreview({ id, reviewKey }: { id: string; reviewKey: stri
     const su = board.setups.find((x) => x.id === g.setup);
     steps.push({ b: `Set up ${g.setup}: ${su?.phone ?? ""}`, p: su ? `${su.light}. Hit record once and do every take below without moving the phone.` : "" });
     const groups: { size: string; n: number[] }[] = [];
-    g.shots.forEach((n) => { const x = shots[n - 1]; const last = groups[groups.length - 1]; if (last && last.size === x.size) last.n.push(n); else groups.push({ size: x.size, n: [n] }); });
-    groups.forEach((x) => steps.push({ b: `${SIZE[x.size] ?? x.size}: shot${x.n.length > 1 ? "s" : ""} ${x.n.join(", ")}`, p: x.n.map((n) => (shots[n - 1].say[0] ? `“${shots[n - 1].say[0].split(/\s+/).slice(0, 6).join(" ")}…”` : "silent shot")).join(" · ") }));
+    g.shots.forEach((n) => { const x = shots[n - 1]!; const last = groups[groups.length - 1]; if (last && last.size === x.size) last.n.push(n); else groups.push({ size: x.size, n: [n] }); });
+    groups.forEach((x) => steps.push({ b: `${SIZE[x.size] ?? x.size}: shot${x.n.length > 1 ? "s" : ""} ${x.n.join(", ")}`, p: x.n.map((n) => (shots[n - 1]!.say[0] ? `“${shots[n - 1]!.say[0]!.split(/\s+/).slice(0, 6).join(" ")}…”` : "silent shot")).join(" · ") }));
   });
   steps.push({ b: "Edit back in Reel order", p: `Shots 1 to ${shots.length}, cut on each new line. Add the text and the photo panels from the cards.` });
 

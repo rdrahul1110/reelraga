@@ -179,9 +179,9 @@ describe("fashion & GRWM plan", () => {
   it("builds a 5-stage plan from the tags", () => {
     const plan = buildStylePlan(reel);
     expect(plan.map((s) => s.id)).toEqual(["setup", "opening", "film", "edit", "post"]);
-    expect(plan[1].steps[0].detail).toContain("before");
-    expect(plan[3].steps.find((s) => s.id === "edit:length")?.detail).toBe("Aim for about 15 seconds, like this Reel.");
-    expect(plan[4].steps.find((s) => s.id === "post:hashtags")?.detail).toContain("#grwm #makeup");
+    expect(plan[1]!.steps[0]!.detail).toContain("before");
+    expect(plan[3]!.steps.find((s) => s.id === "edit:length")?.detail).toBe("Aim for about 15 seconds, like this Reel.");
+    expect(plan[4]!.steps.find((s) => s.id === "post:hashtags")?.detail).toContain("#grwm #makeup");
   });
 });
 
@@ -198,8 +198,8 @@ describe("reel report card", () => {
   it("says each number in plain words against your usual", () => {
     const lines = reportLines(reel, usual);
     expect(lines.map((l) => [l.id, l.mark])).toEqual([["hook", "low"], ["watch", "ok"], ["spread", "good"]]);
-    expect(lines[0].text).toBe("3 in 10 people kept watching past the first 3 seconds");
-    expect(lines[2].text).toBe("68 people shared or saved it, 5.2× your usual");
+    expect(lines[0]!.text).toBe("3 in 10 people kept watching past the first 3 seconds");
+    expect(lines[2]!.text).toBe("68 people shared or saved it, 5.2× your usual");
   });
   it("picks the weakest number to fix, and waits 72 hours", () => {
     expect(reportFix(reel, reportLines(reel, usual))).toContain("first 3 seconds");
@@ -224,13 +224,13 @@ describe("post -> improve -> post loop", () => {
   const usual = { stay_pct: 45, avg_watch_ms: 7000, spread_per_1k: 8, views: 1000, reels: 10 };
   const s = [mk(1, 30, 7000, 8), mk(2, 46, 7100, 8), mk(3, 50, 7000, 9), mk(4, 45, 5000, 8), mk(5, 47, 7800, 8), mk(6, 55, 8000, 30, true)];
   it("starts with the weakest number and turns it into a habit after 2 wins", () => {
-    expect(weakestMetric(s[0], usual)).toBe("hook");
+    expect(weakestMetric(s[0]!, usual)).toBe("hook");
     expect(focusState(s, usual)).toEqual({ focus: "watch", streak: 1, habits: ["hook"], lastMet: true, lastFocus: "watch" });
   });
   it("shows progress, small wins and whether the focus was met", () => {
     expect(progressLine(s, "hook")?.text).toBe("Hook: 4 in 10 → 5 in 10 stayed");
-    expect(smallWin(s[4], s)).toBe("Your best watch time in your last 5 Reels");
-    expect(focusVerdict(s[4], usual, "watch")?.met).toBe(true);
+    expect(smallWin(s[4]!, s)).toBe("Your best watch time in your last 5 Reels");
+    expect(focusVerdict(s[4]!, usual, "watch")?.met).toBe(true);
   });
   it("works out the usual from the creator's own Reels", () => {
     expect(usualFromSeries(s)?.stay_pct).toBe(46);
@@ -271,8 +271,8 @@ describe("scripts preview", () => {
     const { beatPlan, buildScript, PREVIEW_REELS } = await import("@/lib/scriptsPreview");
     for (const len of [15, 30, 60] as const) {
       expect(beatPlan(len).reduce((a, b) => a + b.share, 0)).toBeCloseTo(1, 5);
-      const s = buildScript(PREVIEW_REELS[0], { start: ["skinny"], beliefs: ["discipline"], hardest: "diet", detail: "" }, { len, lang: "english", mode: "spoken", angle: "start", belief: "discipline", variant: 0 });
-      expect(s.lines[0].kind).toBe("hook");
+      const s = buildScript(PREVIEW_REELS[0]!, { start: ["skinny"], beliefs: ["discipline"], hardest: "diet", detail: "" }, { len, lang: "english", mode: "spoken", angle: "start", belief: "discipline", variant: 0 });
+      expect(s.lines[0]!.kind).toBe("hook");
       expect(s.lines.at(-1)!.end).toBe(len);
     }
   });
@@ -309,10 +309,10 @@ describe("scripts preview variety", () => {
     expect(freshAngle([])).toBe("start");
     expect(freshAngle(h)).not.toBe("start");
     expect(freshBelief(story, h)).toBe("sleep");
-    const a = buildScript(PREVIEW_REELS[0], story, { len: 30, lang: "english", mode: "spoken", angle: "start", belief: "discipline", variant: 0 });
-    const b = buildScript(PREVIEW_REELS[0], story, { len: 30, lang: "english", mode: "spoken", angle: "belief", belief: "sleep", variant: 1 });
+    const a = buildScript(PREVIEW_REELS[0]!, story, { len: 30, lang: "english", mode: "spoken", angle: "start", belief: "discipline", variant: 0 });
+    const b = buildScript(PREVIEW_REELS[0]!, story, { len: 30, lang: "english", mode: "spoken", angle: "belief", belief: "sleep", variant: 1 });
     expect(a.lines.map((l) => l.say).join()).not.toBe(b.lines.map((l) => l.say).join());
-    expect(a.lines[1].say).toContain("52 kg at 19");
+    expect(a.lines[1]!.say).toContain("52 kg at 19");
   });
 });
 
@@ -321,10 +321,10 @@ describe("script voice text", () => {
     const { buildScript, scriptForVoice, PREVIEW_REELS } = await import("@/lib/scriptsPreview");
     const story = { start: ["skinny"], beliefs: ["discipline"], hardest: "diet", detail: "" };
     const o = { len: 15 as const, lang: "english" as const, angle: "start" as const, belief: "discipline", variant: 0 };
-    const spoken = buildScript(PREVIEW_REELS[0], story, { ...o, mode: "spoken" });
-    const text = buildScript(PREVIEW_REELS[0], story, { ...o, mode: "text" });
-    expect(scriptForVoice(spoken, "spoken")).toContain(spoken.lines[1].say);
-    expect(scriptForVoice(text, "text")).toContain(text.lines[0].screen);
+    const spoken = buildScript(PREVIEW_REELS[0]!, story, { ...o, mode: "spoken" });
+    const text = buildScript(PREVIEW_REELS[0]!, story, { ...o, mode: "text" });
+    expect(scriptForVoice(spoken, "spoken")).toContain(spoken.lines[1]!.say);
+    expect(scriptForVoice(text, "text")).toContain(text.lines[0]!.screen);
   });
 });
 
@@ -354,7 +354,7 @@ describe("watch-first moments", () => {
     const b = buildMoments(r);
     expect(b.source).toBe("tags");
     expect(b.moments.map((m) => m.key)).toEqual(["hook", "middle", "end"]);
-    expect(b.moments[0].frame).toBe("fullbody");
+    expect(b.moments[0]!.frame).toBe("fullbody");
     expect(recipeChips(r).map((c) => c.key)).toContain("cta");
   });
   it("prefers the saved timeline and keeps the hook first", async () => {
@@ -367,7 +367,7 @@ describe("watch-first moments", () => {
     ];
     const b = buildMoments({ duration_sec: 20, first_3s_text: null, tags: [], timeline: tl });
     expect(b.source).toBe("timeline");
-    expect(b.moments[0].start).toBe(0);
+    expect(b.moments[0]!.start).toBe(0);
     expect(b.moments.map((m) => m.start)).toEqual([0, 6, 13]);
   });
 });
@@ -376,7 +376,7 @@ describe("moment wording", () => {
   it("never says 'talks to camera' on a Reel with no talking", async () => {
     const { buildMoments } = await import("@/lib/moments");
     const tag = (key: string, value: string) => ({ key, label: key, group: "what" as const, value, value_label: value, same_n: 1, total: 1 });
-    const m = buildMoments({ duration_sec: 12, first_3s_text: null, tags: [tag("hook_type", "talking_to_camera"), tag("audio_type", "trending_audio")] }).moments[0];
+    const m = buildMoments({ duration_sec: 12, first_3s_text: null, tags: [tag("hook_type", "talking_to_camera"), tag("audio_type", "trending_audio")] }).moments[0]!;
     expect(m.title).toBe("Looks straight into the camera");
   });
 });
@@ -406,8 +406,8 @@ describe("moments from deep watch", () => {
     const b = buildMoments({ tags: [], duration_sec: 84, first_3s_text: null, deep_watch: dw });
     expect(b.source).toBe("deep");
     expect(b.moments.map((m) => m.start)).toEqual([22, 40, 63]);
-    expect(b.moments[0].shot).toBe("hugs guitar");
-    expect(b.moments[0].why).toBe("w1");
+    expect(b.moments[0]!.shot).toBe("hugs guitar");
+    expect(b.moments[0]!.why).toBe("w1");
     expect(buildMoments({ tags: [], duration_sec: 20, first_3s_text: null, deep_watch: null }).source).toBe("tags");
   });
 });
@@ -429,8 +429,8 @@ describe("deep-watch shoot plan", () => {
       edit: [{ title: "e", detail: "d" }], delivery: [{ title: "v", detail: "d" }], before_post: ["Is the feat in the first 12s?"] };
     const out = deepStylePlan(p, [setup, { id: "opening", title: "old", steps: [] }]);
     expect(out.map((s) => s.id)).toEqual(["setup", "opening", "film", "deliver", "edit", "post"]);
-    expect(out[2].steps[0].fill).toBe("your move");
-    expect(out[2].steps[0].title).toBe("0:00-0:03 · Hook");
+    expect(out[2]!.steps[0]!.fill).toBe("your move");
+    expect(out[2]!.steps[0]!.title).toBe("0:00-0:03 · Hook");
   });
 });
 
@@ -474,11 +474,11 @@ describe("shot list timing", () => {
   it("follows the real voice clips, and keeps silent shots", async () => {
     const { shotTiming } = await import("@/lib/shotList");
     const r = shotTiming(shots, [{ n: 1, dur: 3 }]);
-    expect(r.shots[0].t1).toBeCloseTo(3.35);
+    expect(r.shots[0]!.t1).toBeCloseTo(3.35);
     expect(r.total).toBeCloseTo(5.35);
   });
   it("uses a relaxed pace without a voice", async () => {
     const { shotTiming } = await import("@/lib/shotList");
-    expect(shotTiming(shots).shots[0].t1).toBeCloseTo(10 / 2.7 + 0.85);
+    expect(shotTiming(shots).shots[0]!.t1).toBeCloseTo(10 / 2.7 + 0.85);
   });
 });

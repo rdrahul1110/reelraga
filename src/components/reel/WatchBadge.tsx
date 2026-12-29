@@ -9,7 +9,7 @@ export function useWatchBadges(ids: string[]): Record<string, WatchKind> {
 }
 
 /** Tiny pill on a Reel thumbnail: "Deep watch" or "Quick watch". Renders nothing when the Reel has neither. */
-export function WatchBadge({ kind, className = "" }: { kind?: WatchKind | null; className?: string }) {
+export function WatchBadge({ kind, className = "" }: { kind?: WatchKind | null | undefined; className?: string }) {
   if (!kind) return null;
   const deep = kind === "deep";
   return (

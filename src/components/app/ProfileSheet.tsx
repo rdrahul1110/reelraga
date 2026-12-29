@@ -54,7 +54,7 @@ export function ProfileSheet() {
   const niche = appNiche(answers, profile);
   const music = niche === "singing" || niche === "guitar" || niche === null;
 
-  const setProfile = (patch: Partial<Profile>) => profileStore.set(cleanProfile({ ...(profileStore.get() ?? {}), ...patch }));
+  const setProfile = (patch: { [K in keyof Profile]?: Profile[K] | undefined }) => profileStore.set(cleanProfile({ ...(profileStore.get() ?? {}), ...patch }));
   const setNiche = (n: AppNiche) => {
     browseAllStore.set(false);
     startAnswersStore.set({ ...startAnswersStore.get(), niche: n, done: true });

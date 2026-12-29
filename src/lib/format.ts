@@ -162,7 +162,7 @@ export function songFitLabels(
     if (s.solo_guitar_friendly) out.push("Works with just a guitar");
   } else {
     const v: Record<string, string> = { easy: "Easy to sing", medium: "Medium to sing", high_range: "Needs a strong voice" };
-    if (s.vocal_difficulty && v[s.vocal_difficulty]) out.push(v[s.vocal_difficulty]);
+    if (s.vocal_difficulty && v[s.vocal_difficulty]) out.push(v[s.vocal_difficulty]!);
   }
   if (s.mood) out.push(humanise(s.mood));
   return out.slice(0, 3);
@@ -272,7 +272,7 @@ export function bestPartLine(h: {
   let peerPart: string | null = null;
   let peerN = 0;
   if (p && p.total > 0) {
-    const best = (["chorus", "verse", "intro"] as const).map((k) => [k, p[k]] as const).sort((a, b) => b[1] - a[1])[0];
+    const best = (["chorus", "verse", "intro"] as const).map((k) => [k, p[k]] as const).sort((a, b) => b[1] - a[1])[0]!;
     if (best[1] > 0) {
       peerPart = best[0];
       peerN = best[1];

@@ -118,7 +118,7 @@ export function EvalReview({ reviewKey }: { reviewKey: string }) {
     if (now) void send(); else timer.current = window.setTimeout(send, 500);
   };
   const setG = (patch: Partial<Grades>) => save({ grades: { ...g, ...patch } });
-  const setAt = <T,>(arr: (T | null)[] | undefined, len: number, i: number, v: T) => { const a = Array.from({ length: len }, (_, k) => arr?.[k] ?? null); a[i] = v; return a; };
+  const setAt = <T,>(arr: (T | null)[] | undefined, len: number, i: number, v: T) => { const a = Array.from({ length: len }, (_, k): T | null => arr?.[k] ?? null); a[i] = v; return a; };
 
   const s = item?.snapshot;
   const required = useMemo(() => {
@@ -511,7 +511,7 @@ export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId:
                 <button type="button" onClick={() => allRight(checks)} className="mt-3 w-full rounded-xl border border-emerald-600 py-2.5 text-[14px] font-semibold text-emerald-800">Everything below is right</button>
               )}
               {sections.map((sec) => {
-                const anyWrong = sec.list.some((t) => tg[t.key] && !tg[t.key].ok);
+                const anyWrong = sec.list.some((t) => tg[t.key] && !tg[t.key]!.ok);
                 if (sec.collapse && !openTags && !anyWrong) {
                   const graded = sec.list.every((t) => tg[t.key]);
                   return (
@@ -551,7 +551,7 @@ export function QuickTagReview({ reviewKey, setId }: { reviewKey: string; setId:
                   <Pills value={G.caught} options={CAUGHT} onPick={(v) => save({ caught: v })} />
                   <p className="mt-3 text-[13.5px] font-semibold">Could a creator reshoot this Reel from what the app says?</p>
                   <Pills value={G.reshoot ? String(G.reshoot) : undefined}
-                    options={[["1", "1 · No"], ["2", "2"], ["3", "3 · Roughly"], ["4", "4"], ["5", "5 · Yes, easily"]].map(([v, label]) => ({ v, label }))}
+                    options={[["1", "1 · No"], ["2", "2"], ["3", "3 · Roughly"], ["4", "4"], ["5", "5 · Yes, easily"]].map(([v, label]) => ({ v: v!, label: label! }))}
                     onPick={(v) => save({ reshoot: Number(v) })} />
                 </section>
               )}
@@ -627,19 +627,19 @@ function QuickScore({ items }: { items: QItem[] }) {
   }
   // "Dumb guesser": always answer the most common right value for each tag. The AI should beat it clearly.
   const counts: Record<string, Record<string, number>> = {};
-  for (const x of truths) { (counts[x.id] ??= {})[x.truth] = (counts[x.id][x.truth] ?? 0) + 1; }
-  const dumb = truths.length ? truths.filter((x) => Math.max(...Object.values(counts[x.id])) === counts[x.id][x.truth]).length / truths.length : null;
+  for (const x of truths) { (counts[x.id] ??= {})[x.truth] = (counts[x.id]![x.truth] ?? 0) + 1; }
+  const dumb = truths.length ? truths.filter((x) => Math.max(...Object.values(counts[x.id]!)) === counts[x.id]![x.truth]).length / truths.length : null;
   const tagN = Object.values(needs).reduce((a, b) => a + b.n, 0), tagOk = Object.values(needs).reduce((a, b) => a + b.ok, 0);
 
   const rows = Object.values(per).sort((a, b) => a.ok / a.n - b.ok / b.n);
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
-  const cover = needs.cover ? pct(needs.cover.ok, needs.cover.n) : null;
+  const cover = needs["cover"] ? pct(needs["cover"].ok, needs["cover"].n) : null;
   const weakest = Object.entries(needs).filter(([k]) => k !== "cover").map(([k, v]) => [k, pct(v.ok, v.n)] as const).sort((a, b) => a[1] - b[1])[0];
   const hint = cover != null && weakest && cover - weakest[1] >= 15
     ? weakest[0] === "sound" ? "Sound checks are much worse than cover checks: the tagger needs to hear a few seconds of audio, not a better prompt."
       : "Moving-video checks are much worse than cover checks: the tagger needs 3–4 frames from the Reel, not just the cover."
     : cover != null && cover < 85 ? "Even cover-only checks are weak: the prompt or the allowed values need fixing first." : null;
-  const Stat = ({ label, value, sub }: { label: string; value: string; sub?: string }) => (
+  const Stat = ({ label, value, sub }: { label: string; value: string; sub?: string | undefined }) => (
     <div className="mt-1.5 flex items-center justify-between gap-3 text-[14px]"><span>{label}</span><span className="shrink-0 font-bold">{value}{sub && <span className="font-normal text-muted-foreground"> · {sub}</span>}</span></div>
   );
   return (

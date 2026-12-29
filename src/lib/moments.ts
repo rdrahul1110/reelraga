@@ -180,7 +180,7 @@ function fromTimeline(r: Pick<StyleReel, "tags">, tl: TimelineBeat[]): Moment[] 
   const shotType = val(r.tags, "shot_type");
   const setting = val(r.tags, "setting");
   const say = SAY[sound ?? ""] ?? "Notice the pace: short clips, no dead air.";
-  const first = tl[0];
+  const first = tl[0]!;
   const rest = tl.slice(1);
   const picked = [...rest]
     .sort((a, b) => BEAT_PRIORITY.indexOf(a.beat) - BEAT_PRIORITY.indexOf(b.beat) || a.start - b.start)
@@ -194,7 +194,7 @@ function fromTimeline(r: Pick<StyleReel, "tags">, tl: TimelineBeat[]): Moment[] 
   const beats = [first, ...picked.sort((a, b) => a.start - b.start)];
   const hookTag = val(r.tags, "hook_type");
   return beats.map((b, i) => {
-    const base = BEAT_COPY[b.beat] ?? BEAT_COPY.other;
+    const base = BEAT_COPY[b.beat] ?? BEAT_COPY["other"]!;
     const hookCopy = i === 0 && hookTag && HOOK_MOMENT[hookTag] ? hookMoment(hookTag, sound) : null;
     const title = hookCopy?.title ?? base.title;
     return {
@@ -204,9 +204,9 @@ function fromTimeline(r: Pick<StyleReel, "tags">, tl: TimelineBeat[]): Moment[] 
       icon: i === 0 ? "🪝" : base.icon,
       title,
       // The opening's on-screen line is the hook worth reading; later subtitle fragments ("at that") say little, so show the shot.
-      sub: i === 0 && b.text ? `On screen: “${b.text.split(" | ")[0].slice(0, 40)}”` : (b.shot ?? base.title).slice(0, 60),
+      sub: i === 0 && b.text ? `On screen: “${b.text.split(" | ")[0]!.slice(0, 40)}”` : (b.shot ?? base.title).slice(0, 60),
       frame: frameFor(b.shot, shotType, setting),
-      frameText: b.text ? b.text.split(" | ")[0].slice(0, 32) : null,
+      frameText: b.text ? b.text.split(" | ")[0]!.slice(0, 32) : null,
       shot: b.shot ?? "—",
       screen: b.text ? b.text.replace(/ \| /g, " · ") : "No text on screen here.",
       say,

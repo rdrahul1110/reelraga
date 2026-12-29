@@ -64,9 +64,9 @@ function Start() {
 
   useEffect(() => logEvent("hero_view", { screen: "start" }), []);
 
-  const set = (patch: Partial<Answers>) => {
+  const set = (patch: { [K in keyof Answers]?: Answers[K] | undefined }) => {
     const next = { ...startAnswersStore.get(), ...patch };
-    startAnswersStore.set(next);
+    startAnswersStore.set(next as Answers);
     // Keep the app profile in step, so the feed and shot plans fit the answers.
     const prev = profileStore.get() ?? {};
     // A size only stands in for followers we don't know; it never replaces their real number.
@@ -92,7 +92,7 @@ function Start() {
   const reels = wall.data?.reels ?? [];
   const cols = useMemo(() => {
     const c: StartWallReel[][] = [[], [], []];
-    reels.forEach((r, i) => c[i % 3].push(r));
+    reels.forEach((r, i) => c[i % 3]!.push(r));
     return c;
   }, [reels]);
 
@@ -155,7 +155,7 @@ function Start() {
         ) : (
           <div className="mt-2">
             <p className="text-[14px] font-bold leading-snug">
-              {answers.niche ? `${nicheWord[answers.niche][0].toUpperCase()}${nicheWord[answers.niche].slice(1)} Reels that broke out` : "Reels that broke out"}
+              {answers.niche ? `${nicheWord[answers.niche][0]!.toUpperCase()}${nicheWord[answers.niche].slice(1)} Reels that broke out` : "Reels that broke out"}
               {size && wall.data?.sized ? ` · creators ${size.label === "10K+" ? "10K+" : size.label.toLowerCase()}` : ""}
             </p>
             <button type="button" onClick={openFeed} className={`${igButton} mt-2 h-11 gap-1.5`}>

@@ -147,7 +147,7 @@ export function usualFromSeries(series: SeriesReel[]): CardUsual | null {
     const v = xs.filter((x): x is number => x != null).sort((a, b) => a - b);
     if (!v.length) return null;
     const mid = Math.floor(v.length / 2);
-    return v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
+    return v.length % 2 ? v[mid]! : (v[mid - 1]! + v[mid]!) / 2;
   };
   return {
     stay_pct: med(judged.map((r) => r.stay_pct)),

@@ -290,7 +290,7 @@ function EditCard({
                 <p className="mt-1 text-[14px] leading-snug">{s.text}</p>
                 <MoreLine label="How to do it">{s.how}</MoreLine>
                 {s.why && <MoreLine>{s.why}</MoreLine>}
-                {tutorials[s.id] && app && <WatchHow t={tutorials[s.id]} title={s.title} app={app} step={s.id} />}
+                {tutorials[s.id] && app && <WatchHow t={tutorials[s.id]!} title={s.title} app={app} step={s.id} />}
                 {s.note && (
                   <p className="mt-1.5 flex gap-1.5 rounded-md bg-rising-soft px-2 py-1.5 text-[12px] leading-snug text-rising-strong">
                     <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {s.note}

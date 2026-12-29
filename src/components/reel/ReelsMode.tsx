@@ -17,7 +17,7 @@ interface Props {
 }
 
 // Watching mode keeps the rail short: love, save for later, not my style.
-const RAIL = [REACTIONS[0], { ...SAVE_REACTION, label: "Shoot later" }, REACTIONS[1]];
+const RAIL = [REACTIONS[0]!, { ...SAVE_REACTION, label: "Shoot later" }, REACTIONS[1]!];
 
 /** Full-screen, swipe-through Reels mode. Not a modal trap, so toasts stay tappable. */
 export function ReelsMode({ items, startAt = 0, onClose, onReact }: Props) {

@@ -3,7 +3,7 @@ export function igEmbedUrl(link: string | null | undefined): string | null {
   if (!link) return null;
   const m = link.match(/instagram\.com\/(?:[\w.]+\/)?(reel|reels|p|tv)\/([\w-]+)/i);
   if (!m) return null;
-  const kind = m[1].toLowerCase() === "reels" ? "reel" : m[1].toLowerCase();
+  const kind = m[1]!.toLowerCase() === "reels" ? "reel" : m[1]!.toLowerCase();
   return `https://www.instagram.com/${kind}/${m[2]}/embed/`;
 }
 

@@ -193,7 +193,7 @@ export const scriptHistoryStore = createLocalStore<ScriptHistoryItem[]>("rr_scri
 export function freshAngle(history: ScriptHistoryItem[]): Angle {
   const last = new Map<Angle, number>();
   history.forEach((h, i) => last.set(h.angle, i));
-  return [...ANGLES].sort((a, b) => (last.get(a.id) ?? -1) - (last.get(b.id) ?? -1))[0].id;
+  return [...ANGLES].sort((a, b) => (last.get(a.id) ?? -1) - (last.get(b.id) ?? -1))[0]!.id;
 }
 
 /** The creator's belief used least recently, so two scripts in a row don't lean on the same idea. */
@@ -201,7 +201,7 @@ export function freshBelief(story: StoryBank, history: ScriptHistoryItem[]): str
   const last = new Map<string, number>();
   history.forEach((h, i) => last.set(h.belief, i));
   const pool = story.beliefs.length ? story.beliefs : ["discipline"];
-  return [...pool].sort((a, b) => (last.get(a) ?? -1) - (last.get(b) ?? -1))[0];
+  return [...pool].sort((a, b) => (last.get(a) ?? -1) - (last.get(b) ?? -1))[0]!;
 }
 
 /* ---------- daily limit ---------- */
@@ -277,12 +277,12 @@ export interface ScriptOptions {
 
 export function buildScript(reel: PreviewReel, story: StoryBank, o: ScriptOptions): Script {
   const hi = o.lang === "hinglish";
-  const pick = <T,>(xs: T[]) => xs[o.variant % xs.length];
-  const startP = START_CHIPS[story.start[0]] ?? START_CHIPS.beginner;
+  const pick = <T,>(xs: T[]) => xs[o.variant % xs.length]!;
+  const startP = START_CHIPS[story.start[0]!] ?? START_CHIPS["beginner"]!;
   const start = hi ? startP.hi : startP.en;
-  const hardP = HARDEST_CHIPS[story.hardest] ?? HARDEST_CHIPS.consistency;
+  const hardP = HARDEST_CHIPS[story.hardest] ?? HARDEST_CHIPS["consistency"]!;
   const hard = hi ? hardP.hi : hardP.en;
-  const bel = BELIEF_CHIPS[o.belief] ?? BELIEF_CHIPS.discipline;
+  const bel = BELIEF_CHIPS[o.belief] ?? BELIEF_CHIPS["discipline"]!;
   const belief = hi ? bel.hi : bel.en;
   const cmd = hi ? bel.cmdHi : bel.cmdEn;
   const others = story.beliefs.filter((b) => b !== o.belief).map((b) => BELIEF_CHIPS[b]).filter(Boolean);
@@ -359,7 +359,7 @@ export function buildScript(reel: PreviewReel, story: StoryBank, o: ScriptOption
     const start = Math.round(t * 10) / 10;
     t += p.share * o.len;
     const say =
-      p.kind === "hook" ? slots.hook : p.kind === "stakes" ? slots.stakes : p.kind === "twist" ? slots.twist : p.kind === "cta" ? slots.cta : slots.points[pi++ % slots.points.length];
+      p.kind === "hook" ? slots.hook : p.kind === "stakes" ? slots.stakes : p.kind === "twist" ? slots.twist : p.kind === "cta" ? slots.cta : slots.points[pi++ % slots.points.length]!;
     const screen = p.kind === "hook" ? slots.screenHook : say.length > 60 ? `${say.split(/[.?!]/)[0]}.` : say;
     return { kind: p.kind, start, end: Math.round(t * 10) / 10, say: o.mode === "spoken" ? say : "", screen, broll: broll[p.kind] };
   });

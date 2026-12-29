@@ -405,7 +405,7 @@ type SpeechRec = { lang: string; interimResults: boolean; maxAlternatives: numbe
 function VoiceButton({ onText }: { onText: (t: string) => void }) {
   const hydrated = useHydrated();
   const [on, setOn] = useState(false);
-  const Ctor = hydrated ? ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) : undefined;
+  const Ctor = hydrated ? ((window as unknown as Record<string, unknown>)["SpeechRecognition"] ?? (window as unknown as Record<string, unknown>)["webkitSpeechRecognition"]) : undefined;
   if (!Ctor) return null;
   const listen = () => {
     const rec = new (Ctor as new () => SpeechRec)();

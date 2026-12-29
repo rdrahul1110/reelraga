@@ -57,7 +57,7 @@ const ago = (iso: string | null) => {
 const times = (x: number | null) => (x && x >= 1 ? `${x >= 10 ? Math.round(x) : x.toFixed(1)}x` : null);
 
 export function useNicheTestFlag() {
-  const [on, setOn] = useState<{ job?: string } | null>(null);
+  const [on, setOn] = useState<{ job?: string | undefined } | null>(null);
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     if (p.has("nichetest") || p.has("nichejob")) setOn({ job: p.get("nichejob") ?? undefined });
@@ -65,7 +65,7 @@ export function useNicheTestFlag() {
   return on;
 }
 
-export function NicheFinderTest({ initialJob }: { initialJob?: string }) {
+export function NicheFinderTest({ initialJob }: { initialJob?: string | undefined }) {
   const [handle, setHandle] = useState("");
   const [mine, setMine] = useState(false);
   const [job, setJob] = useState<Job | null>(null);

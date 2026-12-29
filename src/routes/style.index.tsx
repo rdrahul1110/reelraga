@@ -83,7 +83,7 @@ function StyleFeedPage() {
   );
 }
 
-function StyleTile({ r, watch }: { r: StyleFeedReel; watch?: WatchKind }) {
+function StyleTile({ r, watch }: { r: StyleFeedReel; watch?: WatchKind | undefined }) {
   const label = styleLabelText(r.label);
   const reach = styleReachLine(r);
   return (

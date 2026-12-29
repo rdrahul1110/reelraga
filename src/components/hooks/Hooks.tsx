@@ -63,7 +63,7 @@ export function HookCard({ t, onMake }: { t: HookTemplate; onMake: () => void })
 }
 
 /** Bottom sheet: song, mood and language, then 3 AI versions to copy. */
-export function RephraseSheet({ niche, kind, t, song: initialSong, onClose }: { niche: string; kind: HookKind; t: HookTemplate | null; song?: string; onClose: () => void }) {
+export function RephraseSheet({ niche, kind, t, song: initialSong, onClose }: { niche: string; kind: HookKind; t: HookTemplate | null; song?: string | undefined; onClose: () => void }) {
   const [song, setSong] = useState(initialSong ?? "");
   const [mood, setMood] = useState<string | undefined>();
   const [lang, setLang] = useState("hinglish");

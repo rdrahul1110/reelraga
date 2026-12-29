@@ -12,7 +12,7 @@ interface Spot {
   label: string;
   title: string;
   body: string;
-  note?: string | null;
+  note?: string | null | undefined;
   /** position on the cover, in % */
   x: number;
   y: number;
