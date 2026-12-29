@@ -10,7 +10,7 @@ import { ACCOUNT, CAPTIONS, DEEP, IDEAS, LONG_STARTS, LOOK, PARTS, QUICK, REEL_S
 
 const fade = "transition-opacity duration-500";
 
-export const ExampleTag = () => <span className="shrink-0 rounded-full border border-border bg-card px-2.5 py-1 text-[13px] font-semibold text-foreground/75">Example</span>;
+const ExampleTag = () => <span className="shrink-0 rounded-full border border-border bg-card px-2.5 py-1 text-[13px] font-semibold text-foreground/75">Example</span>;
 
 /** A cover, or a quiet block while the numbers load. */
 function Shot({ reel, eager = false }: { reel: ShowReel | undefined; eager?: boolean }) {

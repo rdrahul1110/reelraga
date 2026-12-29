@@ -68,12 +68,6 @@ export const IDEAS: { id: string; line: string }[] = [
   { id: "4057590540639502311", line: "Newton’s 5th law: a Reel in drafts gets zero views." },
   { id: "4056149359355464850", line: "Stop saving Reels, you know you can make one." },
 ];
-/** The sheet at the top. The titles are the ones the report uses. */
-export const NEXT_REELS: { title: string; line: string }[] = [
-  { title: "Repeat your best idea", line: "“Aaj bahut thak gaye, Monday se pakka.”" },
-  { title: "Your hidden winner", line: "“Gym ke pehle din sab mujhe dekh rahe the.”" },
-  { title: "Make a weaker Reel better", line: "“Roz das minute. Bas itna hi.”" },
-];
 
 export const PARTS = ["The excuse", "What it costs you", "One year later", "The first step"];
 export const LONG_STARTS = [0, 2, 10, 17];

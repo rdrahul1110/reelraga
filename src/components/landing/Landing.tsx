@@ -4,13 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Pause, Play } from "lucide-react";
 import { LogoMark } from "@/components/app/Logo";
 import { HERO_INPUT, HandleBox, HandleProvider, useTypedHandle } from "@/components/landing/HandleBox";
-import { ExampleTag, FilmScene, IdeasScene, ResultScene, ScriptScene, TrendingScene, WatchScene } from "@/components/landing/Scenes";
+import { FilmScene, IdeasScene, ResultScene, ScriptScene, TrendingScene, WatchScene } from "@/components/landing/Scenes";
 import { MotionProvider, useMotion } from "@/components/landing/scene";
 import { AgeBadge } from "@/components/reel/AgeBadge";
 import { Cover } from "@/components/reel/Cover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtLakh } from "@/lib/format";
-import { HOME_FAQ, NEXT_REELS, WALL, homeShowcaseQuery } from "@/lib/homeShowcase";
+import { HOME_FAQ, WALL, homeShowcaseQuery } from "@/lib/homeShowcase";
 import { logEvent, startBrowsing } from "@/lib/landing";
 
 const wrap = "mx-auto w-full max-w-[1160px] px-5";
@@ -41,26 +41,6 @@ function Header() {
   );
 }
 
-/** What someone gets, before they type anything. */
-function NextReels() {
-  return (
-    <div className="rounded-3xl border border-border bg-card px-5 pb-2 pt-4">
-      <div className="flex items-center justify-between gap-3 pb-2">
-        <b className="text-[21px] tracking-tight">Your next Reels</b>
-        <ExampleTag />
-      </div>
-      <ol>
-        {NEXT_REELS.map((n) => (
-          <li key={n.title} className="border-t border-border py-2.5">
-            <span className="text-[14px] font-semibold text-pink-strong">{n.title}</span>
-            <p className="text-[17px] font-bold leading-[1.3] tracking-tight">{n.line}</p>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
 function Wall() {
   const reels = useQuery(homeShowcaseQuery).data?.reels;
   const { playing, still } = useMotion();
@@ -68,7 +48,7 @@ function Wall() {
   const moving = run && playing;
   return (
     <div className="relative">
-      <div role="img" aria-label="Real Reels from creators we have studied, with their views and age" className="grid h-[300px] lg:h-[340px] grid-cols-3 gap-2.5 overflow-hidden rounded-3xl">
+      <div role="img" aria-label="Real Reels from creators we have studied, with their views and age" className="grid h-[440px] lg:h-[clamp(480px,calc(100svh-108px),820px)] grid-cols-3 gap-2.5 overflow-hidden rounded-3xl">
         {WALL.map((ids, c) => (
           <div key={c} className="min-w-0 overflow-hidden">
             <div className={`motion-reduce:animate-none ${c === 1 ? "animate-drift-down" : "animate-drift-up"}`} style={{ animationDuration: `${44 + c * 8}s`, animationPlayState: moving ? "running" : "paused" }}>
@@ -98,7 +78,7 @@ function Wall() {
 function Hero({ onNoReels }: { onNoReels: () => void }) {
   useEffect(() => logEvent("hero_view"), []);
   return (
-    <section id="top" className={`${wrap} grid scroll-mt-[68px] items-center gap-x-16 gap-y-9 pb-[72px] pt-5 lg:grid-cols-2`}>
+    <section id="top" className={`${wrap} grid scroll-mt-[68px] items-center gap-x-16 gap-y-9 pb-[72px] pt-5 lg:grid-cols-2 lg:pb-5`}>
       <div className="flex flex-col gap-[22px]">
         <h1 className="text-[clamp(46px,6.4vw,82px)] font-extrabold leading-[0.98] tracking-[-0.045em]">
           Know what to <em className={serif}>film next.</em>
@@ -106,10 +86,7 @@ function Hero({ onNoReels }: { onNoReels: () => void }) {
         <p className="mb-2 max-w-[460px] text-[19px] leading-normal text-foreground/80">3 Reel ideas, made from what already works on your own Instagram.</p>
         <HandleBox hero onNoReels={onNoReels} />
       </div>
-      <div className="flex min-w-0 flex-col gap-4">
-        <NextReels />
-        <Wall />
-      </div>
+      <Wall />
     </section>
   );
 }
