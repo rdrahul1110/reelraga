@@ -1,3 +1,4 @@
+import { DockSave, HowItDid, TakeRows, takeRows } from "@/components/reel/WhyPage";
 import { OfferCard } from "@/components/reel/OfferCard";
 import { DeepWatch } from "@/components/style/DeepWatch";
 import { PartsCard } from "@/components/style/PartsCard";
@@ -5,14 +6,14 @@ import { logEvent } from "@/lib/landing";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, Clapperboard, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, PenLine, Play, Sun, Type, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, Clock, Copy, ExternalLink, Eye, Guitar, Hash, MapPin, Mic, Music, Pause, PenLine, Play, Sun, Type, type LucideIcon } from "lucide-react";
 import { ownNumbers } from "@/lib/checkin";
 import { AppHeader } from "@/components/app/AppHeader";
 import { StepLine } from "@/components/explore/StepLine";
 import { BottomDock } from "@/components/app/BottomDock";
 import { Fold } from "@/components/app/Fold";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
-import { igButton, secondaryButton } from "@/components/app/ui-classes";
+import { secondaryButton } from "@/components/app/ui-classes";
 import { Cover } from "@/components/reel/Cover";
 import { ReelPlayer } from "@/components/reel/ReelPlayer";
 import { BestPart } from "@/components/songs/BestPart";
@@ -20,11 +21,11 @@ import { ReelHooks } from "@/components/hooks/ReelHooks";
 import { ReactionRow } from "@/components/reel/ReactionRow";
 import { MissedTraits, ReelVerdict, type KindInfo } from "@/components/reel/ReelVerdict";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCountUp } from "@/hooks/use-count-up";
 import { reelQuery, type Beat, type Reason, type ReelDetail } from "@/lib/api";
 import { useReact } from "@/lib/feedback";
 import { breakoutLabel, fmtCount, fmtDuration, fmtReach, humanise, isBreakout, reasonGroup } from "@/lib/format";
 import { useProfile } from "@/lib/local";
+import { bareQuote, musicTake, plainReason } from "@/lib/take";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/reel/$id")({
@@ -57,7 +58,7 @@ function ReelPage() {
   return (
     <>
       <AppHeader step={2} back title="Why it worked" />
-      <main className="space-y-4 px-4 pb-64 pt-4">
+      <main className="space-y-4 px-3 pb-40 pt-3">
         <StepLine at={0} way="shots" />
         {q.isPending && (
           <>
@@ -77,44 +78,6 @@ function ReelPage() {
         {d?.found && <Detail id={id} d={d} />}
       </main>
     </>
-  );
-}
-
-function ReachMeter({ d }: { d: ReelDetail }) {
-  const [grown, setGrown] = useState(false);
-  useEffect(() => {
-    const r = requestAnimationFrame(() => setGrown(true));
-    return () => cancelAnimationFrame(r);
-  }, []);
-  const reach = useCountUp(d.reach_x ?? 0);
-  const followers = d.followers ?? 0;
-  const views = d.views ?? 0;
-  const max = Math.max(followers, views, 1);
-  const pct = (v: number) => (grown ? `${Math.max(2, (v / max) * 100)}%` : "0%");
-  const bar = "h-3 rounded-full transition-[width] duration-1000 ease-out";
-  return (
-    <section className="rounded-xl border border-border bg-card p-4" aria-label="Reach">
-      <div className="flex items-end justify-between gap-3">
-        <p className={H2}>Reach</p>
-        {d.reach_x != null && (
-          <p className={`text-[40px] font-extrabold leading-none tabular-nums ${isBreakout(d.reach_x) ? "text-opportunity-strong" : "text-foreground"}`} data-testid="reach-number">
-            <span aria-hidden>{fmtReach(reach)}</span>
-            <span className="sr-only">{fmtReach(d.reach_x)} their followers</span>
-            <span className="mt-1 block text-right text-[13px] font-semibold text-muted-foreground" aria-hidden>their followers</span>
-          </p>
-        )}
-      </div>
-      <div className="mt-3 space-y-2.5 text-[13px] font-semibold tabular-nums">
-        <div>
-          <p className="mb-1 text-muted-foreground">Followers {fmtCount(d.followers)}</p>
-          <div className={`${bar} bg-border`} style={{ width: pct(followers) }} />
-        </div>
-        <div>
-          <p className="mb-1">Views {fmtCount(d.views)}</p>
-          <div className={`${bar} bg-ig-gradient`} style={{ width: pct(views) }} />
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -169,7 +132,7 @@ function WhySection({ title, Icon, facts, reasons, quote }: { title: string; Ico
             <li key={r.sentence} className="flex gap-2 text-[14px] font-semibold leading-snug">
               <Check className="mt-0.5 size-4 shrink-0 text-opportunity-strong" strokeWidth={3} aria-hidden />
               <span>
-                {r.sentence}
+                {plainReason(r.sentence)}
                 {r.confidence && r.confidence !== "strong" && <span className="ml-1.5 rounded-full bg-secondary px-1.5 py-0.5 align-middle text-[10.5px] font-bold text-muted-foreground">Early sign</span>}
               </span>
             </li>
@@ -216,7 +179,8 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
   const made = d.how_it_was_made;
   const k = d as ReelDetail & KindInfo;
   const ref = { video_id: id, handle: d.handle, thumbnail_url: d.thumbnail_url, reach_x: d.reach_x, link: d.link, mine: d.mine, counts: d.counts };
-  const verdict = breakoutLabel(d.reach_x);
+  const tooNew = k.kind === "too_new";
+  const breakout = !tooNew && isBreakout(d.reach_x);
   const hashtags = d.hashtags ?? [];
 
   const visualReasons = reasons.filter((r) => reasonGroup(r.field) === "visual");
@@ -241,71 +205,8 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
     { Icon: Guitar, label: "Instrument", value: made?.instrument === "none" ? "No instrument" : humanise(made?.instrument) },
   ];
 
-  return (
-    <>
-      <ReelPlayer
-        link={d.link}
-        handle={d.handle}
-        showOpenLink={false}
-        poster={
-        <div className="relative mx-auto aspect-[9/16] h-[52vh] max-h-[460px] overflow-hidden rounded-2xl bg-secondary">
-          <Cover src={d.thumbnail_url} alt={`Cover of the Reel by @${d.handle}`} eager />
-          {verdict && (
-            <span
-              className={`absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-primary-foreground ${isBreakout(d.reach_x) ? "bg-opportunity-strong" : "bg-scrim"}`}
-            >
-              {verdict}
-            </span>
-          )}
-          <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/90 to-transparent px-3 pb-3 pt-14 text-primary-foreground">
-            <h1 className="truncate text-[15px] font-bold">@{d.handle}</h1>
-          </div>
-        </div>
-        }
-      />
-
-      <ReachMeter d={d} />
-
-      <ReelVerdict d={k} />
-
-      <OfferCard offer={d.offer} />
-
-      {d.parts ? (
-        <>
-          <PartsCard parts={d.parts} videoId={id} handle={d.handle} />
-          <Link to="/script/$id" params={{ id }} onClick={() => logEvent("make_mine", { video_id: id, card: true })} className={`${secondaryButton} w-full`}>
-            <PenLine className="size-4" aria-hidden /> Plan my version of this
-          </Link>
-        </>
-      ) : null}
-
-      {d.deep_watch ? (
-        d.parts ? (
-          <Fold title="See the full breakdown" summary="Second by second, key checks, why it works" onToggle={(open) => open && logEvent("breakdown_open", { video_id: id, what: "watch" })}>
-            <DeepWatch dw={d.deep_watch} music />
-          </Fold>
-        ) : (
-          <DeepWatch dw={d.deep_watch} music />
-        )
-      ) : null}
-
-      {d.for_you && (wouldBe || d.for_you.like_you_tags.length > 0) && (
-        <section className="rounded-xl border border-primary/30 bg-primary-soft p-4">
-          <h2 className="text-[13px] font-bold uppercase tracking-wide text-primary-strong">For you</h2>
-          {wouldBe && <p className="mt-1 text-[15px] font-bold leading-snug">{wouldBe}</p>}
-          {d.for_you.like_you_tags.length > 0 && (
-            <p className="mt-2 flex flex-wrap gap-1.5">
-              {d.for_you.like_you_tags.map((t) => (
-                <span key={t} className="rounded-full bg-card px-2.5 py-1 text-[12px] font-semibold text-primary-strong">
-                  {t}
-                </span>
-              ))}
-            </p>
-          )}
-        </section>
-      )}
-
-      <section className="rounded-xl border border-border bg-card p-4" aria-label="Song">
+  const songCard = (
+      <div>
         <div className="flex items-start gap-3">
           <SongPlayButton title={d.song} preview={d.song_preview ?? null} onYouTube={() => setYtOpen((o) => !o)} />
           <div className="min-w-0">
@@ -343,8 +244,68 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
             ))}
           </p>
         )}
-      </section>
+      </div>
+  );
+  const take = musicTake(d);
+  const hasBreakdown = Boolean(d.deep_watch) || reasons.length > 0 || Boolean(made) || hashtags.length > 0 || beats.length > 0;
+  const words = <ReelHooks videoId={id} song={d.song} />;
 
+  return (
+    <>
+      <ReelPlayer
+        link={d.link}
+        handle={d.handle}
+        showOpenLink={false}
+        poster={
+        <div className="relative mx-auto aspect-[9/16] h-[46vh] max-h-[420px] overflow-hidden rounded-2xl border border-border bg-secondary">
+          <Cover src={d.thumbnail_url} alt={`Cover of the Reel by @${d.handle}`} eager />
+        </div>
+        }
+      />
+
+      <HowItDid badge={tooNew ? "Too new to judge" : breakoutLabel(d.reach_x)} breakout={breakout} handle={d.handle} reach={d.reach_x == null ? null : `${fmtReach(d.reach_x)} their followers`} views={d.views} followers={d.followers} />
+
+      <ReelVerdict d={k} />
+      <MissedTraits d={k} />
+
+      {d.for_you && (wouldBe || d.for_you.like_you_tags.length > 0) && (
+        <section className="rounded-xl border border-primary/30 bg-primary-soft p-4">
+          <h2 className="text-[13px] font-bold uppercase tracking-wide text-primary-strong">For you</h2>
+          {wouldBe && <p className="mt-1 text-[15px] font-bold leading-snug">{wouldBe}</p>}
+          {d.for_you.like_you_tags.length > 0 && (
+            <p className="mt-2 flex flex-wrap gap-1.5">
+              {d.for_you.like_you_tags.map((t) => (
+                <span key={t} className="rounded-full bg-card px-2.5 py-1 text-[12px] font-semibold text-primary-strong">
+                  {t}
+                </span>
+              ))}
+            </p>
+          )}
+        </section>
+      )}
+
+      <OfferCard offer={d.offer} />
+
+      {d.parts ? (
+        <>
+          <PartsCard parts={d.parts} videoId={id} handle={d.handle} />
+          <Link to="/script/$id" params={{ id }} onClick={() => logEvent("make_mine", { video_id: id, card: true })} className={`${secondaryButton} w-full`}>
+            <PenLine className="size-4" aria-hidden /> Plan my version of this
+          </Link>
+        </>
+      ) : (
+        <TakeRows title={breakout ? undefined : "What this Reel does"} rows={takeRows(take, { song: songCard })} onOpen={(part) => logEvent("part_open", { part, video_id: id })} />
+      )}
+
+      {(d.parts || !d.song) && (d.song || d.song_preview) && (
+        <Fold title="The original song" summary={d.song ?? "Song not identified"}>
+          {songCard}
+        </Fold>
+      )}
+      {hasBreakdown ? (
+      <Fold title="See the full breakdown" summary="Moment by moment, look, sound, hashtags" onToggle={(open) => open && logEvent("breakdown_open", { video_id: id, what: "watch" })}>
+        <div className="space-y-4">
+          {d.deep_watch ? <DeepWatch dw={d.deep_watch} music /> : null}
       {(reasons.length > 0 || made || hashtags.length > 0) && (
         <section className="space-y-2.5">
           <h2 className={H2}>{k.kind && k.kind !== "breakout" ? "What it got right" : "Why it worked"}</h2>
@@ -353,7 +314,7 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
             Icon={Eye}
             reasons={visualReasons}
             facts={visualFacts}
-            quote={made?.first_3s_text ? { label: "Text on screen", text: made.first_3s_text } : null}
+            quote={made?.first_3s_text ? { label: "Text on screen", text: bareQuote(made.first_3s_text) } : null}
           />
           <WhySection
             title="Audio & song"
@@ -386,7 +347,7 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
               </div>
               <p className="mt-3 flex flex-wrap gap-1.5">
                 {(allTags ? hashtags : hashtags.slice(0, 6)).map((h) => (
-                  <span key={h} className="rounded-full bg-primary-soft px-2.5 py-1 text-[12px] font-semibold text-primary-strong">
+                  <span key={h} className="max-w-full truncate rounded-full bg-primary-soft px-2.5 py-1 text-[12px] font-semibold text-primary-strong">
                     #{h}
                   </span>
                 ))}
@@ -400,8 +361,6 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
           )}
         </section>
       )}
-
-      <MissedTraits d={k} />
 
       {beats.length > 0 && (
         <Fold title="How the Reel plays out" summary={`${beats.length} moments, start to end`}>
@@ -420,7 +379,13 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
         </Fold>
       )}
 
-      <ReelHooks videoId={id} song={d.song} />
+          {words}
+        </div>
+      </Fold>
+      ) : (
+        words
+      )}
+      <ReactionRow mine={d.mine} counts={d.counts} onReact={(k) => void react(ref, k)} />
 
       {d.link && (
         <a href={d.link} target="_blank" rel="noreferrer" className="mx-auto flex min-h-11 w-fit items-center gap-1 text-[13px] font-semibold text-muted-foreground">
@@ -429,10 +394,10 @@ function Detail({ id, d }: { id: string; d: ReelDetail }) {
       )}
 
       <BottomDock>
-        <div className="rounded-2xl border border-border bg-card p-2 shadow-lg">
-          <ReactionRow mine={d.mine} counts={d.counts} onReact={(k) => void react(ref, k)} withSave />
-          <Link to="/shoot/$id" params={{ id }} className={`${igButton} mt-2 h-11`}>
-            <Clapperboard className="size-4" aria-hidden /> Show my shot plan
+        <div className="flex gap-2">
+          <DockSave saved={d.mine.includes("saved")} handle={d.handle} onToggle={() => void react(ref, "saved")} />
+          <Link to="/shoot/$id" params={{ id }} className="inline-flex h-13 min-w-0 flex-1 items-center justify-center rounded-xl bg-pink-strong text-[16px] font-bold text-primary-foreground">
+            Show my shot plan
           </Link>
         </div>
       </BottomDock>

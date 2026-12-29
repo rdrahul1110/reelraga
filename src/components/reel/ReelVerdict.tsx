@@ -1,4 +1,5 @@
 import { fmtCount, fmtReach } from "@/lib/format";
+import { plainReason } from "@/lib/take";
 
 export interface Missed {
   sentence: string;
@@ -44,7 +45,7 @@ export function MissedTraits({ d }: { d: KindInfo }) {
             </span>
             <div className="min-w-0 flex-1">
               {m.this_reel && <p className="text-[12px] font-semibold text-muted-foreground">This one: {m.this_reel}</p>}
-              <h3 className="mt-0.5 text-[15px] font-bold leading-snug">Breakouts: {m.sentence}</h3>
+              <h3 className="mt-0.5 text-[15px] font-bold leading-snug">Breakouts: {plainReason(m.sentence)}</h3>
               {m.lift != null && (
                 <div className="mt-2">
                   <div className="h-2 rounded-full bg-secondary">

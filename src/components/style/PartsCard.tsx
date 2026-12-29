@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
-import { AudioLines, Bookmark, Camera, ChevronDown, Lightbulb, ListOrdered, Music, Play, Quote, Scissors, Shirt, Sparkles, Sun, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { AudioLines, Bookmark, Camera, Lightbulb, ListOrdered, Music, Play, Quote, Scissors, Shirt, Sparkles, Sun, type LucideIcon } from "lucide-react";
+import { TakeRows, type TakeRow } from "@/components/reel/WhyPage";
 import type { ReelParts } from "@/lib/api";
 import { logEvent } from "@/lib/landing";
 import { useSaveLine } from "@/lib/saves";
@@ -36,10 +37,9 @@ export function LineShape({ shape }: { shape: string }) {
  * Rule: nothing to type or choose here. All writing happens in the script, so no work is asked for twice.
  */
 export function PartsCard({ parts, videoId, handle }: { parts: ReelParts; videoId: string; handle: string }) {
-  const [open, setOpen] = useState<PartId | null>(null);
   const { idea, line, start, steps, sound, look } = parts;
   const first = FIRST[parts.niche] ?? FIRST.fitness;
-  const rows: { id: PartId; label: string; Icon: LucideIcon; short: ReactNode; body: ReactNode }[] = [];
+  const rows: (TakeRow & { id: PartId })[] = [];
 
   if (idea)
     rows.push({
@@ -124,44 +124,7 @@ export function PartsCard({ parts, videoId, handle }: { parts: ReelParts; videoI
         </ul>
       ),
     });
-  if (!rows.length) return null;
-
-  return (
-    <section aria-labelledby="take-h" className="rounded-xl border border-border bg-card px-4 pb-1 pt-4">
-      <h2 id="take-h" className="text-[17px] font-extrabold">
-        What you can take
-      </h2>
-      <div className="mt-1 divide-y divide-border">
-        {rows.map(({ id, label, Icon, short, body }) => {
-          const on = open === id;
-          return (
-            <div key={id}>
-              <button
-                type="button"
-                aria-expanded={on}
-                aria-controls={`part-${id}`}
-                onClick={() => {
-                  setOpen(on ? null : id);
-                  if (!on) logEvent("part_open", { part: id, video_id: videoId });
-                }}
-                className="flex w-full items-start gap-3 py-3 text-left"
-              >
-                <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[12.5px] text-muted-foreground">{label}</span>
-                  <span className="block text-[14.5px] font-semibold leading-relaxed">{short}</span>
-                </span>
-                <ChevronDown className={`mt-2.5 size-5 shrink-0 text-muted-foreground transition-transform ${on ? "rotate-180" : ""}`} aria-hidden />
-              </button>
-              <div id={`part-${id}`} hidden={!on} className="pb-4 pl-8">
-                {body}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
+  return <TakeRows rows={rows} onOpen={(part) => logEvent("part_open", { part, video_id: videoId })} />;
 }
 
 function Said({ label, children }: { label: string; children: ReactNode }) {

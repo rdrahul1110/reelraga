@@ -8,8 +8,10 @@ import { StepLine } from "@/components/explore/StepLine";
 import { BottomDock } from "@/components/app/BottomDock";
 import { CardSkeletons, ErrorState } from "@/components/app/States";
 import { Cover } from "@/components/reel/Cover";
+import { HowItDid, TakeRows, takeRows } from "@/components/reel/WhyPage";
 import { OfferCard } from "@/components/reel/OfferCard";
 import { ReelPlayer } from "@/components/reel/ReelPlayer";
+import { styleTake } from "@/lib/take";
 import { styleReelQuery } from "@/lib/api";
 import { fmtCount, styleNicheWord } from "@/lib/format";
 import { logEvent } from "@/lib/landing";
@@ -131,7 +133,7 @@ function StyleReelPage() {
               </h2>
               <p className="mt-1.5 flex flex-wrap gap-1.5">
                 {d.hashtags.slice(0, 20).map((h) => (
-                  <span key={h} className="rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold">
+                  <span key={h} className="max-w-full truncate rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold">
                     #{h}
                   </span>
                 ))}
@@ -175,7 +177,7 @@ function StyleReelPage() {
             </h2>
             <p className="mt-1.5 flex flex-wrap gap-1.5">
               {d.hashtags.slice(0, 20).map((h) => (
-                <span key={h} className="rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold">
+                <span key={h} className="max-w-full truncate rounded-full bg-secondary px-2 py-0.5 text-[12px] font-semibold">
                   #{h}
                 </span>
               ))}
@@ -258,38 +260,15 @@ function StyleReelPage() {
             </div>
           }
         />
-        <section className="flex gap-3">
-          <div className="min-w-0 flex-1 space-y-1.5 pt-1">
-            {label && (
-              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-bold ${d.label === "breakout" ? "bg-rising-strong text-white" : "bg-rising-soft text-rising-strong"}`}>
-                {d.label === "breakout" ? <Flame className="size-3.5" aria-hidden /> : null} {label}
-              </span>
-            )}
-            {!label && d.pinned && <span className="inline-flex rounded-full bg-secondary px-2.5 py-0.5 text-[12px] font-bold">📌 Pinned by the creator</span>}
-            <p className="text-[15px] font-bold">@{d.handle}</p>
-            {reach && <p className="text-[14px] font-semibold text-rising-strong">{reach}</p>}
-            <p className="flex items-center gap-1 text-[12.5px] text-muted-foreground tabular-nums">
-              <Eye className="size-3.5" aria-hidden /> {fmtCount(d.views)} views · {fmtCount(d.followers)} followers
-            </p>
-            {d.usual_views ? <p className="text-[12.5px] text-muted-foreground tabular-nums">Their usual Reel: {fmtCount(d.usual_views)} views</p> : null}
-          </div>
-        </section>
+        <HowItDid badge={label ?? (d.pinned ? "📌 Pinned by the creator" : null)} breakout={d.label === "breakout"} handle={d.handle} reach={reach} views={d.views} followers={d.followers} usual={d.usual_views} />
 
         <OfferCard offer={d.offer} />
 
         {d.parts ? (
-          <>
-            <PartsCard parts={d.parts} videoId={d.video_id} handle={d.handle} />
-            <Fold title="See the full breakdown" summary="Second by second, key checks, why it works" onToggle={(open) => open && logEvent("breakdown_open", { video_id: d.video_id, what: "watch" })}>
-              <div className="space-y-4">{breakdown}</div>
-            </Fold>
-            <Fold title="Filming checklist" summary={`${done.length} of ${total} done`} onToggle={(open) => open && logEvent("breakdown_open", { video_id: d.video_id, what: "checklist" })}>
-              {checklist}
-            </Fold>
-          </>
+          <PartsCard parts={d.parts} videoId={d.video_id} handle={d.handle} />
         ) : (
           <>
-            {breakdown}
+            <TakeRows title={d.label === "breakout" || d.label === "above_usual" ? undefined : "What this Reel does"} rows={takeRows(styleTake(why))} onOpen={(part) => logEvent("part_open", { part, video_id: d.video_id })} />
         {d.deep_watch?.plan && (
           <button type="button" onClick={() => setMine(true)} className="w-full rounded-xl border-[1.5px] border-pink-strong/40 bg-pink-soft p-3.5 text-left">
             <span className="block text-[15px] font-extrabold">✨ Make it mine</span>
@@ -303,9 +282,14 @@ function StyleReelPage() {
           </Link>
         ) : null}
         {d.deep_watch?.plan && <MakeItMine open={mine} onClose={() => setMine(false)} videoId={d.video_id} dw={d.deep_watch} />}
-            {checklist}
           </>
         )}
+        <Fold title="See the full breakdown" summary={d.deep_watch ? "Second by second, key checks, why it works" : "Every detail we noted, hashtags"} onToggle={(open) => open && logEvent("breakdown_open", { video_id: d.video_id, what: "watch" })}>
+          <div className="space-y-4">{breakdown}</div>
+        </Fold>
+        <Fold title="Filming checklist" summary={`${done.length} of ${total} done`} onToggle={(open) => open && logEvent("breakdown_open", { video_id: d.video_id, what: "checklist" })}>
+          {checklist}
+        </Fold>
         {d.permalink && (
           <a href={d.permalink} target="_blank" rel="noreferrer" className="mx-auto flex min-h-11 w-fit items-center gap-1 text-[13px] font-semibold text-muted-foreground">
             Open on Instagram <ExternalLink className="size-3.5" aria-hidden />
