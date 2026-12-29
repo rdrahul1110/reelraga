@@ -116,3 +116,11 @@ Track meaningful creator progress rather than passive feed time: idea selected â
 - Update this analysis when an idea is validated, revised, deferred or implemented. Record the decision date, evidence and relevant commit; do not mark hypotheses as shipped.
 
 **Immediate next step:** Keep the current Reel mockup with the corrected CTA behavior. Review and approve any implementation of Gemini's ideas independently, beginning with the existing owner-selected P0 recommendation and context-continuity work.
+
+## Implementation log
+
+| Date | Item | Decision | Where |
+|---|---|---|---|
+| 29 Dec 2026 | Recommended-Reel card (visual direction only; see "approved visual boundary" above) | **Implemented, on GitHub, not published.** One recommended idea in full, the other ideas folded, the numbers behind "Your numbers". Frontend only: no new AI call, no reranking, no change to the report function, the script questions or the screen after the button. **Make this Reel** runs the handler that "Write my script" ran before, with the idea on screen. Details and the cover limitation are in `HANDOVER.md` and section 3.2 of `PROJECT_CONTEXT.md` | App `15fc942` |
+
+Everything else in this document is still a proposal. Nothing in sections A, B, C or E was built with this change.

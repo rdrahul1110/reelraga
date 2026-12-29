@@ -1,13 +1,13 @@
 # Handover: start here
 
-**Updated:** 29 December 2026, about 4 PM IST. This is the short version; details are in [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md).
+**Updated:** 29 December 2026, about 6:30 PM IST. This is the short version; details are in [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md).
 
 ## Access you need from Rahul
 GitHub (this repository), Supabase (`music-trend-radar`) and Lovable (`RiyazAI`). Never ask for keys or passwords in a chat. Rahul also has a full version of these documents with the parts left out of this public repository.
 
 ## The app in one minute
 1. A creator types their Instagram handle on the homepage.
-2. `/picks` asks "Is this your account?", then shows their best Reels, 3 ideas to film next and creators like them.
+2. `/picks` asks "Is this your account?", then shows one recommended Reel to film next (the other ideas folded below it), their numbers behind "Your numbers", and creators like them.
 3. They pick an idea, answer one question and get a script and a shot list.
 4. Someone who doesn't post Reels yet goes to `/browse`, with Reels from five niches: fitness, fashion, GRWM, singing and guitar.
 
@@ -23,8 +23,21 @@ GitHub (this repository), Supabase (`music-trend-radar`) and Lovable (`RiyazAI`)
 | Homepage Shot list with a real Reel | `472ce9f`, `c36c0cf` |
 | The app's shot list without the cartoon | `41b76ed` |
 | "Creators like you", first on the test page, then for visitors on `/picks` | `5aa4fbd`, `3908ad6` |
+| "Film this next.": one recommended Reel in the report | `15fc942` |
 
 A commit on `main` is live only after Rahul clicks Publish, so check the live site.
+
+## "Film this next." (29 Dec, on GitHub, not published)
+Rahul approved the design (mockup v2) and this build. It changes only how the finished report on `/picks` and `/report` looks.
+
+- **What shows:** a short line on top (handle, usual views, "Your numbers"), the title "Film this next.", one pink card "Recommended for you" with the first line, "Why this one?" and **Make this Reel →**, then "How to film it". The other ideas are behind "See N other ideas", each a smaller card. "Creators like you" and everything after it are as before.
+- **Which idea is recommended:** the first "Repeat your best idea" card, else the first card, in the order the report gives them. No new AI call and no reranking. Ideas without a first line are left out; with one idea there is no "other ideas" button.
+- **The button is the old one:** "Make this Reel" runs `navigate({ to: "/script/new", search: startScriptWith(scriptTip(x), about ?? "general") })` with the idea on screen, also after "Another idea" and on the other cards. No new page, sheet, question or server call. The script questions and writer are untouched.
+- **Evidence is only what the report names:** the idea's own Reel and the Reels its filming steps copy, with their real links and views, and "N× your usual views" when both numbers exist ("About" or "Below your usual views" otherwise). A repeat card without a named Reel shows its view numbers as text. View numbers are never turned into links.
+- **Known limit, covers:** the report has no cover pictures for its Reels. The small cover shows only when the best Reel from the handle look-up has exactly the same link as one of the idea's Reels; otherwise there is no picture. The loading covers are not used, because they carry no link.
+- **Still there:** the full numbers (open "Your numbers"), the fact to check, "Like in your … Reel" links, the song reason, loading, errors, the no-ideas card, the older report as fallback and the test page.
+- **Code:** `src/components/explore/FilmNext.tsx` (cards), `CreatorReport.tsx` (summary line), `src/lib/report.ts` (`recommendedFirst`, `ideaEvidence`, `vsUsual`, `evidenceCover`, `stepsTag`), tests in `src/test/filmNext.test.tsx`.
+- **Tested:** `bun run test` 174 of 174, `bun run build` passes, type errors unchanged (53 old ones, none in these files). Browser at 360, 390 and 1280 px with made-up report data only: `functions/v1` and `log_page_event` were answered locally. Not yet seen with a real account's report.
 
 ## What is next
 
@@ -57,6 +70,7 @@ A commit on `main` is live only after Rahul clicks Publish, so check the live si
 
 | Date | Change | Where |
 |---|---|---|
+| 29 Dec, 6:30 PM | "Film this next.": one recommended Reel, other ideas folded, numbers behind "Your numbers". Frontend only, nothing changed in Supabase. `GEMINI_ANALYSIS.md` moved from the top folder into `docs/` | App `15fc942`; docs in the next commit |
 | 29 Dec, 3:45 PM | "Creators like you" for visitors, with its own limits and the switch `rivals_live` | App `3908ad6`; Supabase: function `rivals` v12, migration `creators_like_you_live` |
 | 29 Dec, 3:35 PM | Saved creators are read again only from 11 PM to 8 AM IST | Supabase: `ig_fetch_tick`, `ig_fetch_hours` |
 | 29 Dec, 1:35 to 2 PM | Private test of a new writer for the script after the first line. The live `script-flow` is unchanged | Supabase: new function `script-rest-test`; prompts and results in `app_internal.script_eval` (rounds P6 and S3) |

@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT: Riyaz.ai
 
-**Snapshot date:** 29 December 2026 (about 4 PM IST). Row counts and most switch values were last read on 28 December.
+**Snapshot date:** 29 December 2026 (about 6:30 PM IST). Row counts and most switch values were last read on 28 December.
 **Owner:** Rahul (product owner; not a full-time developer, prefers plain-language explanations)
 **Purpose:** everything another AI assistant needs to understand this project and continue it.
 
@@ -147,6 +147,7 @@ Homepage headlines in page order: "Your best Reel already knows your next one.",
 | Best 3 Reels next to usual ones, and views lately (up, down, steady) | **LIVE** | Usually within seconds |
 | **"Film these 3 next"** cards | **LIVE** since 27 Dec | Up to 3: Repeat your best idea; Your hidden winner / Your second idea; Make a weaker Reel better |
 | On each card: exact line, one-line proof, Write my script, Another idea | **LIVE** | "How to film it" and the song reason are folded |
+| **"Film this next."**: the same cards shown as one recommended Reel, the others behind "See N other ideas", the numbers behind "Your numbers" | **ON GITHUB** 29 Dec (`15fc942`) | Replaces the list of 3 cards once published. Recommended = first "Repeat your best idea" card, else the first; no new AI call. The button is now called **Make this Reel** and does exactly what "Write my script" did. "Why this one?" lists only Reels the report names, with real links, views and "N× your usual views". The cover shows only when the best Reel from the handle look-up has exactly the same link; the report itself has no covers. Code: `FilmNext.tsx`, `src/lib/report.ts`, `src/test/filmNext.test.tsx` |
 | Filming steps linked to a real moment ("Like in your 1.2M-view Reel, at 5 seconds") | **LIVE** | Shown only when that moment is in the notes |
 | Ideas in the creator's own language mix | **LIVE** | If 30% or more of their Reels are not in English, lines follow their mix |
 | Changing loading screen with facts and their own covers | **LIVE** | Covers are not clickable |
@@ -254,7 +255,7 @@ Login or accounts for normal users, payments, push or email messages, scheduling
 3. After "yes", numbers appear in a few seconds: best 3, usual Reels, views lately.
 4. A loading screen shows facts about their account while the AI watches some of their Reels.
 5. **"Film these 3 next"** appears, typically after 30 to 95 seconds.
-6. They can ask for another idea, open the filming steps, save it, or tap **Write my script**.
+6. They can ask for another idea, open the filming steps, save it, or tap **Write my script**. With "Film this next." (on GitHub since 29 Dec): one recommended idea leads, the others are behind "See N other ideas", the numbers of step 3 are behind "Your numbers", and the button is called **Make this Reel**. What happens after the button is unchanged.
 7. **"Creators like you"** shows up to 6 creators of the same kind. They tick up to 3, or add someone themselves, and get the ideas behind those creators' best Reels. The first time, these ideas take about 1.5 to 2 minutes.
 
 **When something goes wrong**
@@ -596,6 +597,8 @@ App pages open only after someone picks a way in on the homepage or used a previ
 | `src/lib/homeShowcase.ts` | Hand-picked homepage Reels, example texts, FAQ. Two sections must never use the same Reel |
 | `src/components/reel/WhyPage.tsx`, `src/lib/take.ts` | The single "Why it worked" page |
 | `src/components/explore/CreatorsLikeYou.tsx` | "Creators like you" in the report |
+| `src/components/explore/FilmNext.tsx` | "Film this next.": the recommended idea and the folded other ideas |
+| `docs/GEMINI_ANALYSIS.md` | Gemini's product proposals (29 Dec). Proposals only; each needs Rahul's yes before it is built |
 | `src/components/script/ShotList.tsx` | The app's shot list |
 | `src/lib/local.ts` | Everything saved on the device |
 | `src/test/` | Unit tests |
@@ -792,6 +795,7 @@ This is not proof: the new writer was tuned on these same ideas, two of them nee
 |---|---|
 | Website, five-niche feeds, handle report, scripts, songs, plans | **LIVE** |
 | New homepage and mixed feed | **LIVE** since 28 Dec; redesign on GitHub 29 Dec |
+| "Film this next." (one recommended Reel in the report) | On GitHub, 29 Dec (`15fc942`). Frontend only. Checked with made-up report data, not yet with a real account |
 | Competitor finder, "Creators like you" | On GitHub for visitors, 29 Dec. Formula locked (version 15). See `COMPETITOR_FINDER.md` |
 | Overnight competitor search | 3:44 AM IST, 2 kinds a night, plus 3 extra until 1 Jan. Check the first extra run on 30 Dec |
 | Script eval | Step 5 of 7 passed, **step 6 failed (5 of 10)**. The part after the first line is fixed in a private test (29 Dec); waiting for the blind marks from ChatGPT and Gemini |
