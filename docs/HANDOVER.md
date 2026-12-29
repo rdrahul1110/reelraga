@@ -1,6 +1,6 @@
 # Handover: start here
 
-**Updated:** 29 December 2026, about 1:50 PM IST. This is the short version; details are in [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md).
+**Updated:** 29 December 2026, about 4 PM IST. This is the short version; details are in [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md).
 
 ## Access you need from Rahul
 GitHub (this repository), Supabase (`music-trend-radar`) and Lovable (`RiyazAI`). Never ask for keys or passwords in a chat. Rahul also has a full version of these documents with the parts left out of this public repository.
@@ -22,7 +22,7 @@ GitHub (this repository), Supabase (`music-trend-radar`) and Lovable (`RiyazAI`)
 | One "Why it worked" page for all niches | `f3ce190`, `a6368c8` |
 | Homepage Shot list with a real Reel | `472ce9f`, `c36c0cf` |
 | The app's shot list without the cartoon | `41b76ed` |
-| "Creators like you" on the private test page | `5aa4fbd` |
+| "Creators like you", first on the test page (`5aa4fbd`), then for visitors on `/picks` | newest commits |
 
 A commit on `main` is live only after Rahul clicks Publish, so check the live site.
 
@@ -30,7 +30,7 @@ A commit on `main` is live only after Rahul clicks Publish, so check the live si
 
 | Item | State |
 |---|---|
-| **"Creators like you"** for visitors | Rahul is testing it. It still needs its own AI key and room for more people per hour. Its place is agreed: after the 3 ideas |
+| **"Creators like you"** | Open to visitors once published. Watch the quality of matches and the credits. To switch it off at once, set `rivals_live` to false in `public.config` |
 | **Scripts** | The final exam failed (5 of 10, 8 needed). The first lines were fine; fix the part after them, then run a new exam with about 10 new ideas |
 | **Nightly music job** | Fixed on 29 Dec. Check the first real run, 30 Dec at 4:43 AM IST |
 | **Login** | Later. Save on the idea cards and a "See my results" link on the homepage come with it |
@@ -52,7 +52,7 @@ A commit on `main` is live only after Rahul clicks Publish, so check the live si
 - **Database and server functions are live the moment you deploy them.** Publish does not protect visitors there. Read the live version first and save a copy.
 - **Tests share limits with visitors.** Instagram look-ups and free AI requests are limited. In browser tests, block `log_page_event` and `functions/v1`.
 - **The competitor formula, script questions and script writing stay as they are** unless Rahul asks.
-- **The AI key kept for testing** must never be used for live features.
+- **The AI key kept for testing** is also used by "Creators like you" on the live website. Rahul allowed only that; no other live feature may use it.
 - **This repository is public.** Never add keys, private links, test codes, emails or the names of testers.
 - `tsc` shows many old route type errors. Compare before and after your change.
 

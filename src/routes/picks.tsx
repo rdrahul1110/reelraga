@@ -74,7 +74,7 @@ function Picks() {
           <IsThisYou key={r.handle} r={r} />
         ) : (
           // The older report steps in when this account can't have the new one now: today's limit, too few Reels, or switched off (config report_live).
-          <CreatorReport key={r.handle} me={r} names={namesFrom(c)} n={n} page="/picks" instead={() => <Found key={`${r.handle}-${r.niche}`} r={r} names={namesFrom(c)} n={n} />} />
+          <CreatorReport key={r.handle} me={r} names={namesFrom(c)} n={n} page="/picks" like instead={() => <Found key={`${r.handle}-${r.niche}`} r={r} names={namesFrom(c)} n={n} />} />
         )}
       </main>
     </>

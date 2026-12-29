@@ -5,7 +5,8 @@ import { dayLabel } from "./report";
 import { supabase } from "./supabase";
 
 /*
- * The closest competitors, found from their own handle alone (edge function rivals). Only on the test page for now.
+ * The closest competitors, found from their own handle alone (edge function rivals). `code`: the test page's code, "" for visitors.
+ * To switch it off for visitors without a new version of the app: config rivals_live = false. The report then asks for a name, as before.
  * Creators we already know come within seconds; new ones are added below them while the search runs.
  */
 export interface RivalReel { link: string; views: number; day: string; times: number }
@@ -27,7 +28,7 @@ export const rivalsQuery = (handle: string, code: string, saved = false) =>
     queryKey: ["rivals", handle, code, saved ? "saved" : "all"],
     queryFn: async ({ client, queryKey }): Promise<RivalJob> => {
       const had = client.getQueryData<RivalJob>(queryKey);
-      const next = await call<RivalJob>(had?.ok && rivalsRunning(had) ? { action: "get", code, id: had.id } : { action: "start", code, handle, session_id: getSessionId(), ...(saved ? { saved } : {}) });
+      const next = await call<RivalJob>(had?.ok && rivalsRunning(had) ? { action: "get", code, id: had.id, handle } : { action: "start", code, handle, session_id: getSessionId(), ...(saved ? { saved } : {}) });
       // One lost answer while it runs is not the end: keep what is there and ask again.
       return next ?? (rivalsRunning(had) ? had! : { ok: false, reason: "error" });
     },
@@ -38,19 +39,20 @@ export const rivalsQuery = (handle: string, code: string, saved = false) =>
     retry: false,
   });
 /** Small pictures of their best Reels, asked for once when the list is final. */
-export const rivalCoversQuery = (id: number, code: string) =>
+export const rivalCoversQuery = (id: number, code: string, handle: string) =>
   queryOptions({
     queryKey: ["rival-covers", id, code],
-    queryFn: async () => (await call<{ covers?: Record<string, string | null> }>({ action: "covers", code, id }))?.covers ?? {},
+    queryFn: async () => (await call<{ covers?: Record<string, string | null> }>({ action: "covers", code, id, handle }))?.covers ?? {},
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     retry: false,
   });
 
 /** What "Creators like you" shows in the report: the quick look at saved creators first, then the search once they asked for it. */
-export type LikeView = { show: "checking" | "list" | "offer" | "searching" | "problem"; picks: Rival[]; /** Under the list: search for more, or why that isn't possible now. */ more: "offer" | "busy" | null; reason: string | null; id: number };
+export type LikeView = { show: "checking" | "list" | "offer" | "searching" | "problem" | "off"; picks: Rival[]; /** Under the list: search for more, or why that isn't possible now. */ more: "offer" | "busy" | null; reason: string | null; id: number };
 export function likeView(saved: RivalJob | undefined, all: RivalJob | undefined, asked: boolean): LikeView {
   const had = saved?.ok ? saved.picks : [];
+  if (saved && !saved.ok && saved.reason === "off") return { show: "off", picks: [], more: null, reason: null, id: 0 };
   const from = (j: RivalJob | undefined, picks: Rival[]) => ({ picks, id: j?.ok ? j.id : 0 });
   if (asked) {
     if (!all || rivalsRunning(all)) return { show: "searching", ...(all?.ok && all.picks.length ? from(all, all.picks) : from(saved, had)), more: null, reason: null };
@@ -75,7 +77,7 @@ const PROBLEM: Record<string, string> = {
   bad_handle: "That doesn't look like an Instagram handle. Try it without spaces.",
   cant_read: "We can't read this account. It may be private, or spelled differently.",
   few_reels: "This account has too few Reels with captions to compare.",
-  full: "That's all the new accounts we can search for today.",
+  full: "We've reached our limit for new searches for now. You can still name a creator yourself.",
   busy: "We can only look at a limited number of new creators an hour, and we've reached it. Try again in an hour, or name a creator yourself.",
   none: "We didn't find anyone close enough to you. Name a creator yourself instead.",
 };

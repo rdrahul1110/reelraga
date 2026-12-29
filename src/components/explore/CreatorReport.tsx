@@ -10,6 +10,7 @@ import { APP_NICHES, nicheLabel, type HandleResult } from "@/lib/explore";
 import { startScriptWith } from "@/lib/firstLook";
 import { discoverPath, type AppNiche } from "@/lib/landing";
 import { useProfile } from "@/lib/local";
+import { rivalsQuery } from "@/lib/rivals";
 import { askReportAgain, cardReason, cardTag, creatorReportQuery, reelName, reportHeadline, reportProblem, roundViews, scriptTip, songReason, stepLike, viewsTrend, waitStep, type CreatorReport as Report, type FilmCard, type ReportNumbers } from "@/lib/report";
 
 export type ReportMe = Extract<HandleResult, { ok: true }>;
@@ -17,7 +18,7 @@ export type ReportMe = Extract<HandleResult, { ok: true }>;
 /**
  * The whole report, in the order a creator reads it: what worked, how views are going, 3 Reels to film next, Reels from others, then a creator they admire.
  * `code`: the test page's code, "" for visitors. `instead`: what to show when this account can't have a report now (limits, switched off, too few Reels).
- * `like`: "Creators like you" right after the ideas, instead of asking for a name. Only on the test page for now.
+ * `like`: "Creators like you" right after the ideas, instead of asking for a name.
  */
 export function CreatorReport({ me, code = "", names, n, page, like = false, instead }: { like?: boolean; me: ReportMe; code?: string; names: string[]; n: AppNiche | undefined; page: "/picks" | "/report"; instead: (reason: string, again: ReactNode) => ReactNode }) {
   const profile = useProfile();
@@ -37,6 +38,8 @@ export function CreatorReport({ me, code = "", names, n, page, like = false, ins
   };
   const r = q.data;
   const about = me.niche ?? me.seems ?? null;
+  // Looks at saved creators while the ideas are being made, so the list is there when they get to it. Not on the test page: there it would share the ideas' AI key.
+  useQuery({ ...rivalsQuery(me.handle, code, true), enabled: like && !code && !names.length && Boolean(r?.ok && r.numbers) });
   if (!r || (r.ok && !r.numbers))
     return (
       <div className="pt-1">

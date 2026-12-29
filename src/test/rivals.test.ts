@@ -30,6 +30,9 @@ describe("creators like you, in the report", () => {
     expect(likeView(job([], "more"), undefined, false).show).toBe("offer");
     expect(likeView(job([], "error", "failed"), undefined, false).show).toBe("offer");
   });
+  it("steps aside when it is switched off", () => {
+    expect(likeView({ ok: false, reason: "off" }, undefined, false).show).toBe("off");
+  });
   it("says so when nobody is close enough, without offering the same search again", () => {
     expect(likeView(job([], "none"), undefined, false)).toMatchObject({ show: "problem", reason: "none" });
     expect(likeView(job([], "more"), job([], "none", "done", 2), true)).toMatchObject({ show: "problem", reason: "none" });

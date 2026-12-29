@@ -14,7 +14,7 @@ export function Competitors({ handle, code }: { handle: string; code: string }) 
   const job = q.data;
   const running = !job || rivalsRunning(job);
   const picks = job?.ok ? job.picks : [];
-  const covers = useQuery({ ...rivalCoversQuery(job?.ok ? job.id : 0, code), enabled: Boolean(job?.ok && !running && picks.length) }).data;
+  const covers = useQuery({ ...rivalCoversQuery(job?.ok ? job.id : 0, code, handle), enabled: Boolean(job?.ok && !running && picks.length) }).data;
   const [chosen, setChosen] = useState<string[]>([]);
   const [naming, setNaming] = useState(false);
   const step = job?.ok ? rivalStep(job.state) : 0;

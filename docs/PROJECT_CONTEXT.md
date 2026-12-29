@@ -153,7 +153,7 @@ Homepage headlines in page order: "Your best Reel already knows your next one.",
 | Matching saved Reels from other creators | **LIVE, LIMITED** | Only when the creator's niche is one we study |
 | "Whose Reels do you wish you had made?" (name up to 3 creators) | **LIVE** | Watches those creators' best Reels and shows the idea behind them |
 | Older report (FirstLook / OwnReels) | **LIVE as fallback** | Used when the new report is full, switched off or the account has too few Reels |
-| "Creators like you": competitors found from the handle, right after the 3 ideas | **PRIVATE TEST** | Agreed place in the journey; not on `/picks` yet. See 3.8 and 4.5 |
+| "Creators like you": competitors found from the handle, right after the 3 ideas | **ON GITHUB** 29 Dec | Tick up to 3 and get ideas from them. Switch: `rivals_live` in `public.config` |
 | Showing each idea as soon as it is ready | **IDEA** | Not built |
 | Checking back after posting, for handle-only users | **PLANNED** | Suggested as the reason to sign up |
 
@@ -277,7 +277,7 @@ Feed → Reel page → what worked → either **write a script** or **shot plan*
 5. Read the script; change length, language or lines.
 6. Make a shot list, listen, practise, save.
 
-## 4.5 Competitor finder (PRIVATE TEST)
+## 4.5 Competitor finder (open to visitors since 29 Dec)
 **Full and newer details: `COMPETITOR_FINDER.md`, in the same folder.**
 
 Handle → read the page → AI names the kind of content → match with saved creators → if fewer than 4 close matches, search the web for new ones → check captions → check numbers through Instagram → rank → user ticks up to 3 → ideas from those creators.
@@ -589,7 +589,7 @@ App pages open only after someone picks a way in on the homepage or used a previ
 | `src/lib/report.ts`, `rivals.ts`, `scriptFlow.ts`, `landing.ts` | Report, competitor finder, scripts, entry and events |
 | `src/lib/homeShowcase.ts` | Hand-picked homepage Reels, example texts, FAQ. Two sections must never use the same Reel |
 | `src/components/reel/WhyPage.tsx`, `src/lib/take.ts` | The single "Why it worked" page |
-| `src/components/explore/CreatorsLikeYou.tsx` | "Creators like you" (test page only) |
+| `src/components/explore/CreatorsLikeYou.tsx` | "Creators like you" in the report |
 | `src/components/script/ShotList.tsx` | The app's shot list |
 | `src/lib/local.ts` | Everything saved on the device |
 | `src/test/` | Unit tests |
@@ -774,7 +774,7 @@ The bar was not reached. Rahul chose to continue with L9. It is **not live**. Th
 |---|---|
 | Website, five-niche feeds, handle report, scripts, songs, plans | **LIVE** |
 | New homepage and mixed feed | **LIVE** since 28 Dec; redesign on GitHub 29 Dec |
-| Competitor finder, "Creators like you" | Private test page only. Formula locked by Rahul on 29 Dec (version 15). See `COMPETITOR_FINDER.md` |
+| Competitor finder, "Creators like you" | On GitHub for visitors, 29 Dec. Formula locked (version 15). See `COMPETITOR_FINDER.md` |
 | Overnight competitor search | Runs at 3:44 AM IST, 3 kinds a night; first run on 29 Dec was fine |
 | Script eval | Step 5 of 7 passed, **step 6 failed (5 of 10)**. Next: fix the part after the first line |
 | Script to video | Sample made, waiting for Rahul's opinion |
@@ -817,7 +817,7 @@ Visitor numbers from before the redesign are in the full version, to compare wit
 There is no single roadmap signed off by Rahul. "Agreed" items are work Rahul asked for. The order of the rest is a **suggestion** based on open work.
 
 ## Now (agreed or in progress)
-1. **"Creators like you":** Rahul tries it on the test page: do the creators feel right, and is the wait for ideas too long? Before visitors get it, it needs its own AI key and room for more people per hour.
+1. **"Creators like you":** watch how visitors use it: do the creators feel right, is the wait for ideas (about a minute and a half) too long, and do the credits last?
 2. **Scripts:** fix the part after the first line and test it on the 16 known ideas. Then a new exam with about 10 new ideas (at least 8 must pass), then 3 to 5 real creators.
 3. Check the first night run of the music job with the fix (30 Dec).
 4. Compare homepage results with the baseline.
@@ -840,7 +840,7 @@ There is no single roadmap signed off by Rahul. "Agreed" items are work Rahul as
 | "We'll check if it worked" after posting | **PLANNED** |
 | Paid plan | **PLANNED**, undefined |
 | Onboarding for new niches: search starts in the background while the user answers; a niche opens publicly after about 10 good creators; ask for WhatsApp or email at the end | **IDEA**. Open: which niches first, and is asking for contact details OK? |
-| Competitor finder for all visitors | **PLANNED**, place agreed; waits for Rahul's test, an own AI key and more hourly room |
+| More room for the competitor finder | **IDEA**: paid credits or an own AI key, once many people use it |
 | Copy video prompts, then AI video in the app | **IDEA** |
 | Two-screen script flow | **IDEA** with a mockup |
 | Longer scripts | **PARKED** |
@@ -859,7 +859,7 @@ There is no single roadmap signed off by Rahul. "Agreed" items are work Rahul as
 
 ## Rahul's standing rules
 1. **Don't publish the app yourself.** Push to GitHub and tell Rahul, who clicks Publish in Lovable.
-2. **The Gemini key kept in the secret `GEMINI_API_KEY_TEST.` (the name ends with a dot) is only for testing.** Never use it for live features until Rahul says so.
+2. **The Gemini key kept in the secret `GEMINI_API_KEY_TEST.` (the name ends with a dot) is for testing, and since 29 Dec also for "Creators like you" on the live website.** Never use it for other live features until Rahul says so.
 3. **Never contact creators.** Rahul sends all messages and links.
 4. **Visitors see no change** from a test until Rahul approves it.
 5. **One fixed formula for every account.** Never write a rule for a single creator.

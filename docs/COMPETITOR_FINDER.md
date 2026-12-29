@@ -1,6 +1,6 @@
 # Competitor finder: full context for another AI assistant or developer
 
-**Snapshot:** 29 December 2026, about 1:50 PM IST. **The formula is LOCKED by Rahul (version 15). Change it only when Rahul asks.** Status: **PRIVATE TEST**. Visitors do not see it.
+**Snapshot:** 29 December 2026, about 4 PM IST. **The formula is LOCKED by Rahul (version 15). Change it only when Rahul asks.** Status: **open to visitors** once the app is published; see the last update at the end, which wins over older lines.
 **General project context:** `PROJECT_CONTEXT.md`. Where the two differ on this feature, this file is newer.
 **This is the public copy: the exact points, limits and thresholds of the formula are left out.** They are in `rivals_rules` in Supabase and in Rahul's full version.
 **Also left out:** API keys, test codes, preview keys, private links and the handles of real test accounts. Ask Rahul for the test link.
@@ -14,11 +14,11 @@ A creator types only their own Instagram handle. Riyaz finds up to 6 creators cl
 - The user never has to name a competitor.
 - Built on **Bright Data, not Apify**.
 - **One fixed formula for every account.** Never write a rule for one account.
-- Only on the private test page until Rahul approves it for visitors.
+- Open to visitors since 29 December, with Rahul's yes.
 - Test changes on 2 or 3 accounts, not 8 to 10.
 - Rahul's judgement of the matches is the measure, not the AI's.
 - Push app code to GitHub; **Rahul clicks Publish in Lovable**. Never publish it yourself.
-- The testing AI key is for tests only. The finder uses it now, so it needs another key before visitors can use it.
+- Rahul allowed the testing AI key for this finder on the live website (29 December). Other live features must not use it.
 - Never contact creators.
 
 ## 3. Where everything is
@@ -29,7 +29,7 @@ A creator types only their own Instagram handle. Riyaz finds up to 6 creators cl
 | Screen | `src/components/explore/Competitors.tsx` |
 | Types, texts and calls | `src/lib/rivals.ts` |
 | Tests | `src/test/rivals.test.ts` |
-| Backend | Supabase edge function **`rivals`** (version 11). It is **not in the GitHub repository**; read it in Supabase |
+| Backend | Supabase edge function **`rivals`** (version 12). It is **not in the GitHub repository**; read it in Supabase |
 | Formula | `public.config`, key **`rivals_rules`** (locked at `"v": 15`; an exact copy is in `rivals_rules_locked`, older ones in `rivals_rules_v14` and `rivals_rules_v12`) |
 | Saved-creator query | SQL function `rival_known(kind, handle, followers, n)` |
 | Night job | cron `rivals-nightly`, 3:44 AM IST |
@@ -132,3 +132,17 @@ The exact numbers are in `public.config`, key `rivals_rules`. In short:
 - The formula (v15) did not change.
 - It starts when the ideas are ready, not while they are made, because both use the same test AI key. With its own key it can start earlier.
 - To go back to v10: remove `saved` from `run()` and from the start action, and remove the `rival_report_page` step.
+
+## Update, 29 December 2026, afternoon: open to visitors
+
+- Rahul asked for "Creators like you" on the live website and allowed the testing AI key for it. It shows on `/picks` after the 3 ideas once the app is published.
+- **Switch off at once:** set `rivals_live` to false in `public.config`. No Publish needed; the report then asks for a name, as before.
+- `rivals` v12: visitors send no code. It only accepts accounts Riyaz has looked up itself, and a job can only be read together with its handle.
+- For visitors, saved creators are checked while the 3 ideas are being made. The ideas use a different AI key, so they don't slow each other down.
+- Getting ideas from ticked creators still runs in `first-look`, on the live AI key and with its own daily limit.
+- **Limits** (`public.config`): `slot_rivals_live_*` (checks of saved creators), `slot_rivals_search_*` and `rivals_search_per_hour` (full searches), `bright_finder_day_max` and `bright_finder_month_max` (credits). The test page keeps its own limits.
+- **Fewer look-ups per search:** 4 new creators per round instead of 8 (`reads_first`, `reads_second`), and at most 9 credits per round instead of 17. The formula did not change.
+- **Saved creators are read again only at night** (`ig_fetch_hours`, India time), so look-ups by day are for visitors. Remove that row to read all day.
+- Night search: 2 kinds a night, plus 3 extra a night until the year ends.
+- Visitors' searches are deleted after 30 days (`rivals-forget`).
+- Bright Data credits, not AI, are the first limit when many people run a full search.

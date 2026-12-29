@@ -13,7 +13,7 @@ const FINAL = ["none", "full", "few_reels", "cant_read", "code", "bad_handle"];
 
 /**
  * After the 3 ideas in the report: creators who make the same kind of Reels, each with a Reel that did far better than usual. Tick up to 3, get the ideas behind their Reels.
- * It starts when the ideas are ready, not before: both use the same AI key, and nothing may slow the ideas down. Saved creators take a few seconds;
+ * It shows after the ideas. For visitors the look at saved creators has already run by then (CreatorReport); on the test page it starts here, because both use the same AI key there. Saved creators take a few seconds;
  * the search for new ones takes up to a minute and uses up look-ups we share with every visitor, so it only starts on a tap.
  */
 export function CreatorsLikeYou({ handle, code, about, n, page, backup, ticked, onTick }: { handle: string; code: string; about: string | null; n: AppNiche | undefined; page: "/picks" | "/report"; /** There are no good ideas from their own Reels: this is where they start. */ backup: boolean; ticked: string[]; onTick: (t: string[]) => void }) {
@@ -24,7 +24,7 @@ export function CreatorsLikeYou({ handle, code, about, n, page, backup, ticked, 
   const saved = useQuery(rivalsQuery(handle, code, true));
   const all = useQuery({ ...rivalsQuery(handle, code), enabled: asked });
   const v = likeView(saved.data, all.data, asked);
-  const covers = useQuery({ ...rivalCoversQuery(v.id, code), enabled: v.show === "list" && v.id > 0 }).data;
+  const covers = useQuery({ ...rivalCoversQuery(v.id, code, handle), enabled: v.show === "list" && v.id > 0 }).data;
   const chosen = ticked.filter((h) => v.picks.some((p) => p.handle === h));
   const search = () => {
     if (asked) void all.refetch();
@@ -32,6 +32,8 @@ export function CreatorsLikeYou({ handle, code, about, n, page, backup, ticked, 
   };
   const step = all.data?.ok ? rivalStep(all.data.state) : 0;
   const ask = <AskCreators handle={handle} names={[]} about={about} n={n} page={page} onDone={() => setNaming(false)} />;
+
+  if (v.show === "off") return ask; // switched off on the server: ask for a name, as before
 
   return (
     <section aria-labelledby="like-h" className="space-y-3.5 pt-3">
