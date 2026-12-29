@@ -44,7 +44,7 @@ function Header() {
 /** What someone gets, before they type anything. */
 function NextReels() {
   return (
-    <div className="absolute inset-x-4 top-1/2 mx-auto max-w-[400px] -translate-y-1/2 -rotate-2 rounded-[22px] bg-card px-5 pb-2 pt-4 shadow-[0_18px_50px_rgb(0_0_0/0.35)]">
+    <div className="rounded-3xl border border-border bg-card px-5 pb-2 pt-4">
       <div className="flex items-center justify-between gap-3 pb-2">
         <b className="text-[21px] tracking-tight">Your next Reels</b>
         <ExampleTag />
@@ -68,7 +68,7 @@ function Wall() {
   const moving = run && playing;
   return (
     <div className="relative">
-      <div role="img" aria-label="Real Reels from creators we have studied, with their views and age" className="grid h-[clamp(420px,48vw,620px)] grid-cols-3 gap-2.5 overflow-hidden rounded-3xl">
+      <div role="img" aria-label="Real Reels from creators we have studied, with their views and age" className="grid h-[300px] lg:h-[340px] grid-cols-3 gap-2.5 overflow-hidden rounded-3xl">
         {WALL.map((ids, c) => (
           <div key={c} className="min-w-0 overflow-hidden">
             <div className={`motion-reduce:animate-none ${c === 1 ? "animate-drift-down" : "animate-drift-up"}`} style={{ animationDuration: `${44 + c * 8}s`, animationPlayState: moving ? "running" : "paused" }}>
@@ -86,7 +86,6 @@ function Wall() {
           </div>
         ))}
       </div>
-      <NextReels />
       {!still && (
         <button type="button" onClick={() => setRun((x) => !x)} aria-label={run ? "Pause the moving Reels" : "Play the moving Reels"} className="absolute bottom-3 right-3 grid size-11 place-items-center rounded-full bg-card text-foreground">
           {run ? <Pause className="size-[18px] fill-current" aria-hidden /> : <Play className="size-[18px] fill-current" aria-hidden />}
@@ -107,7 +106,10 @@ function Hero({ onNoReels }: { onNoReels: () => void }) {
         <p className="mb-2 max-w-[460px] text-[19px] leading-normal text-foreground/80">3 Reel ideas, made from what already works on your own Instagram.</p>
         <HandleBox hero onNoReels={onNoReels} />
       </div>
-      <Wall />
+      <div className="flex min-w-0 flex-col gap-4">
+        <NextReels />
+        <Wall />
+      </div>
     </section>
   );
 }
