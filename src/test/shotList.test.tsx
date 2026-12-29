@@ -1,0 +1,33 @@
+import { afterEach, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { ShotList, type ShotSource } from "@/components/script/ShotList";
+import { filmingSteps, type ShotBoard } from "@/lib/shotList";
+
+const shot = { n: 1, t0: 0, t1: 4, beat_name: "The start", say: ["Kal se pakka."], pause_after: 0, setup: "A", size: "close", angle: "eye", layout: "full", inset: "", action: "Hold up your shoes for 2 seconds.", on_screen: "Kal se", feel: "tired", text_pos: "bottom", cut: "start", breakout_did: "Opens on the shoes.", why: "Everyone knows it.", check: "Done right if both shoes are in frame.", words: 3 };
+const board = {
+  shots: [shot, { ...shot, n: 2, t0: 4, t1: 6, say: [], words: 0, on_screen: "", action: "Put the shoes down.", breakout_did: "" }],
+  setups: [{ id: "A", place: "bedroom", phone: "On a shelf", light: "Face the window.", props: [], wear: "" }],
+  shoot_order: [{ setup: "A", shots: [1, 2] }], inset_list: [], retake_tips: [], total: 6,
+} as unknown as ShotBoard;
+const show = (from: ShotSource) => render(<ShotList from={from} listKey="k" videoId="1" board={board} stale={false} busy={false} error={null} onMake={() => {}} />);
+afterEach(cleanup);
+
+it("a script from a Reel shows that Reel and what it did", () => {
+  show({ video_id: "1", handle: "someone" });
+  expect(screen.getByText("@someone's Reel")).toBeTruthy();
+  expect(screen.getAllByText("In @someone's Reel:")).toHaveLength(1);
+});
+it("a script from their own idea shows the idea and no Reel", () => {
+  const { container } = show({ idea: "I always say Monday" });
+  expect(screen.getByText("I always say Monday")).toBeTruthy();
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.textContent).not.toContain("Opens on the shoes.");
+});
+it("a silent shot has no line and no way of saying it", () => {
+  show({ idea: "" });
+  expect(screen.getAllByText("tired")).toHaveLength(1);
+  expect(screen.getByRole("heading", { name: "Put the shoes down." })).toBeTruthy();
+});
+it("one full stop after the light", () => {
+  expect(filmingSteps(board, (z) => z)[0]!.detail).toBe("Face the window. Do every take below without moving the phone.");
+});

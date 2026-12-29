@@ -1,15 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Pause, Play, RotateCcw, Volume2 } from "lucide-react";
 import { toast } from "sonner";
+import { Cover } from "@/components/reel/Cover";
 import { igButton } from "@/components/app/ui-classes";
-import { ANGLE, CUT, Frame, LAYOUT, SIZE } from "@/components/script/ShotFrame";
+import { ANGLE, CUT, LAYOUT, SIZE } from "@/components/script/ShotFrame";
+import { supabase } from "@/lib/supabase";
 import { makeShotVoice, SHOT_VOICES, type ShotVoice } from "@/lib/api";
 import { reelClock } from "@/lib/format";
 import { checksStore, toggleCheck, useLocal } from "@/lib/local";
 import { filmingSteps, shotTiming, type Shot, type ShotBoard, type VoiceClip } from "@/lib/shotList";
 
+/** What the script was made from: a Reel, or their own idea. */
+export type ShotSource = { video_id: string; handle: string } | { idea: string };
+const coverOf = (id: string) => supabase.storage.from("reel-thumbs").getPublicUrl(`${id}.jpg`).data.publicUrl;
+const PLACED: Record<string, string> = { top: "at the top", middle: "in the middle", bottom: "at the bottom" };
+
 /** The shot list for the creator's own script: preview player, optional voice (made only on tap), setup, takes and filming order. */
-export function ShotList({ videoId, board, stale, busy, error, onMake, voice, listKey }: {
+export function ShotList({ videoId, board, stale, busy, error, onMake, voice, listKey, from }: {
+  from: ShotSource;
   /** Where the "Before you film" ticks are kept: one list per script. */
   listKey: string;
   videoId: string; board: ShotBoard | null; stale: boolean; busy: boolean; error: string | null; onMake: () => void; voice?: "he" | "she" | undefined;
@@ -31,10 +39,10 @@ export function ShotList({ videoId, board, stale, busy, error, onMake, voice, li
         <button type="button" onClick={onMake} className={igButton}>{stale ? "Update my shot list" : "Make my shot list"}</button>
       </div>
     );
-  return <Board key={board.shots.map((s) => s.say.join(" ")).join("|")} videoId={videoId} board={board} voice={voice} listKey={listKey} />;
+  return <Board key={board.shots.map((s) => s.say.join(" ")).join("|")} videoId={videoId} board={board} voice={voice} listKey={listKey} from={from} />;
 }
 
-function Board({ videoId, board, voice, listKey }: { listKey: string; videoId: string; board: ShotBoard; voice?: "he" | "she" | undefined }) {
+function Board({ videoId, board, voice, listKey, from }: { from: ShotSource; listKey: string; videoId: string; board: ShotBoard; voice?: "he" | "she" | undefined }) {
   const { shots } = board;
   const ticked = useLocal(checksStore)[listKey] ?? [];
   const [speaker, setSpeaker] = useState<ShotVoice>(voice === "she" ? "ritu" : "shubh");
@@ -133,17 +141,26 @@ function Board({ videoId, board, voice, listKey }: { listKey: string; videoId: s
 
   return (
     <div className="space-y-5">
+      <MadeFrom from={from} />
       <div ref={top} className="scroll-mt-16 rounded-2xl bg-[#17111d] p-3 text-[#f6eff8]">
-        <div className="relative mx-auto aspect-[9/16] w-[210px] overflow-hidden rounded-[24px] border-[5px] border-black bg-[#2a2233]">
-          <Frame shot={s} className={`absolute inset-0 size-full ${s.cut === "punch_in" ? "scale-[1.07]" : ""}`} />
-          {s.layout === "top_inset" && <div className="absolute inset-x-[8%] top-[6%] flex h-[31%] items-end justify-center p-1 text-center text-[11px] font-semibold leading-tight">{s.inset}</div>}
-          {s.on_screen && <div className={`absolute inset-x-[8%] rounded-lg bg-white px-2 py-1 text-center text-[14px] font-extrabold leading-tight text-[#111] ${s.text_pos === "bottom" ? "top-[70%]" : s.text_pos === "middle" ? "top-[54%]" : "top-[39%]"}`}>{s.on_screen}</div>}
-          {words.length > 0 && (
-            <p className="absolute inset-x-[5%] bottom-[4%] text-center text-[12px] font-bold leading-snug [text-shadow:0_1px_3px_#000]">
-              <span className="text-[#ffd23f]">{words.slice(0, lit).join(" ")}</span> {words.slice(lit).join(" ")}
-            </p>
-          )}
-          <span className="absolute left-2 top-2 rounded-lg bg-black/60 px-2 py-0.5 text-[11px] font-bold">Shot {s.n} of {shots.length}</span>
+        <div className="flex min-h-[350px] flex-col px-2 pb-2 pt-1">
+          <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-white/75">
+            <span>Shot {s.n} of {shots.length}</span>
+            <span>{SIZE[s.size]}</span>
+          </div>
+          <div className="flex flex-1 flex-col justify-center py-5">
+            {words.length > 0 ? (
+              <p className={`font-extrabold leading-[1.25] tracking-tight ${words.length > 18 ? "text-[23px]" : "text-[28px]"}`}>
+                <span className="text-[#ffd23f]">{words.slice(0, lit).join(" ")}</span> {words.slice(lit).join(" ")}
+              </p>
+            ) : (
+              <p className="text-[24px] font-extrabold leading-snug text-white/70">No talking in this shot</p>
+            )}
+            {words.length > 0 && s.feel && <p className="mt-3 text-[14px] text-white/75">Say it: {s.feel}</p>}
+          </div>
+          <p className="border-t border-white/15 pt-3 text-[15px] font-semibold leading-snug">{s.action}</p>
+          {s.on_screen && <p className="mt-1.5 text-[14px] leading-snug text-white/75">Text {PLACED[s.text_pos] ?? "on screen"}: “{s.on_screen}”</p>}
+          {s.inset && <p className="mt-1.5 text-[14px] leading-snug text-white/75">Photo on top: {s.inset}</p>}
         </div>
         <div className="mt-3 flex items-center justify-center gap-2">
           <button type="button" onClick={toggle} className="flex min-h-11 items-center gap-1.5 rounded-full bg-pink-strong px-5 font-bold text-white">
@@ -203,7 +220,7 @@ function Board({ videoId, board, voice, listKey }: { listKey: string; videoId: s
       <section>
         <h2 className="text-[18px] font-extrabold">Your {shots.length} shots</h2>
         <div className="mt-2 space-y-3">
-          {shots.map((x, i) => <ShotCard key={x.n} shot={x} secs={timing.shots[i].t1 - timing.shots[i].t0} onPlay={() => { seek(timing.shots[i].t0 + 0.01, true); top.current?.scrollIntoView({ behavior: "smooth" }); }} />)}
+          {shots.map((x, i) => <ShotCard key={x.n} from={from} shot={x} secs={timing.shots[i].t1 - timing.shots[i].t0} onPlay={() => { seek(timing.shots[i].t0 + 0.01, true); top.current?.scrollIntoView({ behavior: "smooth" }); }} />)}
         </div>
       </section>
 
@@ -230,29 +247,48 @@ function Rows({ rows }: { rows: [string, string | undefined][] }) {
   return (
     <dl className="mt-1.5 grid grid-cols-[88px_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-[14px]">
       {rows.filter(([, v]) => v).map(([k, v]) => (
-        <div key={k} className="contents"><dt className="text-[12.5px] font-semibold text-muted-foreground">{k}</dt><dd className={k === "Say" ? "font-bold" : ""}>{v}</dd></div>
+        <div key={k} className="contents"><dt className="text-[12.5px] font-semibold text-muted-foreground">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>
       ))}
     </dl>
   );
 }
 
-function ShotCard({ shot: x, secs, onPlay }: { shot: Shot; secs: number; onPlay: () => void }) {
+function ShotCard({ shot: x, secs, onPlay, from }: { shot: Shot; secs: number; onPlay: () => void; from: ShotSource }) {
   return (
-    <article className="rounded-xl border border-border bg-card p-3">
-      <div className="flex gap-3">
-        <div className="aspect-[9/16] w-[72px] shrink-0 self-start overflow-hidden rounded-lg bg-[#2a2233]"><Frame shot={x} className="block size-full" /></div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[12.5px] font-semibold tabular-nums text-muted-foreground">Shot {x.n} · {secs.toFixed(1)} s · {CUT[x.cut] ?? ""}</p>
-          <h3 className="text-[15.5px] font-extrabold">{x.beat_name}</h3>
-          <p className="mt-0.5 text-[13px] font-semibold text-pink-strong">{[SIZE[x.size], ANGLE[x.angle], LAYOUT[x.layout]].filter(Boolean).join(" · ")}</p>
-          <button type="button" onClick={onPlay} className="mt-1.5 flex min-h-9 items-center gap-1.5 rounded-full bg-muted px-3 text-[12.5px] font-bold"><Play className="size-3.5" aria-hidden /> Preview</button>
-        </div>
+    <article className="rounded-xl border border-border bg-card p-4">
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 text-[13px] font-semibold tabular-nums text-muted-foreground"><b className="text-pink-strong">Shot {x.n}</b> · {secs.toFixed(1)} sec{x.beat_name && ` · ${x.beat_name}`}</p>
+        <button type="button" onClick={onPlay} aria-label={`Preview shot ${x.n}`} className="-mt-1.5 flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-muted px-3 text-[12.5px] font-bold"><Play className="size-3.5" aria-hidden /> Preview</button>
       </div>
-      <Rows rows={[["Do", x.action], ["Say", x.say.join(" ")], ["How", x.say.length ? x.feel : ""], ["Text", x.on_screen], ["Photo on top", x.inset]]} />
+      <h3 className="mt-2 text-[17px] font-extrabold leading-snug tracking-tight">{x.action || x.beat_name}</h3>
+      {x.say.length > 0 && <p className="mt-1.5 text-[15px] leading-snug">“{x.say.join(" ")}”</p>}
+      <Rows rows={[["How", x.say.length ? x.feel : ""], ["Frame", [SIZE[x.size], ANGLE[x.angle], LAYOUT[x.layout]].filter(Boolean).join(" · ")], ["Text", x.on_screen], ["Photo on top", x.inset]]} />
+      {"handle" in from && x.breakout_did && (
+        <p className="mt-3 border-t border-border pt-2.5 text-[13.5px] leading-snug"><span className="font-semibold text-muted-foreground">In @{from.handle}'s Reel:</span> {x.breakout_did}</p>
+      )}
       <details className="mt-1">
         <summary className="flex min-h-10 cursor-pointer items-center text-[13px] font-semibold text-pink-strong">Why this shot, and how to check it</summary>
-        <Rows rows={[["Breakout did", x.breakout_did], ["Why", x.why], ["Check", x.check]]} />
+        <Rows rows={[["Cut", CUT[x.cut]], ["Why", x.why], ["Check", x.check]]} />
       </details>
     </article>
+  );
+}
+
+function MadeFrom({ from }: { from: ShotSource }) {
+  if (!("handle" in from))
+    return from.idea ? (
+      <div>
+        <p className="text-[13px] text-muted-foreground">Made from your idea</p>
+        <p className="line-clamp-2 text-[16px] font-bold leading-snug">{from.idea}</p>
+      </div>
+    ) : null;
+  return (
+    <div className="flex items-center gap-3">
+      <div className="relative aspect-[9/16] w-12 shrink-0 overflow-hidden rounded-lg bg-secondary"><Cover src={coverOf(from.video_id)} alt="" /></div>
+      <div className="min-w-0">
+        <p className="text-[13px] text-muted-foreground">Your version of</p>
+        <p className="break-words text-[16px] font-bold leading-snug">@{from.handle}'s Reel</p>
+      </div>
+    </div>
   );
 }

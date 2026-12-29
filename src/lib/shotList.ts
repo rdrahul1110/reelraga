@@ -38,7 +38,7 @@ export function filmingSteps(b: ShotBoard, sizeLabel: (s: string) => string) {
   const steps: { title: string; detail: string }[] = [];
   for (const g of b.shoot_order) {
     const su = b.setups.find((x) => x.id === g.setup);
-    steps.push({ title: `Set up ${g.setup}${su ? `: ${su.phone}` : ""}`, detail: su ? `${su.light}. Do every take below without moving the phone.` : "" });
+    steps.push({ title: `Set up ${g.setup}${su ? `: ${su.phone}` : ""}`, detail: su ? `${su.light.replace(/\.$/, "")}. Do every take below without moving the phone.` : "" });
     const groups: { size: string; shots: Shot[] }[] = [];
     for (const n of g.shots) {
       const x = b.shots.find((s) => s.n === n);

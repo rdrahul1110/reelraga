@@ -514,7 +514,7 @@ function ScriptStep({ flowKey, f, script, patch, profile, setProfile, busy, run 
         <Many label="Place" all={PLACES} on={profile.places} onPick={(v) => toggle("places", v)} />
         <Many label="What you have" all={GEAR} on={profile.gear} onPick={(v) => toggle("gear", v)} />
         {profile.places.length > 0 ? (
-          <ShotList listKey={`film:${flowKey}`} videoId={f.video_id ?? flowKey} board={f.board ?? null} stale={Boolean(f.board) && f.boardFor !== scriptFingerprint(script)} busy={boardBusy} error={boardError} onMake={() => void makeBoard()} voice={profile.voice} />
+          <ShotList from={f.video_id && f.handle ? { video_id: f.video_id, handle: f.handle } : { idea: f.thought.trim() }} listKey={`film:${flowKey}`} videoId={f.video_id ?? flowKey} board={f.board ?? null} stale={Boolean(f.board) && f.boardFor !== scriptFingerprint(script)} busy={boardBusy} error={boardError} onMake={() => void makeBoard()} voice={profile.voice} />
         ) : (
           <p className="text-[14px] text-muted-foreground">Pick a place and we'll turn this into shots.</p>
         )}
