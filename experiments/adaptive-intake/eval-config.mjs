@@ -6,7 +6,7 @@ const selected = process.argv.slice(2);
 const data = fixtures.filter(f=>!selected.length || selected.includes(f.id)).map(({id,expected,...context})=>({input:{context:JSON.stringify(modelInput(createSession(context)))},expected,metadata:{case_id:id}}));
 console.log(JSON.stringify({
   data:{data},
-  task:{function_type:"llm",name:"Adaptive Intake v3",inline_prompt:{
+  task:{function_type:"llm",name:"Adaptive Intake v4",inline_prompt:{
     prompt:{type:"chat",messages:[{role:"system",content:SYSTEM_PROMPT},{role:"user",content:"{{input.context}}"}]},
     options:{model:"openai/gpt-oss-120b",params:{temperature:0,max_completion_tokens:1500,response_format:{type:"json_object"}}}
   }},
