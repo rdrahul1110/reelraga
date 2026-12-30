@@ -1,0 +1,39 @@
+# Script Engine V2 — research and execution handover
+
+Status: proposed experiments, 30 December 2026. No production changes approved or made by this plan. Preserve the current script-generation evaluation baseline. The Recommended Reel frontend and Guided Shooting checklist were implemented previously; see [GUIDED_SHOOTING.md](GUIDED_SHOOTING.md). The current main branch also includes twist failure recovery. Publication status has not been independently checked.
+
+## Research
+- [Reel Runbook](https://github.com/opus-pro/reel-runbook): payoff-first planning, story beats and hooks.
+- [Video Agent Skills](https://github.com/Melvynx/video-agent-skills): voice profiles from creator examples and outlier-informed concepts.
+- [Viral Reel Playbook](https://github.com/s77sh/viral-reel-playbook): choose a pattern that fits real supplied facts.
+- [Self-Refine](https://github.com/madaan/self-refine): feedback-driven revision.
+- [GEPA](https://github.com/gepa-ai/gepa) and [DSPy](https://github.com/stanfordnlp/dspy): offline evaluation-driven optimization.
+- [Short-form script benchmark](https://github.com/viewgum/short-form-script-benchmark), [Hinglish-Bench](https://github.com/instax-dutta/hinglish-bench), and [AutoEvals](https://github.com/braintrustdata/autoevals): ideas for evaluation and language quality.
+
+These are research references, not validated dependencies or claims of measured improvement. Verify licensing before copying or incorporating third-party code or content.
+
+## Sequence and implementation boundaries
+0. Freeze existing evaluation versions and reserve unseen cases. Establish a read-only baseline for quality, factuality, latency, costs and creator effort. Keep existing checks and scores comparable.
+1. Prototype a Story Planner with the same creator answers and selected hook. Identify supplied facts and evidence IDs, visual-only details, missing information, eligible story format, best payoff and beats. Respect the selected opening; test a simple single-call planning-and-writing variant against a separate planner + writer. Use an internal structured object and map final output to the current script response contract.
+2. Add targeted editing: detect unsupported personal facts, redundant lines, unnatural spoken language, weak endings, production directions in dialogue, altered user lines and silent-mode violations. Use at most one repair if required; validate the candidate and keep the better valid version. Separate writer-only, planner-only and planner+editor comparisons.
+3. Parallel experiment: adaptive intake. Current client asks for input, presents three generated questions (one answer is enough), then twist and opening choices before writing. Question generation is a request even for rich input. The alternative should first inspect supplied context, select a feasible narrative pattern and identify the one missing detail most valuable to its payoff. If ready, proceed without a question. If needed, show one focused question with an optional answer; at most one more optional question in the initial experiment. Skip must be available and lead to a simpler factual script. If request fails, provide free-text and continue. Avoid asking for information already provided. Do not invent user experiences or use speculative answers as facts. Give suggestions only if grounded, otherwise allow neutral choice or free text. Keep twist/opening selection initially to isolate intake impact; later test optional automatic selection as a separate variant.
+4. Test a dedicated spoken-Hinglish rubric, and add optional creator voice data from authorized existing transcript samples when available. Use language preferences and generic natural language if samples missing. Never imitate other creators verbatim.
+5. Use GEPA offline only after evaluator reliability is established. Adapt feedback and scores to candidate prompt optimization, with evaluation budget and untouched held-out data. Compare against manual prompt tuning.
+6. Investigate a database-backed story-pattern library from analyzed Reels. Audit data coverage and permissions, abstract techniques rather than copying exact transcripts, retrieve by narrative format, voice and niche; have a no-reference fallback.
+7. Release only validated winners under an explicit rollout switch after testing frontend and downstream contracts. Preserve legacy behavior until rollout passes. Personalized editing guide remains separate.
+
+## Adaptive intake — proposed internal contract
+Input: thought, existing answers, format, language, available authorized reference/creator context; optional visual-only facts.
+Output (internal only): status (ready/ask), evidence-backed facts, feasible narrative formats, missing detail, question text, reason and skip strategy. Validate with a schema; prevent repeated questions and cap question count in application code. Never depend on an LLM's confidence alone. Reuse the structured result for planning in the experiment; avoid an intake call followed by redundant planning if possible. Persist optional answers locally by draft, without altering the existing production payload.
+Rich input: skip questioning. Sparse input: ask about a concrete moment, consequence or intended performance context. Explicit silent/performance format: avoid making up dialogue. If skipped, stick to known material and choose a simpler format. Treat one-word meaningful answers as valid where applicable.
+
+## Evaluation
+- Keep same baseline inputs for writer ablations. Evaluate a blinded, randomized comparison of scripts on story progression, payoff, specificity, spoken naturalness, filmability and whether a creator would record it.
+- Reject unsupported personal facts, corrupted response contracts, changed protected opening lines and spoken text in silent formats.
+- For intake, offline replay tests question relevance and repetition; prospective creator tests measure answer burden, time to usable script, abandonment and script acceptance. Never simulate user answers and report them as real. Include rich, sparse, silent and contradictory inputs and no creator-history cases.
+- Provisional gate: improve blind script preference over baseline, maintain critical-check performance, reduce median questions/time to usable script; calibrate numeric thresholds against baseline before making rollout decisions. Track cost and latency separately.
+- Record the version, test dataset, judge and costs for each experiment. Treat user-confirmed filming intent as a product metric; do not infer actual filming or views.
+- Protect existing evaluation artifacts and script contracts. No production endpoint, dataset, prompt or database mutation is part of this research handover.
+
+## Next action
+Implement the Story Planner experiment and adaptive intake prototype independently, after agreement on the evaluation protocol. The plan does not authorize a production release.
