@@ -43,6 +43,10 @@ Rahul approved the design (mockup v2) and this build. It changes only how the fi
 
 After the initial implementation landed, the approved mockup was aligned more closely: a soft-pink hero with the opening line and matched reference cover, separate white proof area, prominent real comparison, bordered evidence rows and the collapsed alternatives control. The CTA, backend, original script flow and report contracts remain unchanged. The selected idea and disclosure state reset when the handle changes. Invalid reference links and overflowing view ratios are omitted. The Gemini analysis remains in `docs/GEMINI_ANALYSIS.md`. Focused evidence/selection tests checked directly with Node; the prior full build and browser checks documented above predate this refinement, so rerun them in the full project before publishing.
 
+## Script quality and adaptive intake — proposed next work (30 Dec)
+
+See [Script Engine V2 research and execution handover](SCRIPT_ENGINE_V2_HANDOVER.md) for the phased plan, research references, and adaptive questionnaire. Preserve existing script evaluations and response contracts. No production changes from this research. Guided Shooting was implemented earlier; see [Guided Shooting](GUIDED_SHOOTING.md).
+
 ## What is next
 
 ### Twist failure recovery (30 Dec, frontend only, not published)
@@ -80,6 +84,7 @@ The script questions, model calls, writer and first-line request are unchanged; 
 
 | Date | Change | Where |
 |---|---|---|
+| 30 Dec | Script quality research and adaptive intake proposal documented; no production change | `SCRIPT_ENGINE_V2_HANDOVER.md` |
 | 30 Dec | Recover from a failed twist suggestion using the existing write/skip controls; preserve inputs and release busy state after exceptions. Frontend only; live `script-flow` not changed. Tests and build pass; offline browser at 390/1280 px | `ScriptFlow.tsx`, `scriptRecovery.test.tsx`, both handover/context documents |
 | 29 Dec | Direct GitHub refinement of approved recommended Reel UI, evidence safeguards, tests; no backend or downstream changes | `FilmNext.tsx`, `CreatorReport.tsx`, `report.ts`, `filmNext.test.tsx` |
 | 29 Dec, 6:30 PM | "Film this next.": one recommended Reel, other ideas folded, numbers behind "Your numbers". Frontend only, nothing changed in Supabase. `GEMINI_ANALYSIS.md` moved from the top folder into `docs/` | App `15fc942`; docs in the next commit |
