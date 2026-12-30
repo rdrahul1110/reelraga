@@ -11,3 +11,4 @@ test('raw status match alone cannot pass a low-value question',()=>{const r=qual
 test('duplicate root rows and provider errors stay in denominator',()=>{const r=qualityReport([row,row],{[f.id]:wanted},'development');assert.equal(r.total,8);assert.equal(r.completed,0);assert.equal(qualityReport([{...row,error:'rate limit'}],{},'development').completed,0)});
 test('invalid model JSON counted as a completion, not a success',()=>{const r=qualityReport([{...row,output:'bad json'}],{},'development');assert.equal(r.completed,1);assert.equal(r.overallPasses,0)});
 test('missing editorial judgment cannot pass an ask',()=>assert.equal(qualityReport([row],{},'development').overallPasses,0));
+test('targeted regression denominator equals requested case set',()=>{const r=qualityReport([row],{[f.id]:wanted},'development',[f.id]);assert.equal(r.total,1);assert.equal(r.overallPasses,1)});
