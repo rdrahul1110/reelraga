@@ -24,5 +24,24 @@ Use 15 previously frozen development briefs, exact opening, format and identical
 - Full seven-criterion blind model review failed to produce valid scores (rate limit, token cap, JSON errors). Simplified pairwise pilot returned 3/15 decisions (one general, one hybrid, one tie); not representative. Do not claim quality winner or release readiness.
 - New authorized Braintrust dataset named `Track B - blind script review packet 15 dev cases`: verified 15 unique briefs, each with three masked candidate scripts. Existing data/holdout unchanged. Track C may review relevance, authenticity, hook, naturalness, filmability, payoff, format; return candidate label scores and reason without attempting to identify writer variants. Keep the answer key separate. Authorized reviewers can locate dataset by name; raw content is not linked publicly.
 
-## Next gate
-Independent blind review of all 15 masked three-way comparisons; return case ID and candidate labels only, then Track B unmasks and summarises. Decide whether niche modules improve semantic quality; no production change before this gate and later holdout/real-user validation. Independent Track C unfamiliar-niche cases later, with no reuse as tuning data for a final holdout.
+## Completed independent blind review (30 Dec)
+Track C submitted all 15 cases, 45 scripts, and seven 0/1 ratings per script. Verified case IDs and labels and decoded using the original private key. One AI reviewer, not a creator or human study. Each criterion equally weighted; preferences use fractional credit for the sole two-way tie.
+
+| Metric | Historical baseline | General | Hybrid |
+|---|---:|---:|---:|
+| Relevance and personalisation ( /15) | 15 | 15 | 14 |
+| Authenticity ( /15) | 14 | 13 | 11 |
+| Hook ( /15) | 15 | 14 | 15 |
+| Naturalness ( /15) | 9 | 14 | 15 |
+| Filmability ( /15) | 15 | 15 | 13 |
+| Content payoff ( /15) | 7 | 12 | 11 |
+| Format adherence ( /15) | 4 | 15 | 15 |
+| Total criterion points ( /105) | 79 | 98 | 94 |
+| All seven acceptable ( /15) | 3 | 11 | 7 |
+| Sole preferred cases | 2 | 9 | 3 |
+| Fractional preferences ( /15) | 2.5 | 9.5 | 3 |
+
+General and hybrid had equal first-pass automated structural validity (14/15 each); joint structural valid AND all seven semantic grades acceptable: general 10/15 vs hybrid 7/15. On paired criterion sums, general wins 5, hybrid 2, ties 8; preferences are separate from criterion sums. The blind reviewer sometimes preferred imperfect scripts. General co-led or led in all five studied niches; hybrid preferred in 3 individual cases. General had more grounded, filmable and satisfying outputs; hybrid had stronger hook/naturalness but more unconfirmed details and shooting assumptions. Four points on 105 correlated binary ratings is small and not evidence of statistical significance. General is a provisional candidate, not a production winner. Previous failed automated judging not deleted; historical baseline is a different run, and all samples are development cases.
+
+## Next gate / recommendation
+Retain shared writer, intent/format and creator context architecture. Prefer general writer as provisional default in both entry points, keep supported-niche modules as optional experimental feature flag until they demonstrate incremental value. Improve authenticity, promised payoff and concrete filmability via evidence-based clarification; don't confuse topic relevance with performance intelligence. Validate with Track C's independently developed unfamiliar-niche/edge scenarios, then freeze before reserved holdout. No production changes, no modification of Claude's prompts, no change to existing datasets or schema; owner approval needed for deployment. Raw review and key remain private.
