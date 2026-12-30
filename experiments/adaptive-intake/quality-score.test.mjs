@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {qualityReport} from './quality-score.mjs';
+import {qualityFixtures} from './quality-fixtures.mjs';
+import {createSession,modelInput} from './intake.mjs';
+const f=qualityFixtures[0];
+const wanted={relevance:true,grounding:true,single_detail:true,language_format:true,payoff:true};
+const row={input:{context:JSON.stringify(modelInput(createSession(f)))},expected:f.expected,output:{status:'ask',question:'What happened at the bakery that day?',missing_detail:'event',reason:'Specific event needed.',skip_strategy:'Use confirmed context.'}};
+test('question needs all five editorial dimensions and a valid decision',()=>{const r=qualityReport([row],{[f.id]:wanted},'development');assert.equal(r.overallPasses,1);assert.equal(r.total,8);assert.equal(r.completed,1)});
+test('raw status match alone cannot pass a low-value question',()=>{const r=qualityReport([row],{[f.id]:{...wanted,payoff:false}},'development');assert.equal(r.rawMatches,1);assert.equal(r.overallPasses,0)});
+test('duplicate root rows and provider errors stay in denominator',()=>{const r=qualityReport([row,row],{[f.id]:wanted},'development');assert.equal(r.total,8);assert.equal(r.completed,0);assert.equal(qualityReport([{...row,error:'rate limit'}],{},'development').completed,0)});
+test('invalid model JSON counted as a completion, not a success',()=>{const r=qualityReport([{...row,output:'bad json'}],{},'development');assert.equal(r.completed,1);assert.equal(r.overallPasses,0)});
+test('missing editorial judgment cannot pass an ask',()=>assert.equal(qualityReport([row],{},'development').overallPasses,0));
