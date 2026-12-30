@@ -84,6 +84,7 @@ The script questions, model calls, writer and first-line request are unchanged; 
 
 | Date | Change | Where |
 |---|---|---|
+| 30 Dec | Track A private test: a story plan before writing. No clear gain on 10 used exam ideas (Claude's own reading); blind score pending. Live `script-flow` unchanged | Supabase: new functions `story-plan-test`, `story-judge-test`, helper `app_internal.story_plan_tick`; `app_internal.script_eval` rounds P7, T1, T2, B1. Section 9 of `PROJECT_CONTEXT.md` |
 | 30 Dec | Track B question quality evaluation: V5 candidate, 24 tests pass; language fidelity remains open, no production changes | `SCRIPT_ENGINE_V2_HANDOVER.md`, `experiment/adaptive-intake` quality report |
 | 30 Dec | Adaptive intake Track B isolated experiment and 18 passing local tests; model validation pending, no production changes | `SCRIPT_ENGINE_V2_HANDOVER.md`, branch `experiment/adaptive-intake` |
 | 30 Dec | Script quality research and adaptive intake proposal documented; no production change | `SCRIPT_ENGINE_V2_HANDOVER.md` |

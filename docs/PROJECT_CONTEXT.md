@@ -357,7 +357,7 @@ Commands: `bun install`, `bun run dev`, `bun run build`, `bun run lint`, `bun ru
 | Connected Instagram | `ig-auth`, `ig-sync`, `ig-report`, `ig-comments`, `ig-own-traits` |
 | Collection | `ig-fetch`, `ig-vet`, `meta-refresh`, `apify-direct` |
 | Creator votes | `film-next-vote` |
-| Tests and probes, never call from the app | `film-next-test`, `film-next-quota`, `first-look-test` (used by the test page), `first-lines-test`, `script-long-test`, `script-long-run`, `script-writer-v2`, `next-reel`, `niche-finder`, `rivals-test`, `rivals-test-2`, `rivals-fast-test`, `serp-test`, `bright-test`, `model-test`, `qwen-trial`, `key-trial`, `gemini-probe` and other `*-test` functions |
+| Tests and probes, never call from the app | `film-next-test`, `film-next-quota`, `first-look-test` (used by the test page), `first-lines-test`, `script-long-test`, `script-long-run`, `story-plan-test`, `story-judge-test`, `script-writer-v2`, `next-reel`, `niche-finder`, `rivals-test`, `rivals-test-2`, `rivals-fast-test`, `serp-test`, `bright-test`, `model-test`, `qwen-trial`, `key-trial`, `gemini-probe` and other `*-test` functions |
 
 Several test functions are no longer used but still deployed.
 
@@ -719,6 +719,17 @@ This is not proof: the new writer was tuned on these same ideas, two of them nee
 - Lesson: the reader of the whole script often calls true details "added", so its objections need a judge.
 - Lesson: without a clear rule, the writer copies half English sentences into the Hinglish.
 
+**Track A, a story plan before writing (30 Dec), private test:** the writer lists the facts, picks the ending first, and uses a story pattern only if the true facts fit. Same first lines, checks and repair in every version; only the plan differs. Tested on the 10 exam ideas, which are already used, so this is not a fair final exam.
+
+| Compared with no plan (Claude's own reading, not blind) | Better | Similar | Worse |
+|---|---|---|---|
+| Plan and write in one request | 3 | 5 | 2 |
+| Plan first, then write | 2 | 4 | 4 |
+
+No clear gain so far. After the first line most ideas have only 2 or 3 facts left, so there is little to plan; more or better answers from the creator probably help more. The blind score is still missing, because the free AI model used for it was overloaded. Code: edge functions `story-plan-test` and `story-judge-test`; prompts in `app_internal.script_eval` round P7, results in rounds T1 (one request), T2 (plan first) and B1 (no plan). The live `script-flow` is unchanged.
+
+- Where it comes from: ideas for the plan from Reel Runbook, Viral Reel Playbook and Video Agent Skills. The scorer uses shortened rules and a quote check adapted from Short-form script benchmark (MIT, license kept in the function) and ideas from Hinglish-Bench. Writing, fact checks and repair are our own.
+
 ## 9.3 "Film these 3 next" rules
 - More than 30 rule versions between 26 and 27 December.
 - Generic lines improved when the rules asked for the **kind of surprise**, a small scene and something a camera can show.
@@ -800,7 +811,7 @@ This is not proof: the new writer was tuned on these same ideas, two of them nee
 | "Film this next." (one recommended Reel in the report) | On GitHub, 29 Dec (`15fc942`). Frontend only. Checked with made-up report data, not yet with a real account |
 | Competitor finder, "Creators like you" | On GitHub for visitors, 29 Dec. Formula locked (version 15). See `COMPETITOR_FINDER.md` |
 | Overnight competitor search | 3:44 AM IST, 2 kinds a night, plus 3 extra until 1 Jan. Check the first extra run on 30 Dec |
-| Script eval | Step 5 of 7 passed, **step 6 failed (5 of 10)**. The part after the first line is fixed in a private test (29 Dec); waiting for the blind marks from ChatGPT and Gemini |
+| Script eval | Step 5 of 7 passed, **step 6 failed (5 of 10)**. The part after the first line is fixed in a private test (29 Dec); waiting for the blind marks from ChatGPT and Gemini. A story plan before writing (Track A, 30 Dec) shows no clear gain so far |
 | Script to video | Sample made, waiting for Rahul's opinion |
 | UX plan, phases 1 to 4 | Done and on GitHub, except the parts left for later below |
 | UX plan, phase 5 (My Reels, filming one shot at a time, three tabs) | **Later**, start only when Rahul says so |
