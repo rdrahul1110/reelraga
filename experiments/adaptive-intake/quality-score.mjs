@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import {createSession,applyDecision} from './intake.mjs';
 import {qualityFixtures} from './quality-fixtures.mjs';
 const rubricKeys=['relevance','grounding','single_detail','language_format','payoff'];
-export function qualityReport(rows, judgments, split) {
-  const fixtures=qualityFixtures.filter(f=>f.split===split);
+export function qualityReport(rows, judgments, split, selectedIds=[]) {
+  const fixtures=qualityFixtures.filter(f=>f.split===split&&(!selectedIds.length||selectedIds.includes(f.id)));
+  if(!fixtures.length) throw Error("No selected cases");
   const results=fixtures.map(f=>{
     const matches=rows.filter(r=>{try{return JSON.parse(r.input.context).thought===f.thought}catch{return false}});
     if(matches.length!==1 || matches[0].error || matches[0].output==null) return {id:f.id,expected:f.expected,completed:false,pass:false,error:matches.length!==1?'Missing or duplicate result':'Provider error'};
@@ -24,7 +25,7 @@ export function qualityReport(rows, judgments, split) {
   return {total:results.length,completed:results.filter(x=>x.completed).length,rawMatches:results.filter(x=>x.match).length,guardMatches:results.filter(x=>x.guardMatch).length,questionAssessed:results.filter(x=>x.assessed).length,questionPasses:results.filter(x=>x.questionPass).length,overallPasses:results.filter(x=>x.pass).length,results};
 }
 if(process.argv[1]?.endsWith('quality-score.mjs')){
-  const [rowsPath,judgmentPath,split]=process.argv.slice(2);
+  const [rowsPath,judgmentPath,split,...ids]=process.argv.slice(2);
   const parsed=JSON.parse(fs.readFileSync(rowsPath,'utf8'));
-  console.log(JSON.stringify(qualityReport(Array.isArray(parsed)?parsed:parsed.data,JSON.parse(fs.readFileSync(judgmentPath,'utf8')),split),null,2));
+  console.log(JSON.stringify(qualityReport(Array.isArray(parsed)?parsed:parsed.data,JSON.parse(fs.readFileSync(judgmentPath,'utf8')),split,ids),null,2));
 }
