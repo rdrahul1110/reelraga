@@ -84,6 +84,7 @@ The script questions, model calls, writer and first-line request are unchanged; 
 
 | Date | Change | Where |
 |---|---|---|
+| 30 Dec | Track B question quality evaluation: V5 candidate, 24 tests pass; language fidelity remains open, no production changes | `SCRIPT_ENGINE_V2_HANDOVER.md`, `experiment/adaptive-intake` quality report |
 | 30 Dec | Adaptive intake Track B isolated experiment and 18 passing local tests; model validation pending, no production changes | `SCRIPT_ENGINE_V2_HANDOVER.md`, branch `experiment/adaptive-intake` |
 | 30 Dec | Script quality research and adaptive intake proposal documented; no production change | `SCRIPT_ENGINE_V2_HANDOVER.md` |
 | 30 Dec | Recover from a failed twist suggestion using the existing write/skip controls; preserve inputs and release busy state after exceptions. Frontend only; live `script-flow` not changed. Tests and build pass; offline browser at 390/1280 px | `ScriptFlow.tsx`, `scriptRecovery.test.tsx`, both handover/context documents |
