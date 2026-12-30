@@ -37,3 +37,12 @@ Rich input: skip questioning. Sparse input: ask about a concrete moment, consequ
 
 ## Next action
 Implement the Story Planner experiment and adaptive intake prototype independently, after agreement on the evaluation protocol. The plan does not authorize a production release.
+
+
+## Parallel execution agreement
+
+Track A: story planning and writing experiments. Use the same frozen evaluation examples and selected hooks, compare baseline vs single-call planner+writer vs separate planner and writer, then targeted editor as an independent variant. Record blind preference, critical failures, latency and cost. Keep production writer and existing evaluation results unchanged.
+
+Track B: adaptive intake prototype. Read the same existing thought, niche, language, format and answered questions; return ready/ask, one relevant question, missing detail, and a safe skip strategy internally. Use a maximum of two optional questions for the initial test and keep twist/first-line screens unchanged. Test rich/sparse inputs, existing details, silent/music formats, skip, failed requests, no history and repeated questions. Keep the current external script request and response shape unchanged. Use an isolated branch/prototype until approved.
+
+Integration: agree on the existing script input contract as the shared boundary. Track B passes confirmed creator answers through the existing answers array, never planner speculation. Track A uses those inputs without requiring new fields. Evaluate isolated variants first, then the combined flow. Merge only reviewed, compatible changes; release separately after validation.
