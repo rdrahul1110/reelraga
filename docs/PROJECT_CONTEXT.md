@@ -769,7 +769,7 @@ This is not proof: the new writer was tuned on these same ideas, two of them nee
 - **First lines** can still bend a fact (best version 3 of 64).
 - **Scripts** pass all five checks in only 6 of 16 cases; natural Hinglish is the weakest area.
 - **Longer:** the extra detail a user types seems not to be saved for the next change (found in code, not reproduced). Results can still be short, and the backup model can repeat or invent details.
-- **Twist step** sometimes returns nothing on the backup model.
+- **Twist step** can return no suggestion. A recorded 30 Dec `script-flow` response returned HTTP 503 with an AI error offering write-your-own or skip. The frontend now opens the existing twist screen on AI/no-suggestions results and exposes Retry (labelled “Try again”), Write my own and Skip while retaining thought, song and question answers. Refusal/limit results stay on the current screen. All script actions release their busy state after unexpected rejected requests. No server, model, question or writer changes; the deployed function's internal cause remains unverified without its source/log connection. Regression tests and production build pass; offline browser checks at 390/1280 px reproduce the 503 and exercise custom entry and Skip (null twist to the existing first-line request). No live AI or event calls were made in those checks; not published.
 - **True-story accounts** are the weakest report type; a wrong film fact has passed the checker before.
 - **Idea speed** depends on slow video links.
 - **Tiny accounts in new niches** get weak competitor results.

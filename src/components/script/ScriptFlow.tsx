@@ -52,9 +52,14 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
     if (busy) return;
     setBusy(name);
     setProblem(null);
-    const bad = await work();
-    setBusy(null);
-    if (bad) setProblem(bad);
+    try {
+      const bad = await work();
+      if (bad) setProblem(bad);
+    } catch {
+      setProblem("Couldn't reach the AI. What you wrote is saved here. Try again.");
+    } finally {
+      setBusy(null);
+    }
   };
 
   /* ---------- 1. Thought ---------- */
@@ -66,7 +71,13 @@ export function ScriptFlow({ flowKey, flow: f, parts }: { flowKey: string; flow:
   const loadTwists = (next: Flow, more = false) =>
     run(more ? "more" : "twists", async () => {
       const r = await askTwists({ ...next, asked: true }, lang);
-      if (!r.twists?.length) return failText(r);
+      if (!r.twists?.length) {
+        // A failed suggestion is not a dead end: the existing twist screen
+        // lets them write their own or skip without inventing a suggestion.
+        // Safety refusals and usage limits still stay on the current screen.
+        if (!more && (!r.error || r.error === "ai")) go(1);
+        return failText(r);
+      }
       patch({ asked: true, twists: r.twists, twist: null, basis: { ...f.basis, twists: basisOf(next).twists } });
       if (!more) go(1);
       return null;
@@ -340,7 +351,7 @@ function TwistStep({ f, patch, busy, onMore, onSkip }: { f: Flow; patch: Patch; 
             })}
           </ul>
           <div className="mt-2 flex flex-wrap items-center gap-x-5">
-            <button type="button" disabled={busy !== null} onClick={onMore} className={QUIET}>{busy === "more" ? "Looking…" : "Show 3 more"}</button>
+            <button type="button" disabled={busy !== null} onClick={onMore} className={QUIET}>{busy === "more" ? "Looking…" : f.twists.length ? "Show 3 more" : "Try again"}</button>
             <button type="button" onClick={() => { patch({ twist: { think: "", found: "" } }); setEditing(true); }} className={QUIET}>Write my own</button>
             <button type="button" disabled={busy !== null} onClick={onSkip} className={`${QUIET} text-muted-foreground`}>Skip</button>
           </div>

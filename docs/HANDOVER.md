@@ -1,6 +1,6 @@
 # Handover: start here
 
-**Updated:** 29 December 2026, about 6:30 PM IST. This is the short version; details are in [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md).
+**Updated:** 30 December 2026. This is the short version; details are in [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md).
 
 ## Access you need from Rahul
 GitHub (this repository), Supabase (`music-trend-radar`) and Lovable (`RiyazAI`). Never ask for keys or passwords in a chat. Rahul also has a full version of these documents with the parts left out of this public repository.
@@ -45,6 +45,12 @@ After the initial implementation landed, the approved mockup was aligned more cl
 
 ## What is next
 
+### Twist failure recovery (30 Dec, frontend only, not published)
+
+The recorded `script-flow` response returned HTTP 503 with “Couldn't find a good twist. Write your own, or skip this step.” The client previously stayed on the thought screen, where neither choice was available. It now opens the existing twist screen for an AI/no-suggestions result, shows the message and exposes **Try again**, **Write my own** and **Skip**. The thought, song and question answers remain saved. Safety refusals and usage limits do not advance the screen. The shared async action now clears its busy state even if a request unexpectedly throws.
+
+The script questions, model calls, writer and first-line request are unchanged; Skip still sends a null twist. No Supabase function was changed or called live during testing. The function's internal reason for rejecting the twist is unverified: its deployed source and logs are not connected here, so the server may still return 503. Tests cover recovery, refusal/limit handling, rejected requests and the existing Skip handoff. The full suite and production build pass; the browser reproduces the 503 locally at 390 and 1280 px and checks custom entry and Skip, with all Supabase calls (including events) intercepted.
+
 | Item | State |
 |---|---|
 | **"Creators like you"** | Open to visitors once published. Watch the quality of matches and the credits. To switch it off at once, set `rivals_live` to false in `public.config` |
@@ -74,6 +80,7 @@ After the initial implementation landed, the approved mockup was aligned more cl
 
 | Date | Change | Where |
 |---|---|---|
+| 30 Dec | Recover from a failed twist suggestion using the existing write/skip controls; preserve inputs and release busy state after exceptions. Frontend only; live `script-flow` not changed. Tests and build pass; offline browser at 390/1280 px | `ScriptFlow.tsx`, `scriptRecovery.test.tsx`, both handover/context documents |
 | 29 Dec | Direct GitHub refinement of approved recommended Reel UI, evidence safeguards, tests; no backend or downstream changes | `FilmNext.tsx`, `CreatorReport.tsx`, `report.ts`, `filmNext.test.tsx` |
 | 29 Dec, 6:30 PM | "Film this next.": one recommended Reel, other ideas folded, numbers behind "Your numbers". Frontend only, nothing changed in Supabase. `GEMINI_ANALYSIS.md` moved from the top folder into `docs/` | App `15fc942`; docs in the next commit |
 | 29 Dec, 3:45 PM | "Creators like you" for visitors, with its own limits and the switch `rivals_live` | App `3908ad6`; Supabase: function `rivals` v12, migration `creators_like_you_live` |
