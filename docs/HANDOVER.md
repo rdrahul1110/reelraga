@@ -84,6 +84,7 @@ The script questions, model calls, writer and first-line request are unchanged; 
 
 | Date | Change | Where |
 |---|---|---|
+| 31 Dec, 3 PM | Final test without real users: 10 true public stories, live writer against private writer P9, blind file waiting for ChatGPT and Gemini. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: `app_internal.script_eval` rounds N1 (stories), NF (first lines), NW (live), T5 (private) |
 | 31 Dec, 2 PM | Track A fix round: 4 of 10 scripts better, 5 similar, 1 worse (Claude's own reading, used ideas). Prompts P9 are frozen until a test on new ideas. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: `app_internal.script_eval` rounds P9 and T4 |
 | 31 Dec | Blind result for Track A from ChatGPT and Gemini: no clear winner between the live writer and the two private ones; the private ones add fewer untrue details. One fix round is next, then new ideas with real answers. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: `app_internal.script_eval` rounds P8 and T3 |
 | 30 Dec | Track A private test: a story plan before writing. No clear gain on 10 used exam ideas (Claude's own reading); blind score pending. Live `script-flow` unchanged | Supabase: new functions `story-plan-test`, `story-judge-test`, helper `app_internal.story_plan_tick`; `app_internal.script_eval` rounds P7, T1, T2, B1. Section 9 of `PROJECT_CONTEXT.md` |

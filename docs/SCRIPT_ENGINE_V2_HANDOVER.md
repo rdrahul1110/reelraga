@@ -59,3 +59,5 @@ A private story planner is built and compared in three versions with the same an
 **Blind result (31 Dec), live / no plan / plan in one request:** best 5 / 5 / 10, weakest 6 / 6 / 8, scripts with an untrue line 8 / 4 / 2, quality 70 / 76 / 73 of 120 (two judges, 10 used ideas). No clear winner, so no release. The separate planner request is dropped. Next: one fix round (one fact per line, no song name, no interview answers), then a test on about 10 new ideas with real creator answers.
 
 **Fix round (31 Dec, 2 PM):** 4 of 10 scripts better, 5 similar, 1 worse (Claude's own reading, used ideas). Prompts are frozen as P9 until the test on new ideas. Useful for Track B: a script needs at least 2 facts that the first line doesn't already give away. When fewer are left, one more question helps more than better writing.
+
+**Final test (31 Dec, 3 PM):** there are no real users to test with yet, so it uses 10 true stories that people shared publicly, plus 5 made-up difficult cases without a score. The live writer and the private writer (P9) have both run. The blind file is waiting for ChatGPT and Gemini.
