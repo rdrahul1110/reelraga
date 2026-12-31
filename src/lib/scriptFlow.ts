@@ -153,9 +153,9 @@ export function scriptText(s: WrittenScript): string {
 /* ---------- The AI, always on the server ---------- */
 type Lang = { language: string; voice?: string | undefined };
 interface Fail { error?: string; message?: string; resting_until?: string }
+const bodyOf = (f: Flow, mode: string, lang: Lang, more: Record<string, unknown> = {}) => ({ mode, session_id: getSessionId(), video_id: f.video_id ?? "", niche: f.niche, about: f.about ?? "", thought: f.thought, extra: f.extra, talk: f.talk, asked: f.asked === true, answers: (f.questions ?? []).filter((x) => x.a.trim()).map((x) => ({ q: x.q, a: x.a.trim() })), twist: f.twist, language: lang.language, voice: lang.voice ?? "", ...more });
 async function call<T>(f: Flow, mode: string, lang: Lang, more: Record<string, unknown> = {}): Promise<T & Fail> {
-  const body = { mode, session_id: getSessionId(), video_id: f.video_id ?? "", niche: f.niche, about: f.about ?? "", thought: f.thought, extra: f.extra, talk: f.talk, asked: f.asked === true, answers: (f.questions ?? []).filter((x) => x.a.trim()).map((x) => ({ q: x.q, a: x.a.trim() })), twist: f.twist, language: lang.language, voice: lang.voice ?? "", ...more };
-  const { data, error } = await supabase.functions.invoke("script-flow", { body });
+  const { data, error } = await supabase.functions.invoke("script-flow", { body: bodyOf(f, mode, lang, more) });
   if (!error) return data as T & Fail;
   try {
     const ctx = (error as { context?: Response }).context;
@@ -168,7 +168,28 @@ async function call<T>(f: Flow, mode: string, lang: Lang, more: Record<string, u
 export const askQuestions = (f: Flow, l: Lang, avoid: string[] = []) => call<{ questions?: Omit<Question, "a">[] }>(f, "ask", l, { three: true, avoid, ...(avoid.length ? { answers: [] } : {}) });
 export const askTwists = (f: Flow, l: Lang) => call<{ question?: string; example?: string; twists?: Twist[] }>(f, "twists", l);
 export const askLines = (f: Flow, l: Lang, saved: string[]) => call<{ lines?: FirstLine[] }>(f, "lines", l, { seen: f.seen, saved });
-export const askScript = (f: Flow, l: Lang) => call<{ script?: WrittenScript; longer_question?: string; left?: number }>(f, "write", l, { line: f.line?.text, line_mine: f.line?.mine === true });
+/** The server stops the fact check after 20 seconds. This is the same promise on our side, in case the connection hangs. */
+const CHECK_MS = 25_000;
+/** Repairs only the sentences that say something the person never told us. Whatever goes wrong here, they get the script as it was written. */
+async function checkFacts(f: Flow, l: Lang, script: WrittenScript): Promise<WrittenScript> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const late = new Promise<null>((done) => { timer = setTimeout(() => done(null), CHECK_MS); });
+    const r = await Promise.race([supabase.functions.invoke<{ script?: WrittenScript }>("script-check", { body: bodyOf(f, "write", l, { script }) }), late]);
+    const fixed = r && !r.error ? r.data?.script : undefined;
+    if (!fixed?.beats?.length) return script;
+    const { caption: _was, ...rest } = script;
+    return retime({ ...rest, beats: fixed.beats, ...(fixed.caption ? { caption: fixed.caption } : {}) });
+  } catch {
+    return script;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+export async function askScript(f: Flow, l: Lang) {
+  const r = await call<{ script?: WrittenScript; longer_question?: string; left?: number }>(f, "write", l, { line: f.line?.text, line_mine: f.line?.mine === true });
+  return r.script ? { ...r, script: await checkFacts(f, l, r.script) } : r;
+}
 export const askResize = (f: Flow, l: Lang, target: "short" | "long", more: string) => call<{ script?: WrittenScript; longer_question?: string }>(f, "resize", l, { target, more, script: f.script, line: f.line?.text });
 
 /** Plain words for anything that went wrong. Times are shown in the person's own clock. */

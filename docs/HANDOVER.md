@@ -84,6 +84,7 @@ The script questions, model calls, writer and first-line request are unchanged; 
 
 | Date | Change | Where |
 |---|---|---|
+| 31 Dec, night | Fact check added after the live script writer (Rahul said yes). The server part is running; the app part is on GitHub and **waits for Rahul to click Publish**. Track B is not released | `src/lib/scriptFlow.ts`, `src/test/factCheck.test.ts`; Supabase: function `script-check`, config `script_check` (switch) and `slot_flowcheck_*`; section 9 of `PROJECT_CONTEXT.md` |
 | 31 Dec, night | The fact check won the blind test on new stories (12 of 14 verdicts). Private copy with a time limit built and tested. Waiting for Rahul's yes before it goes live. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: function `script-check-test`, `app_internal.script_eval` rounds C1, C2 |
 | 31 Dec, night | Fact check tested on 10 new public stories, blind file waiting for ChatGPT and Gemini. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: `app_internal.script_eval` rounds N1, NF, NW (n 61 to 70) and F3 |
 | 31 Dec, evening | Final test: the private story plan writer did not beat the live one (9 against 11). New private test: a fact check after the live writer. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: function `line-fix-test`, `app_internal.script_eval` rounds P10, F1, F2 |
