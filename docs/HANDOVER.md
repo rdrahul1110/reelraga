@@ -84,6 +84,7 @@ The script questions, model calls, writer and first-line request are unchanged; 
 
 | Date | Change | Where |
 |---|---|---|
+| 31 Dec, evening | Final test: the private story plan writer did not beat the live one (9 against 11). New private test: a fact check after the live writer. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: function `line-fix-test`, `app_internal.script_eval` rounds P10, F1, F2 |
 | 31 Dec, 3 PM | Final test without real users: 10 true public stories, live writer against private writer P9, blind file waiting for ChatGPT and Gemini. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: `app_internal.script_eval` rounds N1 (stories), NF (first lines), NW (live), T5 (private) |
 | 31 Dec, 2 PM | Track A fix round: 4 of 10 scripts better, 5 similar, 1 worse (Claude's own reading, used ideas). Prompts P9 are frozen until a test on new ideas. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: `app_internal.script_eval` rounds P9 and T4 |
 | 31 Dec | Blind result for Track A from ChatGPT and Gemini: no clear winner between the live writer and the two private ones; the private ones add fewer untrue details. One fix round is next, then new ideas with real answers. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: `app_internal.script_eval` rounds P8 and T3 |
