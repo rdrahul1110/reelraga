@@ -726,7 +726,16 @@ This is not proof: the new writer was tuned on these same ideas, two of them nee
 | Plan and write in one request | 3 | 5 | 2 |
 | Plan first, then write | 2 | 4 | 4 |
 
-No clear gain so far. After the first line most ideas have only 2 or 3 facts left, so there is little to plan; more or better answers from the creator probably help more. The blind score is still missing, because the free AI model used for it was overloaded. Code: edge functions `story-plan-test` and `story-judge-test`; prompts in `app_internal.script_eval` round P7, results in rounds T1 (one request), T2 (plan first) and B1 (no plan). The live `script-flow` is unchanged.
+**Blind result (31 Dec):** ChatGPT and Gemini judged the same 10 stories, 20 verdicts in all. "No plan" is the private writer from 29 Dec.
+
+| Both judges together | Live writer | Private, no plan | Private, plan in one request |
+|---|---|---|---|
+| Picked as best | 5 | 5 | 10 |
+| Picked as weakest | 6 | 6 | 8 |
+| Scripts with an untrue line after the first | 8 | 4 | 2 |
+| Flow, ending and natural speech, out of 120 | 70 | 76 | 73 |
+
+No clear winner, so nothing goes live. Both private writers add fewer untrue details. The judges disagree on "no plan": one scored it highest, the other lowest. The plan fails when it squeezes two facts into one line, forces in the song's name, or sounds like an interview answer. One fix round for that (prompts P8, results T3) is waiting to run. A fair test after it needs about 10 new ideas with real answers. The separate "plan first" request is dropped. The automatic scorer never got an answer, because its free AI model was overloaded. Code: edge functions `story-plan-test` and `story-judge-test`; prompts in `app_internal.script_eval` round P7, results in rounds T1 (one request), T2 (plan first) and B1 (no plan). The live `script-flow` is unchanged.
 
 - Where it comes from: ideas for the plan from Reel Runbook, Viral Reel Playbook and Video Agent Skills. The scorer uses shortened rules and a quote check adapted from Short-form script benchmark (MIT, license kept in the function) and ideas from Hinglish-Bench. Writing, fact checks and repair are our own.
 
@@ -811,7 +820,7 @@ No clear gain so far. After the first line most ideas have only 2 or 3 facts lef
 | "Film this next." (one recommended Reel in the report) | On GitHub, 29 Dec (`15fc942`). Frontend only. Checked with made-up report data, not yet with a real account |
 | Competitor finder, "Creators like you" | On GitHub for visitors, 29 Dec. Formula locked (version 15). See `COMPETITOR_FINDER.md` |
 | Overnight competitor search | 3:44 AM IST, 2 kinds a night, plus 3 extra until 1 Jan. Check the first extra run on 30 Dec |
-| Script eval | Step 5 of 7 passed, **step 6 failed (5 of 10)**. The part after the first line is fixed in a private test (29 Dec); waiting for the blind marks from ChatGPT and Gemini. A story plan before writing (Track A, 30 Dec) shows no clear gain so far |
+| Script eval | Step 5 of 7 passed, **step 6 failed (5 of 10)**. The part after the first line is fixed in a private test (29 Dec); waiting for the blind marks from ChatGPT and Gemini. A story plan before writing (Track A, 30 Dec) was picked best most often in a blind test (31 Dec), but also weakest most often: no clear winner |
 | Script to video | Sample made, waiting for Rahul's opinion |
 | UX plan, phases 1 to 4 | Done and on GitHub, except the parts left for later below |
 | UX plan, phase 5 (My Reels, filming one shot at a time, three tabs) | **Later**, start only when Rahul says so |
