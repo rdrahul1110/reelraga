@@ -762,6 +762,30 @@ A fair test of the fact check ran on 31 Dec, evening, on 10 new true public stor
 - Live writer defects seen: it said our own question aloud as a line, and turned a question into something a person had said. The check missed both.
 - Code: edge function `track-b-test` loads `v81.mjs` from GitHub at commit a1a8faf. Rounds CC, CA (today), CB (Track B on Gemini), CG (Track B on GPT-OSS) in `app_internal.script_eval`. No production changes.
 
+**Gemini baseline for Track B (2 Jan, PRIVATE TEST, totals only):** the same 6 scenarios through today's three questions, frozen V6 and frozen V8.1. Candidates, prompts and production code were not changed. V9 was not started.
+
+*Settings for V6 and V8.1:* `gemini-3.5-flash-lite` only, confirmed by the API on every call, no backup model. Temperature 0, `maxOutputTokens` 6000, `thinkingLevel` medium, `responseMimeType` JSON without a response schema. One scenario per request, the candidate's own system prompt and native input, no profile observations. Largest answer including thinking: 1,074 tokens, so the earlier 1,800 limit would have been enough here. Today's questions: same model, temperature 0.5, 12,000 tokens, medium thinking, with a response schema.
+
+*Differences from the earlier validation:* that one ran GPT-OSS 20B on Groq (temperature 0, 1,800 completion tokens, JSON object, two cases per batch with an extra batch instruction). GPT-OSS 120B was only used in early configs and a separate V7.2 pilot, never pooled.
+
+| | Today's 3 questions | V6 | V8.1 |
+|---|---|---|---|
+| Question runs | 6 | 18 (6 x 3) | 18 (6 x 3) |
+| Raw decision to ask | always asks | 18 of 18 | 2 of 18 |
+| Question shown after safeguards | 6 of 6 (3 each) | 15 of 18 | 2 of 18 |
+| Shown where essential information was missing (5 scenarios) | 5 of 5 | 12 of 15 | 2 of 15 |
+| Shown where it was optional (1 scenario) | 1 of 1 | 3 of 3 | 0 of 3 |
+| Model errors, broken JSON or retries in the question step | 0 | 0 | 0 |
+| Scripts where the fact check flagged an untrue line | 3 of 6 | 3 of 6 | 6 of 6 |
+| Scripts still holding a flagged line at the end | 1 of 6 | 1 of 6 | 6 of 6 |
+
+- **The 1 Jan result is reproduced.** V8.1 asked nothing in run 1 on all 6, and asked on one scenario in runs 2 and 3. Its raw answer was "sufficient" 15 times and "optional" once. The two asks used the `conflict` gate for an open choice, not for a real contradiction. Safeguards blocked nothing, so the cause is the decision, not the guard.
+- **V6 has the opposite problem.** It asked every time, also where nothing essential was missing. Some questions presume a feeling or a funny reason.
+- **Safeguard defect:** V6's compound-question check blocked a good single question in 3 of 3 runs, because "aur" joined two nouns before "kya". The V7 guard that V8.1 uses has the same pattern, so V9 should test it with "X aur Y" questions in Hinglish.
+- **Scripts:** run 1 was used, with the same live writer and a copy of the live fact check (same code and prompts) for all three. Without an answer the writer invents events, and the check then finds too little left and keeps the original. Four of 18 checks were repeated after a per-minute limit. In one V6 script the check also removed a true line, and in another it left only empty lines.
+- **Limits:** 6 scenarios, all used before. Answers came from public words, not from the creators. "Essential" is Claude's own label, set after the 1 Jan result was known. The fact check uses the same model family as the writer, and it missed one line that says our own question. This is a baseline, not proof that one system is better. The writer's built-in backup model can't be switched off without changing production, so it stayed on for all three.
+- Code: edge function `track-b-baseline` (loads the candidates from commit a1a8faf). Rounds B3, B6, B6b, B8 (questions) and X3, X6, X8 (scripts) in `app_internal.script_eval`. Raw answers stay private. Repos used: none besides GPT's own candidates.
+
 - Where it comes from: ideas for the plan from Reel Runbook, Viral Reel Playbook and Video Agent Skills. The scorer uses shortened rules and a quote check adapted from Short-form script benchmark (MIT, license kept in the function) and ideas from Hinglish-Bench. Writing, fact checks and repair are our own.
 
 ## 9.3 "Film these 3 next" rules
