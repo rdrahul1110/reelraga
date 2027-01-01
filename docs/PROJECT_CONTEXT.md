@@ -754,6 +754,14 @@ A fair test of the fact check ran on 31 Dec, evening, on 10 new true public stor
 - **Track B:** today's questions stay as they are, and Track B is not live. The check reads only the existing `answers` array, the same boundary that Track B uses, so nothing in it has to change when Track B is released. New confirmed answers must be in that array, or the check will treat facts from them as made up.
 - **Tests:** `src/test/factCheck.test.ts`. Source: our own code and prompts, no outside repo.
 
+**Creator comparison of today's questions and Track B (1 Jan, PRIVATE TEST):** 6 creators we had looked up before, one idea each. All answers were taken from their own public words, not given by them. Today: three questions, live writer. New: Track B V8.1 (unchanged code), live writer, fact check. The writer was the live `script-flow` in both.
+
+- **On the app's own AI model (Gemini 3.5 Flash Lite), Track B asked no question on all 6 ideas.** It called each thin idea "sufficient". The scripts were empty or invented. On GPT-OSS 20B, the model Track B was tested with, it asked on 5 of 6. **Track B must be tuned and tested on the model the app will run.**
+- With the GPT-OSS questions, Claude's own reading (not blind) finds today better on 3, Track B with the check better on 2, and 1 tie. Track B's best question asked for the real moment. Its weak ones were broad ("which lesson do you want to highlight?") or asked for a label instead of a story.
+- The fact check repaired 6 of 17 scripts, found problems in 3 more but kept them because too little would be left, and ran out of time on 1. It can't rescue a script that has no facts.
+- Live writer defects seen: it said our own question aloud as a line, and turned a question into something a person had said. The check missed both.
+- Code: edge function `track-b-test` loads `v81.mjs` from GitHub at commit a1a8faf. Rounds CC, CA (today), CB (Track B on Gemini), CG (Track B on GPT-OSS) in `app_internal.script_eval`. No production changes.
+
 - Where it comes from: ideas for the plan from Reel Runbook, Viral Reel Playbook and Video Agent Skills. The scorer uses shortened rules and a quote check adapted from Short-form script benchmark (MIT, license kept in the function) and ideas from Hinglish-Bench. Writing, fact checks and repair are our own.
 
 ## 9.3 "Film these 3 next" rules

@@ -84,6 +84,7 @@ The script questions, model calls, writer and first-line request are unchanged; 
 
 | Date | Change | Where |
 |---|---|---|
+| 1 Jan, evening | Today's questions compared with Track B V8.1 + fact check on 6 creators. Track B asks nothing on the app's own AI model, so it isn't ready. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: function `track-b-test`, `app_internal.script_eval` rounds CC, CA, CB, CG |
 | 31 Dec, night | Fact check added after the live script writer (Rahul said yes). The server part is running; the app part is on GitHub and **waits for Rahul to click Publish**. Track B is not released | `src/lib/scriptFlow.ts`, `src/test/factCheck.test.ts`; Supabase: function `script-check`, config `script_check` (switch) and `slot_flowcheck_*`; section 9 of `PROJECT_CONTEXT.md` |
 | 31 Dec, night | The fact check won the blind test on new stories (12 of 14 verdicts). Private copy with a time limit built and tested. Waiting for Rahul's yes before it goes live. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: function `script-check-test`, `app_internal.script_eval` rounds C1, C2 |
 | 31 Dec, night | Fact check tested on 10 new public stories, blind file waiting for ChatGPT and Gemini. No production changes | Section 9 of `PROJECT_CONTEXT.md`; Supabase: `app_internal.script_eval` rounds N1, NF, NW (n 61 to 70) and F3 |
