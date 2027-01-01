@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createV71Session,applyV71Decision,submitV7Answer,skipV7,writerHandoffV7} from './v71.mjs';
+const s=raw=>createV71Session({thought:'First office day story.',format:'talking',...raw});
+const ask=(slot='event',question='What happened on your first office day?',reply_state='none')=>({status:'ask',reply_state,slot,question,missing_detail:'actual detail',reason:'Need information.'});
+const ready=(reply_state='none',slot='')=>({status:'ready',reply_state,slot,question:'',missing_detail:'',reason:'Enough.'});
+const answer=(x,a)=>submitV7Answer(x,x.pending.id,a);
+test('inactive first-turn reply state normalized, no fake response',()=>{const x=applyV71Decision(s(),ask('event','What happened?','insufficient'));assert.equal(x.status,'ask');assert.deepEqual(x.normalizations,['inactive_reply_state']);assert.deepEqual(x.accepted,[])});
+test('inactive ready slot normalized',()=>{const x=applyV71Decision(s(),ready('none','event'));assert.equal(x.status,'ready');assert.equal(x.fallback,false);assert.deepEqual(x.normalizations,['inactive_ready_slot'])});
+test('ready with actual question still rejected',()=>{const x=applyV71Decision(s(),{...ready(),question:'What happened?'});assert.equal(x.fallback,true)});
+test('same-slot broad followup after vague reply is stopped',()=>{let x=answer(applyV71Decision(s(),ask()),'Something happened.');x=applyV71Decision(x,ask('event','Which moment stands out?','insufficient'));assert.equal(x.status,'ready');assert.equal(x.asked.length,1);assert.equal(x.rejected.length,1)});
+test('distinct narrow followup is permitted',()=>{let x=answer(applyV71Decision(s(),ask()),'Something happened.');x=applyV71Decision(x,ask('specific_detail','Where did the moment occur?','insufficient'));assert.equal(x.status,'ask');assert.equal(x.asked.length,2)});
+test('explicit contradiction cue conservative and resolution slot corrected',()=>{let x=s({thought:'I wrote 5K in one note and 10K in another; which is correct?'});assert.equal(x.unresolved,true);x=applyV71Decision(x,ask('event','What was the correct race distance?'));assert.equal(x.pending.slot,'conflict');assert.equal(skipV7(x).unresolved,true)});
+test('explicit correction retained verbatim with correction_review',()=>{let x=s({knownConflict:true});x=applyV71Decision(x,ask('conflict','Which distance did you run?'));x=answer(x,'Actually 5K, not 10K.');x=applyV71Decision(x,ready('informative','event'));const h=writerHandoffV7(x);assert.equal(h.mode,'correction_review');assert.equal(h.needsConflictOmission,false);assert.equal(h.answers[0].a,'Actually 5K, not 10K.');assert.equal(h.answers[0].disposition,'correction')});
+test('uncertain correction-like response not promoted',()=>{let x=answer(applyV71Decision(s(),ask()),'Actually not sure.');x=applyV71Decision(x,ready('insufficient'));assert.equal(x.accepted.length,0);assert.equal(x.correction,false)});
+test('unrelated question blocked under unresolved flag',()=>{const x=applyV71Decision(s({knownConflict:true}),ask('event','What happened?'));assert.equal(x.status,'ready');assert.equal(writerHandoffV7(x).needsConflictOmission,true)});
+test('no change to guard when malformed result',()=>{const x=applyV71Decision(s(),'{');assert.equal(x.fallback,true)});

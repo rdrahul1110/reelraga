@@ -1,0 +1,4 @@
+# All runtime JSON contains private inputs, answer keys or evaluation results.
+*.json
+.env*
+*.log
