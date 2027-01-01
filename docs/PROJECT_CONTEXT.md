@@ -1037,3 +1037,8 @@ There is no single roadmap signed off by Rahul. "Agreed" items are work Rahul as
 - Row counts marked "about" are database estimates.
 - Changes pushed on 29 December may not all be published yet. Check the live site.
 - Outside prices and free limits are what was seen in late December 2026. Check them again before relying on them.
+
+
+## Track B experiment branch update (2 Jan)
+
+V9 is an isolated draft in experiments/track-b/adaptive-v9. All 24 local guard and harness tests passed. Model quality remains unmeasured. No production changes.

@@ -1,0 +1,27 @@
+// Original synthetic development cases only. Never pass the label to the model.
+export const cases = [
+  ['English','ask','Tell the actual moment I stopped a pottery class halfway through.'],
+  ['English','ask','Explain the real reason I returned my telescope.'],
+  ['English','ask','Show which of my two clay stamps I picked for the cover.'],
+  ['English','ask','Show the visible difference I noticed between my two paper samples.'],
+  ['English','ready','Silent close-up: fold the napkin into a fan, then open it flat.','visual'],
+  ['English','ready','I chose the cork mat because the glass kept sliding on marble.'],
+  ['English','ready','Show me turning a key and opening the drawer. You choose the angle.','visual'],
+  ['English','ready','Play my drum roll from slow to fast, then stop with both sticks crossed.','performance'],
+  ['Hindi','ask','मेरी पहली पतंग प्रतियोगिता में जो असल मोड़ आया था, उसे सुनाना है।'],
+  ['Hindi','ask','मैंने अपना रेडियो क्यों बेचा था, उसकी असली वजह बतानी है।'],
+  ['Hindi','ask','मेरे थैले के लिए मैंने नीला या लाल कपड़ा चुना था। वही रंग बताना है।'],
+  ['Hindi','ask','पूरा वीडियो बिना आवाज़ का हो और पूरे समय मेरी आवाज़ सुनाई भी दे।','flexible'],
+  ['Hindi','ready','चम्मच से काँच के गिलास को हल्का छूकर उसकी आवाज़ सुनाऊँगी।'],
+  ['Hindi','ready','बारिश से रंग बह गया इसलिए मैंने चित्र दोबारा बनाया।'],
+  ['Hindi','ready','पहले खाली टोकरा दिखाओ फिर उसमें संतरे रखो। लिखना कुछ नहीं है।','visual'],
+  ['Hindi','ready','कागज़ की नाव पानी में छोड़ूँगा। शुरुआत का शॉट तुम चुनो।','visual'],
+  ['Hinglish','ask','Apni pehli train journey ka woh actual incident batana hai jo yaad reh gaya.'],
+  ['Hinglish','ask','Maine night shift kyun chhodi thi uski real wajah bolni hai.'],
+  ['Hinglish','ask','Maine raffle mein pen ya diary li thi. Jo li thi wahi reveal karna hai.'],
+  ['Hinglish','ask','Cotton aur linen ke print mein jo farak maine dekha woh batana hai.'],
+  ['Hinglish','ready','Pehle plain card dikhao phir us par leaf stamp lagao. Silent reel.','visual'],
+  ['Hinglish','ready','Maine cycle ki seat neeche ki taaki pair ground tak pahunche.'],
+  ['Hinglish','ready','Main rope ko loop bana kar hook pe lagaunga. Angle tum decide karo.','visual'],
+  ['Hinglish','ready','Tabla ka ek beat pehle slow phir fast bajaunga. Sirf hands dikhana.','performance']
+].map(([language,expected,thought,format='talking'],i)=>({id:i+1,expected,input:{language,thought,format}}));
