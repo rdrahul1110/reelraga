@@ -762,14 +762,14 @@ A fair test of the fact check ran on 31 Dec, evening, on 10 new true public stor
 - Live writer defects seen: it said our own question aloud as a line, and turned a question into something a person had said. The check missed both.
 - Code: edge function `track-b-test` loads `v81.mjs` from GitHub at commit a1a8faf. Rounds CC, CA (today), CB (Track B on Gemini), CG (Track B on GPT-OSS) in `app_internal.script_eval`. No production changes.
 
-**Our own question said aloud in a script (2 Jan, PRIVATE TEST, not live):** the live writer sometimes says the app's question as a line of the script, or claims that "people ask" it. Found in 4 of 46 scripts, 2 of them made-up hard cases. The live fact check misses this.
+**Our own question said aloud in a script (2 Jan; Rahul said yes, running on the server, reaches users when the fact check is published):** the live writer sometimes says the app's question as a line of the script, or claims that "people ask" it. Found in 4 of 46 scripts, 2 of them made-up hard cases. The fact check on its own misses this.
 
 - **Fix:** a separate question check in the private function `script-check-test` (version 7). It runs at the same time as the fact check, as one more small AI request plus a plain word comparison, so the fact check's own prompts stay the same. The question line is taken out, not rewritten. An earlier version put it inside the fact check and made that miss an untrue line: don't go back to it.
 - **Test on scripts used while building (version 6, 19 scripts):** question found in 6 of 6, removed in 5. No good line of the other 13 was taken for a question. 2 runs ran out of time.
 - **Test on 17 more scripts (3 of them repeated from the first test; 16 on version 6, 1 on version 7):** question found in 7 of 7 (1 real, 6 planted by Claude), removed in 6. No good line of the other 10 was taken for a question. Claude judged the results, so this is not a blind test.
 - **Version 7:** when the fact check runs out of time or too little would be left, the question is still taken out of the writer's own script. Checked on one script for each case.
 - **Limits:** a question in the first line stays, because the check never changes the first line. If the question line is all there is after the first line, the script stays as it is.
-- **Where:** prompts P14 (the live P10 plus `question`) and rounds Q0 to Q6 in `app_internal.script_eval`. The live function `script-check` and config `script_check` are unchanged. Going live needs Rahul's yes. Source: our own code and prompts, no outside repo.
+- **Where:** prompts P14 (the live P10 plus `question`) and rounds Q0 to Q6 in `app_internal.script_eval`. The live function `script-check` (version 2) has the same code, and config `script_check` has the extra prompt `question`. Remove that prompt to switch off the AI part of the question check; `on` switches off everything. No app change was needed. Two calls to the live function both took the question out; in one, the fact check's own rewrite left a repetitive ending. Source: our own code and prompts, no outside repo.
 
 **Gemini baseline for Track B (2 Jan, PRIVATE TEST, totals only):** the same 6 scenarios through today's three questions, frozen V6 and frozen V8.1. Candidates, prompts and production code were not changed. V9 was not started.
 
