@@ -1,6 +1,20 @@
-# Track B V9 development
+# V9.1 draft and V9 aggregate development results
 
-Isolated draft. V6 and V8.1 unchanged. Run `node --test v9.test.mjs` here. 24/24 offline tests passed using synthetic inputs and stub decisions. No Gemini requests or quality scores yet.
+V9 at 5382038, Gemini 3.5 Flash Lite, original baseline settings. 24 development scenarios x 3 trials. Raw and guarded actions each matched 71/72, including 35/36 necessary asks and 36/36 ready decisions. Raw gates 37 ready, 34 missing fact and 1 conflict. Shown 35, changed by guard 0, errors 0, fallbacks 0. Action stable 23/24, gate stable 22/24. By prior unblinded review 33/35 questions targeted the intended issue, including 1/3 on the single contradiction. Combining target and action gives 69/72. This does not measure conversation success or independent performance.
+
+V9.1 is separate and unfrozen. Run node --test *.test.mjs here. 34/34 local checks passed across both versions. No V9.1 Gemini measurements yet. The guard can catch a reported incompatibility followed by a different decision. It cannot detect every conflict omitted by the model.
+
+## Private harness instructions
+
+Import run91 from sequential.mjs and stress from stress.mjs. Call run91(stress, invoke, savePrivate, review) with the same baseline provider and private logging adapters as below. Use a new private run namespace. The runner handles 18 new development cases x 3 trials, 54 initial requests plus eligible reply turns. Preserve temperature 0, 6000 maximum output tokens, medium thinking, JSON without schema, one scenario per request, no profile, no retries and no backup. Model mismatch stops execution. Repeat the original synthetic development suite separately for regression if quota permits.
+
+The optional async review(row) must return null for any nonmatching question. For a matching question, supply a fictional creator reply privately. Predefine replies before running. Include explicit resolutions, corrections, partial answers, vague replies and refusals. Verify a narrower question before supplying the second reply. Skip is separately replayed on every shown question. If no reviewer is connected, only initial decisions and skips run. For asynchronous review, resume each saved end state via submitV9Answer and step91 when a review is required. Keep labels and simulated answers out of initial model inputs.
+
+Score action, correct gate, target and neutrality separately. Report consistency, raw counts, shown counts, errors, fallbacks, skip and eligible reply coverage. Keep raw records private. No independent validation until freeze.
+
+## Original V9 development protocol
+
+Isolated draft. V6 and V8.1 unchanged. Run `node --test v9.test.mjs` here. 24/24 offline tests passed using synthetic inputs and stub decisions. Gemini results are above.
 
 ## Private development run
 

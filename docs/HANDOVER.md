@@ -84,6 +84,7 @@ The script questions, model calls, writer and first-line request are unchanged; 
 
 | Date | Change | Where |
 |---|---|---|
+| 2 Jan | V9 Gemini development 71/72 action matches, 1/3 conflict resolutions targeted. V9.1 offline tests 34/34, Gemini pending | experiments/track-b/adaptive-v9/README.md |
 | 2 Jan | Isolated Track B V9 draft, 24/24 offline tests, Gemini evaluation pending | experiments/track-b/adaptive-v9/README.md |
 | 30 Dec | Track B question quality evaluation: V5 candidate, 24 tests pass; language fidelity remains open, no production changes | `SCRIPT_ENGINE_V2_HANDOVER.md`, `experiment/adaptive-intake` quality report |
 | 30 Dec | Adaptive intake Track B isolated experiment and 18 passing local tests; model validation pending, no production changes | `SCRIPT_ENGINE_V2_HANDOVER.md`, branch `experiment/adaptive-intake` |

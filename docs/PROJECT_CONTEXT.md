@@ -1042,3 +1042,8 @@ There is no single roadmap signed off by Rahul. "Agreed" items are work Rahul as
 ## Track B experiment branch update (2 Jan)
 
 V9 is an isolated draft in experiments/track-b/adaptive-v9. All 24 local guard and harness tests passed. Model quality remains unmeasured. No production changes.
+
+
+## V9 development review and V9.1 draft
+
+V9 Gemini 71/72 action matches, 33/35 questions on target by unblinded assessment, 0 errors and 0 fallbacks. V9.1 adds a conflict check and private sequential evaluation support. No freeze or release. See experiments/track-b/adaptive-v9/README.md.
